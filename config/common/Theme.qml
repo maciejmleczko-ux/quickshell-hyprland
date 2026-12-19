@@ -16,6 +16,8 @@ Singleton {
     readonly property color good:      "#a6e3a1"
     readonly property color warn:      "#f9e2af"
     readonly property color bad:       "#f38ba8"
+    // Dynamic Island pill (pure black reads best on top of the bar)
+    readonly property color islandBg:  "#000000"
 
     // Geometry
     readonly property int barHeight: 34
@@ -23,6 +25,8 @@ Singleton {
     readonly property int radiusSmall: 6
     readonly property int gap: 8
     readonly property int padding: 10
+    // Widest the compact Dynamic Island gets; the bar keeps this much free in its centre.
+    readonly property int islandCompactMaxWidth: 240
 
     // Typography
     readonly property string font: "JetBrainsMono Nerd Font"

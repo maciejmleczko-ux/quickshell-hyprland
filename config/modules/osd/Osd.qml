@@ -86,8 +86,10 @@ Scope {
         }
     }
 
+    // When the Dynamic Island shows volume/brightness, this pill stays hidden
+    // (the IpcHandler above keeps working either way).
     LazyLoader {
-        active: root.shown
+        active: root.shown && !ShellState.osdInIsland
 
         PanelWindow {
             color: "transparent"

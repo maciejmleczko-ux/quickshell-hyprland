@@ -24,8 +24,8 @@ PanelWindow {
         anchors.left: parent.left
         anchors.leftMargin: Theme.gap
         anchors.verticalCenter: parent.verticalCenter
-        // Never run into the centered clock.
-        width: Math.min(implicitWidth, center.x - Theme.gap * 2)
+        // Never run into the Dynamic Island (separate window, centred over the bar).
+        width: Math.max(0, Math.min(implicitWidth, (bar.width - Theme.islandCompactMaxWidth) / 2 - Theme.gap * 2))
         spacing: Theme.gap
 
         BarButton {
@@ -47,10 +47,7 @@ PanelWindow {
     }
 
     // ── Center ──────────────────────────────────────────────
-    Clock {
-        id: center
-        anchors.centerIn: parent
-    }
+    // Left empty: the Dynamic Island (modules/island) sits here and shows the clock.
 
     // ── Right ───────────────────────────────────────────────
     RowLayout {

@@ -11,8 +11,8 @@
 
 local ipc = "qs -c hyprshell ipc call "
 
--- Start powłoki. hyprshell jest demonem powiadomień – nie uruchamiaj
--- równolegle mako / dunst / swaync.
+-- Start powłoki. hyprshell jest demonem powiadomień i sam rysuje tapetę –
+-- nie uruchamiaj równolegle mako / dunst / swaync ani hyprpaper / swww / swaybg.
 hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c hyprshell")
 end)
@@ -26,6 +26,10 @@ hl.bind("SUPER + Escape", hl.dsp.exec_cmd(ipc .. "shell togglePowerMenu"))
 
 -- Tryb „nie przeszkadzać” (DND)
 hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(ipc .. "shell toggleDnd"))
+
+-- Tapety: wybór tapety / losowa tapeta
+hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper togglePicker"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper random"))
 
 -- Klawisze multimedialne (locked = działa też na ekranie blokady)
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(ipc .. "media volumeUp"),       { repeating = true, locked = true })

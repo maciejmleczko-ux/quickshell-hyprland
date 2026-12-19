@@ -7,8 +7,19 @@ import "modules/launcher"
 import "modules/notifications"
 import "modules/osd"
 import "modules/power"
+import "modules/island"
+import "modules/wallpaper"
 
 ShellRoot {
+    // Wallpaper drawn by the shell itself (background layer), one per monitor
+    Variants {
+        model: Quickshell.screens
+        Background {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
     // One bar per monitor
     Variants {
         model: Quickshell.screens
@@ -18,6 +29,8 @@ ShellRoot {
         }
     }
 
+    Island {}
+    WallpaperPicker {}
     Launcher {}
     NotificationPopups {}
     Osd {}

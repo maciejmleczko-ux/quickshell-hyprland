@@ -18,6 +18,8 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 - **OSD** głośności i jasności.
 - **Menu zasilania**: blokada (`loginctl lock-session` / `hyprlock`), wylogowanie,
   uśpienie, restart, wyłączenie (`systemctl`).
+- **Tapety** rysowane przez samą powłokę (bez `swww`/`hyprpaper`) z płynnym przejściem
+  i **menedżerem tapet** (siatka miniatur, podgląd, filtr, losowanie).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - Motyw w jednym pliku: `common/Theme.qml`.
 
@@ -73,6 +75,8 @@ qs -c hyprshell -n -d
    `…hyprshell.bak-RRRRMMDD-GGMMSS`).
 5. Kopiuje `hypr/hyprshell.conf` i `hypr/hyprshell.lua` do `~/.config/hypr/`.
 6. Z `--hypr-config` dopisuje dołączenie do Twojej konfiguracji Hyprlanda (z kopią zapasową).
+7. Tworzy `~/Pictures/Wallpapers` i, jeśli katalog jest pusty, kopiuje do niego domyślne tapety;
+   ostrzega, gdy działa (lub jest w autostarcie) `hyprpaper`/`swww`/`swaybg`.
 
 Skrypt jest idempotentny – można go uruchamiać wielokrotnie (np. po `git pull`).
 
@@ -113,6 +117,8 @@ lub `swaync`, usuń je – hyprshell zastępuje pasek i demona powiadomień.
 | `SUPER` + `D` / `SUPER` + `SPACE` | Launcher aplikacji |
 | `SUPER` + `Escape` | Menu zasilania |
 | `SUPER` + `SHIFT` + `N` | Tryb „nie przeszkadzać” |
+| `SUPER` + `W` | Menedżer tapet |
+| `SUPER` + `SHIFT` + `W` | Losowa tapeta |
 | `XF86AudioRaiseVolume` / `LowerVolume` | Głośność +/− (z OSD) |
 | `XF86AudioMute` | Wycisz |
 | `XF86MonBrightnessUp` / `Down` | Jasność +/− (z OSD) |
@@ -132,6 +138,43 @@ Quickshell przeładowuje konfigurację automatycznie po zapisaniu pliku.
 Uwaga: ponowne `./install.sh` zrobi kopię zapasową Twojej zmodyfikowanej konfiguracji
 i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instaluj ponownie.
 
+## Tapety
+
+hyprshell sam rysuje tapetę na warstwie tła (osobno na każdym monitorze, z płynnym
+przejściem przy zmianie) – **nie potrzebujesz `swww`, `hyprpaper` ani `swaybg`**.
+Jeśli któryś z nich startuje z Twojej konfiguracji Hyprlanda (`exec-once = hyprpaper`,
+`swww-daemon`, …), usuń go, inaczej zobaczysz dwie tapety naraz (instalator ostrzega,
+gdy wykryje taki program).
+
+- **Gdzie trzymać tapety**: `~/Pictures/Wallpapers` (także podkatalogi, do 3 poziomów).
+  Obsługiwane formaty: `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`. Instalator tworzy ten
+  katalog i – jeśli jest pusty – kopiuje do niego dwie dołączone tapety.
+- **Menedżer tapet**: `SUPER` + `W`. Strzałki/`Tab` – wybór, `Enter` – ustaw i zamknij,
+  kliknięcie – ustaw, dwuklik – ustaw i zamknij, `R` – losowa, `/` (lub po prostu pisanie) –
+  filtr po nazwie pliku, `Esc` – wyczyść filtr / zamknij. Tło za oknem pokazuje podgląd
+  zaznaczonej tapety. Nowe pliki są wykrywane przy każdym otwarciu menedżera.
+- **Losowa tapeta**: `SUPER` + `SHIFT` + `W`.
+- **Stan** (wybrana tapeta) zapisywany jest w `~/.local/state/hyprshell/wallpaper.json`
+  i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
+  (`config/assets/wallpapers/hyprshell-aurora.jpg`).
+- **Inny katalog** (np. polskie `~/Obrazy/Tapety`): dopisz w `wallpaper.json` klucz
+  `"directory"`, np. `{"path": "", "directory": "~/Obrazy/Tapety"}`, albo zmień
+  `defaultDir` w `services/Wallpaper.qml`.
+
+Sterowanie z terminala (np. do skryptów albo `cron`/`systemd --user` timera zmieniającego
+tapetę co godzinę):
+
+```bash
+qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/las.png   # pełna ścieżka
+qs -c hyprshell ipc call wallpaper set las.png                         # nazwa w katalogu tapet
+qs -c hyprshell ipc call wallpaper next        # następna (alfabetycznie)
+qs -c hyprshell ipc call wallpaper previous    # poprzednia
+qs -c hyprshell ipc call wallpaper random      # losowa
+qs -c hyprshell ipc call wallpaper get         # wypisuje ścieżkę bieżącej tapety
+qs -c hyprshell ipc call wallpaper rescan      # ponowne skanowanie katalogu
+qs -c hyprshell ipc call wallpaper togglePicker
+```
+
 ## IPC
 
 ```bash
@@ -145,6 +188,13 @@ qs -c hyprshell ipc call media volumeDown
 qs -c hyprshell ipc call media toggleMute
 qs -c hyprshell ipc call media brightnessUp
 qs -c hyprshell ipc call media brightnessDown
+
+qs -c hyprshell ipc call wallpaper togglePicker
+qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
+qs -c hyprshell ipc call wallpaper next
+qs -c hyprshell ipc call wallpaper previous
+qs -c hyprshell ipc call wallpaper random
+qs -c hyprshell ipc call wallpaper get
 
 qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ```
@@ -175,6 +225,8 @@ Zależności apt nie są usuwane.
   (`sudo apt remove mako-notifier dunst`, jeśli są aktywowane przez D-Bus).
 - **Jasność nie działa**: `brightnessctl` musi mieć dostęp do podświetlenia – sprawdź
   `brightnessctl set 5%+`; ewentualnie `sudo usermod -aG video $USER` i zaloguj się ponownie.
+- **Dwie tapety / tapeta nie zmienia się**: działa `hyprpaper`, `swww-daemon` lub `swaybg`
+  (`pgrep -a 'hyprpaper|swww|swaybg'`) – zatrzymaj go i usuń z autostartu Hyprlanda.
 - **Sieć**: moduł korzysta z NetworkManagera (`nmcli`). Na systemach z samym
   `systemd-networkd` (np. serwerowe Ubuntu) wskaźnik nie pokaże danych.
 - **Blokada ekranu**: menu wywołuje `loginctl lock-session`, a gdy to nie zadziała –

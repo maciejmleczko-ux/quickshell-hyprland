@@ -17,6 +17,8 @@ QT_MIN="6.6"
 WLPROTO_MIN="1.41"
 NERD_FONT_URL="https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz"
 NERD_FONT_DIR="$XDG_DATA_HOME/fonts/JetBrainsMonoNerd"
+# Folder scanned by the wallpaper picker (config/services/Wallpaper.qml).
+WALLPAPER_DIR="$HOME/Pictures/Wallpapers"
 
 DO_DEPS=1
 DO_BUILD=1
@@ -375,6 +377,24 @@ install_config() {
     install_tree "$SCRIPT_DIR/hypr/hyprshell.lua" "$HS_HYPR_DIR/hyprshell.lua" "hyprshell.lua"
 }
 
+# Create the wallpaper folder; seed it with the bundled wallpapers only when it is empty.
+install_wallpapers() {
+    step "Tapety"
+    local src="$SCRIPT_DIR/config/assets/wallpapers" f n=0
+    mkdir -p "$WALLPAPER_DIR"
+    if [[ -n "$(find "$WALLPAPER_DIR" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null)" ]]; then
+        ok "Katalog tapet $WALLPAPER_DIR nie jest pusty – nie kopiuję domyślnych tapet."
+        return
+    fi
+    shopt -s nullglob
+    for f in "$src"/*.jpg "$src"/*.png; do
+        cp -- "$f" "$WALLPAPER_DIR/" && n=$((n + 1))
+    done
+    shopt -u nullglob
+    ok "Skopiowano domyślne tapety ($n) do $WALLPAPER_DIR"
+    summary "Tapety: $WALLPAPER_DIR (SUPER+W – wybór tapety)"
+}
+
 hypr_append() {
     local file="$1" line="$2" bak
     if grep -qF -- "$line" "$file"; then
@@ -408,6 +428,18 @@ setup_hypr_config() {
     fi
 }
 
+# Warn about wallpaper daemons started from the Hyprland config (both .conf and .lua).
+check_wallpaper_autostart() {
+    local f
+    for f in "$HS_HYPR_DIR/hyprland.conf" "$HS_HYPR_DIR/hyprland.lua"; do
+        [[ -f "$f" ]] || continue
+        if grep -Eq '^[^#-]*(exec(-once)?|exec_cmd).*\b(hyprpaper|swww-daemon|swww init|swaybg)\b' "$f"; then
+            warn "Twój $(basename -- "$f") uruchamia hyprpaper/swww/swaybg – usuń to z autostartu,"
+            warn "hyprshell sam rysuje tapetę (inaczej będą dwie warstwy tapety)."
+        fi
+    done
+}
+
 check_conflicts() {
     local d running=()
     for d in mako dunst swaync; do
@@ -416,6 +448,14 @@ check_conflicts() {
     if [[ ${#running[@]} -gt 0 ]]; then
         warn "Działa inny demon powiadomień: ${running[*]}. hyprshell nie przejmie powiadomień,"
         warn "dopóki go nie zatrzymasz (np. pkill ${running[0]}) i nie usuniesz z autostartu."
+    fi
+    running=()
+    for d in hyprpaper swww-daemon swaybg; do
+        pgrep -x "$d" >/dev/null 2>&1 && running+=("$d")
+    done
+    if [[ ${#running[@]} -gt 0 ]]; then
+        warn "Działa inny program do tapet: ${running[*]}. hyprshell sam rysuje tapetę –"
+        warn "zatrzymaj go (np. pkill ${running[0]}) i usuń z autostartu, aby uniknąć podwójnej tapety."
     fi
     if pkg_installed mako-notifier || pkg_installed dunst; then
         warn "Zainstalowany mako-notifier/dunst może zostać aktywowany przez D-Bus przed hyprshell."
@@ -438,7 +478,7 @@ print_summary() {
         printf '  1. Konfiguracja Hyprlanda zaktualizowana.\n'
     fi
     printf '  2. Zaloguj się do sesji Hyprland (albo w działającej sesji: %sqs -c hyprshell -n -d%s).\n' "$C_CYAN" "$C_RESET"
-    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania.\n'
+    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+W – tapety.\n'
     printf '  4. Wygląd zmienisz w %s/common/Theme.qml%s\n' "$HS_CONFIG_DST" "$C_RESET"
     printf '\n  Logi: %sqs log -c hyprshell%s   Odinstalowanie: %s./uninstall.sh%s\n' \
         "$C_CYAN" "$C_RESET" "$C_CYAN" "$C_RESET"
@@ -460,7 +500,9 @@ main() {
     fi
     if [[ $DO_FONTS == 1 ]]; then install_fonts; fi
     install_config
+    install_wallpapers
     if [[ $DO_HYPR_CONFIG == 1 ]]; then setup_hypr_config; fi
+    check_wallpaper_autostart
     if command -v dpkg-query >/dev/null; then check_conflicts; fi
     command -v qs >/dev/null || warn "Nie znaleziono 'qs' w PATH – hyprshell nie wystartuje bez Quickshell."
     print_summary
