@@ -23,4 +23,5 @@ BarButton {
     icon: charging ? "󰂄" : levels[Math.min(10, Math.floor(percent / 10))]
     iconColor: charging ? Theme.good : percent <= 15 ? Theme.bad : percent <= 30 ? Theme.warn : Theme.fg
     label: percent + "%"
+    labelMono: true
 }

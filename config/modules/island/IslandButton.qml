@@ -19,12 +19,15 @@ Rectangle {
     color: mouse.containsMouse && root.enabledAction ? Theme.surface : "transparent"
     opacity: root.enabledAction ? 1 : 0.4
     Behavior on color { ColorAnimation { duration: Theme.animMs } }
+    // Press feedback.
+    scale: mouse.pressed && root.enabledAction ? Theme.pressScale : 1
+    Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
 
     Text {
         anchors.centerIn: parent
         text: root.icon
         color: root.iconColor
-        font.family: Theme.font
+        font.family: Theme.fontMono
         font.pixelSize: root.iconSize
     }
 

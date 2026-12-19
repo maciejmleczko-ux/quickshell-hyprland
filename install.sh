@@ -190,13 +190,14 @@ resolve_pkgs() {
 RUNTIME_PKGS=(
     qml6-module-qtquick qml6-module-qtquick-layouts qml6-module-qtquick-controls
     qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript
-    qml6-module-qt5compat-graphicaleffects qt6-wayland libqt6svg6
+    qml6-module-qt5compat-graphicaleffects qml6-module-qtquick-effects qt6-wayland libqt6svg6
     pipewire wireplumber pipewire-pulse upower network-manager brightnessctl
-    fonts-jetbrains-mono fontconfig curl xz-utils git
+    # czcionki: Inter (tekst interfejsu), JetBrains Mono (+ Nerd Font pobierany osobno)
+    fonts-inter fonts-jetbrains-mono fontconfig curl xz-utils git
     # motywy ikon aplikacji (launcher, tray, powiadomienia) – zob. "//@ pragma IconTheme" w shell.qml
     papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
 )
-RUNTIME_OPT_PKGS=(qml6-module-qtquick-effects qml6-module-qtquick-shapes qt6-svg-plugins
+RUNTIME_OPT_PKGS=(qml6-module-qtquick-shapes qt6-svg-plugins
     fonts-noto-color-emoji libnotify-bin hyprlock xdg-desktop-portal-hyprland)
 BUILD_PKGS=(
     build-essential cmake ninja-build pkg-config spirv-tools
@@ -372,10 +373,39 @@ install_tree() {
     ok "$label → $dst"
 }
 
+# Installed Hyprland version (e.g. 0.53.3), empty when unknown.
+hypr_version() {
+    local v=""
+    if command -v Hyprland >/dev/null; then
+        v="$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
+    fi
+    if [[ -z "$v" ]]; then
+        v="$(upstream_ver "$(dpkg-query -W -f='${Version}' hyprland 2>/dev/null || true)")"
+    fi
+    printf '%s' "$v"
+}
+
+# hyprshell.conf uses the layer rule syntax of Hyprland 0.53+ ("v3"). For older versions
+# print a copy with the v3 line commented out and the legacy lines enabled.
+legacy_layerrules() {
+    sed -e 's/^layerrule = match:namespace /# &/' \
+        -e 's/^# \(layerrule = \(blur\|ignorealpha [0-9.]*\|noanim\), \)/\1/' "$1"
+}
+
 install_config() {
     step "Konfiguracja hyprshell"
     install_tree "$SCRIPT_DIR/config" "$HS_CONFIG_DST" "Konfiguracja Quickshell"
-    install_tree "$SCRIPT_DIR/hypr/hyprshell.conf" "$HS_HYPR_DIR/hyprshell.conf" "hyprshell.conf"
+    local conf_src="$SCRIPT_DIR/hypr/hyprshell.conf" hv tmp=""
+    hv="$(hypr_version)"
+    if [[ -n "$hv" ]] && ! ver_ge "$hv" "0.53"; then
+        tmp="$(mktemp)"
+        legacy_layerrules "$conf_src" > "$tmp"
+        chmod 644 "$tmp"
+        conf_src="$tmp"
+        info "Hyprland $hv < 0.53 – reguły warstw (rozmycie paneli) w starej składni."
+    fi
+    install_tree "$conf_src" "$HS_HYPR_DIR/hyprshell.conf" "hyprshell.conf"
+    [[ -n "$tmp" ]] && rm -f -- "$tmp"
     install_tree "$SCRIPT_DIR/hypr/hyprshell.lua" "$HS_HYPR_DIR/hyprshell.lua" "hyprshell.lua"
 }
 

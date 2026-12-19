@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "../../common"
 import "../../services"
 
@@ -15,6 +16,10 @@ import "../../services"
 // Enter – apply and close (Shift+Enter on Motywy: colours only, keep the wallpaper),
 // R – random wallpaper, / – search, Esc – clear search / close.
 // Click – apply (Shift+click on a theme: colours only), double-click – apply and close.
+//
+// Look: a glass panel that drops out of the Dynamic Island (top-centre, below the island),
+// tabs as a segmented control with a sliding indicator, cards with concentric corners and
+// an accent ring (2 px, 3 px gap) outside the active card.
 Scope {
     id: root
 
@@ -24,8 +29,14 @@ Scope {
 
     function close(): void { ShellState.wallpaperPickerOpen = false }
 
+    // Keeps the window alive while the exit animation plays (common/Presence.qml).
+    Presence {
+        id: presence
+        open: ShellState.wallpaperPickerOpen
+    }
+
     LazyLoader {
-        active: ShellState.wallpaperPickerOpen
+        active: presence.active
 
         PanelWindow {
             id: win
@@ -36,9 +47,25 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-wallpaper-picker"
+            WlrLayershell.namespace: "hyprshell-appearance"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // While closing: no keyboard grab, clicks go through.
+            WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: win.presented ? null : passThrough
+            Region { id: passThrough }
+
+            property bool ready: false
+            // Open and past the first frame (drives the enter / exit animation).
+            readonly property bool presented: win.ready && ShellState.wallpaperPickerOpen
+            onPresentedChanged: if (win.presented) win.activeGrid.forceActiveFocus()
+
+            // Card geometry: thumbnails get `thumbRadius`, the selection pill around a card
+            // (inset by Theme.gap) is concentric with it.
+            readonly property int thumbRadius: Theme.px(10)
+            readonly property int cellRadius: win.thumbRadius + Theme.gap
+            // Active ring: 3 px gap + 2 px ring outside the thumbnail.
+            readonly property int ringGap: 3
+            readonly property int ringWidth: 2
 
             // This monitor's aspect ratio (logical size, rotation included): portrait < 1.
             readonly property real screenAspect: win.width > 0 && win.height > 0 ? win.width / win.height : 16 / 9
@@ -88,6 +115,7 @@ Scope {
                 Wallpaper.rescan();
                 ThemeService.reload();
                 win.activeGrid.forceActiveFocus();
+                win.ready = true;
             }
 
             function setTab(t: int): void {
@@ -203,37 +231,38 @@ Scope {
                 cache: false
                 sourceSize: Qt.size(Math.round(win.width / 2), Math.round(win.height / 2))
                 source: Wallpaper.toUrl(win.previewPath)
-                opacity: status === Image.Ready ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                opacity: status === Image.Ready && win.presented ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: win.presented ? Theme.animMs : Theme.fadeOutMs } }
             }
 
-            Rectangle {
-                anchors.fill: parent
-                color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.45)
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.close()
-                }
+            Scrim {
+                shown: win.presented
+                onDismissed: root.close()
             }
 
-            Rectangle {
+            GlassPanel {
                 id: panel
+                motion: true
+                shown: win.presented
+                // Grows out of / retreats into the island's bottom edge.
+                originX: win.width / 2
+                originY: Theme.islandBottom
                 // Relative to the monitor: ≤ 94 % of its width; portrait monitors get a taller panel.
                 width: Math.round(Math.min(Theme.px(1040), win.width * 0.94, win.width - 24))
-                height: Math.round(Math.min(win.portrait ? Theme.px(1100) : Theme.px(680), win.height * 0.86))
-                anchors.centerIn: parent
-                radius: Theme.radius
-                color: Theme.bg
-                border.width: 1
-                border.color: Theme.surfaceHi
+                // Just below the island, never past the bottom edge.
+                y: Theme.islandBottom + Theme.gap + Theme.px(4)
+                x: Math.round((win.width - width) / 2)
+                height: Math.round(Math.min(win.portrait ? Theme.px(1100) : Theme.px(680), win.height * 0.86,
+                                            win.height - y - Theme.px(24)))
+                radius: Theme.radiusLarge
 
                 // Swallow clicks so they don't reach the dimmer.
                 MouseArea { anchors.fill: parent }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: Theme.padding * 1.5
-                    spacing: Theme.gap
+                    anchors.margins: Theme.panelPadding + Theme.px(4)
+                    spacing: Theme.gap + Theme.px(4)
 
                     // Header: title + info, tabs, search field
                     RowLayout {
@@ -243,8 +272,8 @@ Scope {
                         Text {
                             text: win.tab === 0 ? "󰏘" : "󰸉"
                             color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeLarge + 6
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeTitle + Theme.px(4)
                         }
 
                         ColumnLayout {
@@ -254,8 +283,9 @@ Scope {
                                 text: "Wygląd"
                                 color: Theme.fg
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeLarge
-                                font.bold: true
+                                font.pixelSize: Theme.fontSizeTitle
+                                font.weight: Font.DemiBold
+                                font.letterSpacing: Theme.tracking(Theme.fontSizeTitle)
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -273,50 +303,86 @@ Scope {
                             }
                         }
 
-                        // Tabs
+                        // Tabs: segmented control. Equal-width segments, one indicator pill that
+                        // slides between them with a spring (cross-fades with reduce motion).
                         Rectangle {
-                            implicitWidth: tabsRow.implicitWidth + 8
-                            implicitHeight: Theme.px(34)
-                            radius: Theme.radiusSmall
-                            color: Theme.bgAlt
+                            id: segmented
+                            readonly property int segH: Theme.px(28)
+                            readonly property int inset: Theme.px(3)
+                            // Very narrow panel: icons only.
+                            readonly property bool iconsOnly: panel.width < Theme.px(560)
+                            // Both segments as wide as the wider label.
+                            readonly property real widest: {
+                                let w = 0;
+                                for (let i = 0; i < segments.count; i++) {
+                                    const it = segments.itemAt(i);
+                                    if (it) w = Math.max(w, it.contentW);
+                                }
+                                return w;
+                            }
+                            readonly property int segW: Math.ceil(segmented.widest) + Theme.px(24)
+                            implicitWidth: segW * 2 + inset * 2
+                            implicitHeight: segH + inset * 2
+                            radius: height / 2
+                            color: Qt.rgba(Theme.bgAlt.r, Theme.bgAlt.g, Theme.bgAlt.b, 0.7)
 
-                            Row {
-                                id: tabsRow
-                                anchors.centerIn: parent
-                                spacing: 4
+                            // Sliding selection indicator (concentric: radius = outer − inset).
+                            Rectangle {
+                                x: segmented.inset + win.tab * segmented.segW
+                                y: segmented.inset
+                                width: segmented.segW
+                                height: segmented.segH
+                                radius: height / 2
+                                color: Theme.surfaceHi
+                                Behavior on x { enabled: !Theme.reduceMotion; PanelSpring {} }
+                            }
 
-                                Repeater {
-                                    model: [["󰏘", "Motywy", "1"], ["󰸉", "Tapety", "2"]]
-                                    delegate: Rectangle {
-                                        id: tabButton
-                                        required property var modelData
-                                        required property int index
-                                        readonly property bool active: win.tab === tabButton.index
-                                        width: tabLabel.implicitWidth + Theme.px(20)
-                                        height: Theme.px(26)
-                                        radius: Theme.radiusSmall - 2
-                                        color: tabButton.active ? Theme.accent : (tabHover.containsMouse ? Theme.surface : "transparent")
-                                        Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                            Repeater {
+                                id: segments
+                                model: [["󰏘", "Motywy"], ["󰸉", "Tapety"]]
 
+                                delegate: Item {
+                                    id: segItem
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool active: win.tab === segItem.index
+                                    readonly property real contentW: segRow.implicitWidth
+                                    x: segmented.inset + segItem.index * segmented.segW
+                                    y: segmented.inset
+                                    width: segmented.segW
+                                    height: segmented.segH
+                                    scale: segMouse.pressed ? Theme.pressScale : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
+
+                                    Row {
+                                        id: segRow
+                                        anchors.centerIn: parent
+                                        spacing: Theme.px(6)
                                         Text {
-                                            id: tabLabel
-                                            anchors.centerIn: parent
-                                            // Very narrow panel: icon only.
-                                            text: panel.width < Theme.px(560) ? tabButton.modelData[0]
-                                                : tabButton.modelData[0] + "  " + tabButton.modelData[1]
-                                            color: tabButton.active ? Theme.bg : Theme.fg
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: segItem.modelData[0]
+                                            color: segItem.active ? Theme.accent : Theme.fgDim
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Theme.fontSize
+                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                                        }
+                                        Text {
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            visible: !segmented.iconsOnly
+                                            text: segItem.modelData[1]
+                                            color: segItem.active ? Theme.fg : Theme.fgDim
                                             font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            font.bold: tabButton.active
+                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                            font.weight: segItem.active ? Font.DemiBold : Font.Medium
+                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
                                         }
+                                    }
 
-                                        MouseArea {
-                                            id: tabHover
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: win.setTab(tabButton.index)
-                                        }
+                                    MouseArea {
+                                        id: segMouse
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: win.setTab(segItem.index)
                                     }
                                 }
                             }
@@ -324,11 +390,11 @@ Scope {
 
                         Rectangle {
                             Layout.preferredWidth: win.compact ? Math.max(Theme.px(110), panel.width * 0.24) : Theme.px(240)
-                            implicitHeight: Theme.px(34)
-                            radius: Theme.radiusSmall
-                            color: Theme.surface
+                            implicitHeight: segmented.implicitHeight
+                            radius: height / 2
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: search.activeFocus ? 1 : 0
-                            border.color: Theme.accent
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
 
                             RowLayout {
                                 anchors.fill: parent
@@ -339,7 +405,7 @@ Scope {
                                 Text {
                                     text: ""
                                     color: search.activeFocus ? Theme.accent : Theme.fgDim
-                                    font.family: Theme.font
+                                    font.family: Theme.fontMono
                                     font.pixelSize: Theme.fontSize
                                 }
 
@@ -357,7 +423,7 @@ Scope {
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
                                         visible: search.text === ""
-                                        text: "Szukaj  ( / )"
+                                        text: "Szukaj (/)"
                                         color: Theme.fgDim
                                         font: search.font
                                     }
@@ -393,9 +459,10 @@ Scope {
 
                             Keys.onPressed: event => win.gridKey(event)
 
+                            // Selection pill, concentric with the thumbnail inside it.
                             highlight: Rectangle {
-                                radius: Theme.radius
-                                color: Theme.surface
+                                radius: win.cellRadius
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.75)
                             }
 
                             delegate: Item {
@@ -418,76 +485,91 @@ Scope {
                                     anchors.margins: Theme.gap
                                     spacing: 6
 
-                                    Rectangle {
-                                        id: themeFrame
+                                    // Thumbnail + active ring (accent, 2 px, 3 px gap, outside the image).
+                                    Item {
+                                        id: themeBox
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
-                                        radius: Theme.radiusSmall
-                                        color: card.pal && card.pal.bg ? card.pal.bg : Theme.bgAlt
-                                        border.width: card.isActive ? 3 : (card.isSelected || cardHover.containsMouse ? 1 : 0)
-                                        border.color: card.isActive ? Theme.accent : Theme.surfaceHi
-                                        clip: true
-                                        scale: cardHover.containsMouse ? 1.03 : 1
-                                        Behavior on scale { NumberAnimation { duration: Theme.animMs } }
+                                        scale: cardHover.pressed ? Theme.pressScale : (cardHover.containsMouse ? 1.02 : 1)
+                                        Behavior on scale { NumberAnimation { duration: Theme.pressMs * 1.5; easing.type: Easing.OutQuad } }
 
-                                        Image {
-                                            id: themeThumb
+                                        Rectangle {
                                             anchors.fill: parent
-                                            anchors.margins: themeFrame.border.width
-                                            fillMode: Image.PreserveAspectCrop
-                                            asynchronous: true
-                                            cache: true
-                                            smooth: true
-                                            sourceSize: Qt.size(384, 216)
-                                            source: Wallpaper.toUrl(card.wallpaper)
-                                            opacity: status === Image.Ready ? 1 : 0
+                                            anchors.margins: -(win.ringGap + win.ringWidth)
+                                            radius: win.thumbRadius + win.ringGap + win.ringWidth
+                                            color: "transparent"
+                                            border.width: win.ringWidth
+                                            border.color: Theme.accent
+                                            opacity: card.isActive ? 1 : 0
                                             Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
                                         }
 
-                                        // Mini "window" in the theme's colours on top of its wallpaper
-                                        Rectangle {
-                                            visible: !!card.pal
-                                            anchors { left: parent.left; bottom: parent.bottom; margins: 10 }
-                                            width: Math.min(parent.width * 0.55, 140)
-                                            height: Math.min(parent.height * 0.5, 62)
-                                            radius: 6
-                                            color: card.pal ? card.pal.bg : "transparent"
+                                        ClippingRectangle {
+                                            id: themeFrame
+                                            anchors.fill: parent
+                                            radius: win.thumbRadius
+                                            color: card.pal && card.pal.bg ? card.pal.bg : Theme.bgAlt
                                             border.width: 1
-                                            border.color: card.pal ? card.pal.accent : "transparent"
+                                            border.color: Theme.glassEdge
 
-                                            Column {
-                                                anchors { fill: parent; margins: 8 }
-                                                spacing: 5
-                                                Rectangle { width: parent.width * 0.7; height: 5; radius: 2.5; color: card.pal ? card.pal.fg : "transparent" }
-                                                Rectangle { width: parent.width * 0.45; height: 5; radius: 2.5; color: card.pal ? card.pal.fgDim : "transparent" }
-                                                Rectangle {
-                                                    width: parent.width * 0.4; height: 12; radius: 4
-                                                    color: card.pal ? card.pal.accent : "transparent"
+                                            Image {
+                                                id: themeThumb
+                                                anchors.fill: parent
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: true
+                                                smooth: true
+                                                sourceSize: Qt.size(384, 216)
+                                                source: Wallpaper.toUrl(card.wallpaper)
+                                                opacity: status === Image.Ready ? 1 : 0
+                                                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                            }
+
+                                            // Mini "window" in the theme's colours on top of its wallpaper
+                                            Rectangle {
+                                                visible: !!card.pal
+                                                anchors { left: parent.left; bottom: parent.bottom; margins: 10 }
+                                                width: Math.min(parent.width * 0.55, 140)
+                                                height: Math.min(parent.height * 0.5, 62)
+                                                radius: 6
+                                                color: card.pal ? card.pal.bg : "transparent"
+                                                border.width: 1
+                                                border.color: card.pal ? card.pal.accent : "transparent"
+
+                                                Column {
+                                                    anchors { fill: parent; margins: 8 }
+                                                    spacing: 5
+                                                    Rectangle { width: parent.width * 0.7; height: 5; radius: 2.5; color: card.pal ? card.pal.fg : "transparent" }
+                                                    Rectangle { width: parent.width * 0.45; height: 5; radius: 2.5; color: card.pal ? card.pal.fgDim : "transparent" }
+                                                    Rectangle {
+                                                        width: parent.width * 0.4; height: 12; radius: 4
+                                                        color: card.pal ? card.pal.accent : "transparent"
+                                                    }
                                                 }
                                             }
-                                        }
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            visible: card.isAuto && !card.pal
-                                            text: "󰸉  …"
-                                            color: Theme.fgDim
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall
-                                        }
-
-                                        // Badge on the active theme
-                                        Rectangle {
-                                            visible: card.isActive
-                                            anchors { top: parent.top; right: parent.right; margins: 6 }
-                                            width: 22; height: 22; radius: 11
-                                            color: Theme.accent
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: "󰄬"
-                                                color: Theme.bg
-                                                font.family: Theme.font
+                                                visible: card.isAuto && !card.pal
+                                                text: "󰸉  …"
+                                                color: Theme.fgDim
+                                                font.family: Theme.fontMono
                                                 font.pixelSize: Theme.fontSizeSmall
+                                            }
+
+                                            // Badge on the active theme
+                                            Rectangle {
+                                                visible: card.isActive
+                                                anchors { top: parent.top; right: parent.right; margins: 6 }
+                                                width: 22; height: 22; radius: 11
+                                                color: Theme.accent
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰄬"
+                                                    color: Theme.bg
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                }
                                             }
                                         }
                                     }
@@ -499,7 +581,7 @@ Scope {
                                         Text {
                                             text: card.isAuto ? "󰸉" : (card.modelData.dark ? "󰖔" : "󰖨")
                                             color: card.isActive ? Theme.accent : Theme.fgDim
-                                            font.family: Theme.font
+                                            font.family: Theme.fontMono
                                             font.pixelSize: Theme.fontSizeSmall
                                         }
                                         Text {
@@ -507,8 +589,8 @@ Scope {
                                             text: card.modelData.name
                                             color: card.isActive ? Theme.accent : (card.isSelected ? Theme.fg : Theme.fgDim)
                                             font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall
-                                            font.bold: card.isActive
+                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                            font.weight: card.isActive || card.isSelected ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
 
@@ -563,7 +645,7 @@ Scope {
                         Text {
                             anchors.centerIn: parent
                             visible: win.tab === 0 && themeGrid.count === 0
-                            text: "Brak motywów pasujących do \"" + win.query + "\""
+                            text: "Brak motywów dla „" + win.query.trim() + "”"
                             color: Theme.fg
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
@@ -591,9 +673,10 @@ Scope {
 
                             Keys.onPressed: event => win.gridKey(event)
 
+                            // Selection pill, concentric with the thumbnail inside it.
                             highlight: Rectangle {
-                                radius: Theme.radius
-                                color: Theme.surface
+                                radius: win.cellRadius
+                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.75)
                             }
 
                             delegate: Item {
@@ -610,62 +693,77 @@ Scope {
                                     anchors.margins: Theme.gap
                                     spacing: 4
 
-                                    Rectangle {
-                                        id: frame
+                                    // Thumbnail + active ring (accent, 2 px, 3 px gap, outside the image).
+                                    Item {
+                                        id: frameBox
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
-                                        radius: Theme.radiusSmall
-                                        color: Theme.bgAlt
-                                        border.width: cell.isCurrentWallpaper ? 3 : (cell.isSelected || hover.containsMouse ? 1 : 0)
-                                        border.color: cell.isCurrentWallpaper ? Theme.accent : Theme.surfaceHi
-                                        clip: true
-                                        scale: hover.containsMouse ? 1.03 : 1
-                                        Behavior on scale { NumberAnimation { duration: Theme.animMs } }
+                                        scale: hover.pressed ? Theme.pressScale : (hover.containsMouse ? 1.02 : 1)
+                                        Behavior on scale { NumberAnimation { duration: Theme.pressMs * 1.5; easing.type: Easing.OutQuad } }
 
-                                        Image {
-                                            id: thumb
+                                        Rectangle {
                                             anchors.fill: parent
-                                            anchors.margins: frame.border.width
-                                            fillMode: Image.PreserveAspectCrop
-                                            asynchronous: true
-                                            cache: true
-                                            smooth: true
-                                            sourceSize: Qt.size(384, 216)
-                                            source: Wallpaper.toUrl(cell.modelData)
-                                            opacity: status === Image.Ready ? 1 : 0
+                                            anchors.margins: -(win.ringGap + win.ringWidth)
+                                            radius: win.thumbRadius + win.ringGap + win.ringWidth
+                                            color: "transparent"
+                                            border.width: win.ringWidth
+                                            border.color: Theme.accent
+                                            opacity: cell.isCurrentWallpaper ? 1 : 0
                                             Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
                                         }
 
-                                        // What this monitor will actually show (centre crop), e.g. a
-                                        // narrow vertical strip on a portrait monitor.
-                                        CropFrame {
-                                            anchors.fill: thumb
-                                            visible: thumb.status === Image.Ready
-                                            imageAspect: thumb.implicitHeight > 0 ? thumb.implicitWidth / thumb.implicitHeight : 0
-                                            screenAspect: win.screenAspect
-                                        }
+                                        ClippingRectangle {
+                                            id: frame
+                                            anchors.fill: parent
+                                            radius: win.thumbRadius
+                                            color: Theme.bgAlt
+                                            border.width: 1
+                                            border.color: Theme.glassEdge
 
-                                        Text {
-                                            anchors.centerIn: parent
-                                            visible: thumb.status !== Image.Ready
-                                            text: thumb.status === Image.Error ? "󰋩  nieczytelny plik" : "…"
-                                            color: Theme.fgDim
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall
-                                        }
+                                            Image {
+                                                id: thumb
+                                                anchors.fill: parent
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: true
+                                                smooth: true
+                                                sourceSize: Qt.size(384, 216)
+                                                source: Wallpaper.toUrl(cell.modelData)
+                                                opacity: status === Image.Ready ? 1 : 0
+                                                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                            }
 
-                                        // Badge on the active wallpaper
-                                        Rectangle {
-                                            visible: cell.isCurrentWallpaper
-                                            anchors { top: parent.top; right: parent.right; margins: 6 }
-                                            width: 22; height: 22; radius: 11
-                                            color: Theme.accent
+                                            // What this monitor will actually show (centre crop), e.g. a
+                                            // narrow vertical strip on a portrait monitor.
+                                            CropFrame {
+                                                anchors.fill: thumb
+                                                visible: thumb.status === Image.Ready
+                                                imageAspect: thumb.implicitHeight > 0 ? thumb.implicitWidth / thumb.implicitHeight : 0
+                                                screenAspect: win.screenAspect
+                                            }
+
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: "󰄬"
-                                                color: Theme.bg
-                                                font.family: Theme.font
+                                                visible: thumb.status !== Image.Ready
+                                                text: thumb.status === Image.Error ? "󰋩  nieczytelny plik" : "…"
+                                                color: Theme.fgDim
+                                                font.family: Theme.fontMono
                                                 font.pixelSize: Theme.fontSizeSmall
+                                            }
+
+                                            // Badge on the active wallpaper
+                                            Rectangle {
+                                                visible: cell.isCurrentWallpaper
+                                                anchors { top: parent.top; right: parent.right; margins: 6 }
+                                                width: 22; height: 22; radius: 11
+                                                color: Theme.accent
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: "󰄬"
+                                                    color: Theme.bg
+                                                    font.family: Theme.fontMono
+                                                    font.pixelSize: Theme.fontSizeSmall
+                                                }
                                             }
                                         }
                                     }
@@ -708,7 +806,7 @@ Scope {
                                 Layout.alignment: Qt.AlignHCenter
                                 text: "󰸉"
                                 color: Theme.surfaceHi
-                                font.family: Theme.font
+                                font.family: Theme.fontMono
                                 font.pixelSize: 48
                             }
                             Text {
@@ -716,7 +814,7 @@ Scope {
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.WordWrap
                                 text: Wallpaper.files.length > 0
-                                    ? "Brak tapet pasujących do \"" + win.query + "\""
+                                    ? "Brak tapet dla „" + win.query.trim() + "”"
                                     : "Brak tapet w " + Wallpaper.prettyPath(Wallpaper.wallpaperDir)
                                 color: Theme.fg
                                 font.family: Theme.font
@@ -751,17 +849,25 @@ Scope {
                                 id: hint
                                 required property var modelData
                                 spacing: 6
+                                // Keycap with a 2 px bottom skirt (same look as the cheat sheet).
                                 Rectangle {
-                                    implicitWidth: keyLabel.implicitWidth + 12
-                                    implicitHeight: keyLabel.implicitHeight + 4
-                                    radius: 4
-                                    color: Theme.surface
+                                    implicitWidth: Math.max(implicitHeight, keyLabel.implicitWidth + Theme.px(10))
+                                    implicitHeight: keyLabel.implicitHeight + Theme.px(6)
+                                    radius: Theme.px(5)
+                                    color: Theme.surfaceHi
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.bottomMargin: 2
+                                        radius: parent.radius
+                                        color: Theme.surface
+                                    }
                                     Text {
                                         id: keyLabel
                                         anchors.centerIn: parent
+                                        anchors.verticalCenterOffset: -1
                                         text: hint.modelData[0]
                                         color: Theme.fg
-                                        font.family: Theme.font
+                                        font.family: Theme.fontMono
                                         font.pixelSize: Theme.fontSizeSmall
                                     }
                                 }
@@ -770,6 +876,7 @@ Scope {
                                     color: Theme.fgDim
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSizeSmall
+                                    font.letterSpacing: Theme.tracking(Theme.fontSizeSmall)
                                 }
                             }
                         }

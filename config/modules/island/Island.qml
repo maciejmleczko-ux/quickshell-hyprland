@@ -97,7 +97,7 @@ Scope {
             if (ShellState.dndEnabled || !n || n.lastGeneration) return;
             // Copy the strings: the Notification object is destroyed when it closes.
             root.notifAppName = n.appName || "";
-            root.notifSummary = n.summary || n.appName || "Notification";
+            root.notifSummary = n.summary || n.appName || "Powiadomienie";
             root.notifBody = (n.body || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
             let icon = "";
             // image → app icon → .desktop entry (desktop-entry hint, then guessed from the app name)

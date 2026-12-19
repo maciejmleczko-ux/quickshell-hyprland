@@ -99,8 +99,14 @@ Scope {
 
     // When the Dynamic Island shows volume/brightness, this pill stays hidden
     // (the IpcHandler above keeps working either way).
+    // Presence keeps the window alive while the pill fades out (common/Presence.qml).
+    Presence {
+        id: presence
+        open: root.shown && !ShellState.osdInIsland
+    }
+
     LazyLoader {
-        active: root.shown && !ShellState.osdInIsland
+        active: presence.active
 
         PanelWindow {
             id: osdWin
@@ -108,28 +114,40 @@ Scope {
             screen: root.osdScreen
             color: "transparent"
             anchors.bottom: true
-            // ~7 % above the bottom edge (80 px on 1080p), relative to this monitor.
+            // ~7 % above the bottom edge (80 px on 1080p), relative to this monitor
+            // (minus the transparent margin kept for the shadow).
             readonly property int screenW: osdWin.screen?.width ?? 1920
             readonly property int screenH: osdWin.screen?.height ?? 1080
-            margins.bottom: Math.round(osdWin.screenH * 0.075)
+            readonly property int pad: Theme.px(20)
+            margins.bottom: Math.max(0, Math.round(osdWin.screenH * 0.075) - osdWin.pad)
             exclusionMode: ExclusionMode.Ignore
 
             WlrLayershell.namespace: "hyprshell-osd"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-            implicitWidth: Math.min(Theme.px(280), osdWin.screenW - Theme.gap * 3)
-            implicitHeight: Theme.px(52)
+            implicitWidth: Math.min(Theme.px(280), osdWin.screenW - Theme.gap * 3) + osdWin.pad * 2
+            implicitHeight: Theme.px(52) + osdWin.pad * 2
 
             // Don't intercept clicks.
             mask: Region {}
 
-            Rectangle {
+            property bool ready: false
+            Component.onCompleted: osdWin.ready = true
+
+            GlassPanel {
+                id: pill
+                motion: true
+                shown: osdWin.ready && presence.open
+                // Rises from its own bottom edge.
+                originX: osdWin.width / 2
+                originY: osdWin.height
                 anchors.fill: parent
+                anchors.margins: osdWin.pad
                 radius: height / 2
-                color: Theme.bg
-                border.width: 1
-                border.color: Theme.surfaceHi
+                fill: Theme.glassThick
+                shadowBlur: Theme.px(18)
+                shadowOffsetY: Theme.px(6)
 
                 RowLayout {
                     anchors.fill: parent
@@ -140,33 +158,33 @@ Scope {
                     Text {
                         text: root.icon
                         color: root.muted ? Theme.fgDim : Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSizeLarge + 4
-                        Layout.preferredWidth: 24
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeLarge + Theme.px(4)
+                        Layout.preferredWidth: Theme.px(24)
                         horizontalAlignment: Text.AlignHCenter
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 8
-                        radius: 4
-                        color: Theme.surface
+                        implicitHeight: Theme.px(6)
+                        radius: height / 2
+                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.9)
 
                         Rectangle {
                             width: parent.width * Math.max(0, Math.min(1, root.value))
                             height: parent.height
                             radius: parent.radius
-                            color: root.muted ? Theme.fgDim : Theme.accent
-                            Behavior on width { NumberAnimation { duration: Theme.animMs / 2 } }
+                            color: root.muted ? Theme.fgDim : Theme.fg
+                            Behavior on width { enabled: !Theme.reduceMotion; PanelSpring {} }
                         }
                     }
 
                     Text {
                         text: Math.round(root.value * 100)
                         color: Theme.fg
-                        font.family: Theme.font
+                        font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSize
-                        Layout.preferredWidth: 30
+                        Layout.preferredWidth: Theme.px(30)
                         horizontalAlignment: Text.AlignRight
                     }
                 }

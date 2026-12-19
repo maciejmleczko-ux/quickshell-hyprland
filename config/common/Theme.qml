@@ -69,19 +69,95 @@ Singleton {
     }
     function px(v: real): int { return Math.round(v * root.uiScale) }
 
-    // Geometry
+    // ── Accessibility switches (environment, read at startup; restart qs) ──────────
+    //   env = HYPRSHELL_REDUCE_MOTION,1        springs → short cross-fades, no scale / slide
+    //   env = HYPRSHELL_REDUCE_TRANSPARENCY,1  glass panels almost opaque (alpha 0.97)
+    function envFlag(name: string): bool {
+        const v = (Quickshell.env(name) ?? "").toString().trim().toLowerCase();
+        return v !== "" && v !== "0" && v !== "false" && v !== "no" && v !== "off";
+    }
+    readonly property bool reduceMotion: root.envFlag("HYPRSHELL_REDUCE_MOTION")
+    readonly property bool reduceTransparency: root.envFlag("HYPRSHELL_REDUCE_TRANSPARENCY")
+
+    // ── Geometry ────────────────────────────────────────────
     readonly property int barHeight: root.px(34)
-    readonly property int radius: root.px(10)
-    readonly property int radiusSmall: root.px(6)
+    // Gap between the top of the screen and the island pill (IslandWindow). Overlays use it
+    // (with barHeight) to find the island: they grow out of its bottom edge.
+    readonly property int islandTop: 6
+    readonly property int islandBottom: root.islandTop + root.barHeight
     readonly property int gap: root.px(8)
     readonly property int padding: root.px(10)
+    // Inner padding of the big glass surfaces (launcher, appearance panel, cheat sheet …).
+    readonly property int panelPadding: root.px(12)
 
-    // Typography
-    readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property int fontSize: root.px(13)
-    readonly property int fontSizeSmall: root.px(11)
-    readonly property int fontSizeLarge: root.px(16)
+    // Corner radii. Nested shapes are concentric: an element inset by `p` inside a surface
+    // of radius R gets R − p (concentric()), so the gap between the two curves stays even.
+    readonly property int radiusLarge: root.px(22)   // big surfaces (launcher, panels, sheets)
+    readonly property int radius: root.px(14)        // cards, tiles, notification cards
+    readonly property int radiusSmall: root.px(8)    // chips, keycaps, small buttons
+    function concentric(outer: real, inset: real): int {
+        return Math.max(root.px(4), Math.round(outer - inset));
+    }
 
-    // Animation
+    // ── Materials ───────────────────────────────────────────
+    // Glass: the big surfaces are Theme.bg at ~78 % alpha. Hyprland blurs what is behind
+    // them (layer rules in hypr/hyprshell.conf / .lua, blur + ignore_alpha), a 1 px highlight
+    // reads as light on the edge of the material and a large soft shadow lifts it.
+    // The island stays solid (islandBg): it is the "hardware".
+    readonly property real glassAlpha: root.reduceTransparency ? 0.97 : 0.78
+    readonly property color glass: Qt.rgba(root.bg.r, root.bg.g, root.bg.b, root.glassAlpha)
+    // Slightly denser glass for small floating things (notification cards, OSD).
+    readonly property color glassThick: Qt.rgba(root.bg.r, root.bg.g, root.bg.b, Math.min(0.97, root.glassAlpha + 0.08))
+    readonly property color glassHighlight: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, root.dark ? 0.08 : 0.35)
+    readonly property color glassEdge: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, root.dark ? 0.06 : 0.10)
+    readonly property color shadowColor: Qt.rgba(0, 0, 0, root.dark ? 0.45 : 0.20)
+    // Scrim behind modal surfaces – light, the blur already separates the layers.
+    readonly property real scrimAlpha: root.reduceTransparency ? 0.5 : 0.35
+    readonly property color scrimColor: Qt.rgba(root.scrim.r, root.scrim.g, root.scrim.b, root.scrimAlpha)
+
+    // ── Typography ──────────────────────────────────────────
+    // Inter for UI text (Ubuntu: fonts-inter); JetBrainsMono Nerd Font for Nerd Font glyph
+    // icons (Inter has none – they would render as tofu), the island clock, numbers that
+    // change in place (percentages, times) and keycaps.
+    readonly property string font: "Inter"
+    readonly property string fontMono: "JetBrainsMono Nerd Font"
+    readonly property int fontSizeSmall: root.px(11)   // captions, chips, hints
+    readonly property int fontSize: root.px(13)        // body
+    readonly property int fontSizeLarge: root.px(16)   // emphasised body, search fields
+    readonly property int fontSizeTitle: root.px(20)   // panel titles
+    // Size-specific tracking: tighter for large text, a touch looser for small labels.
+    function tracking(size: real): real {
+        if (size >= root.px(18)) return -0.02 * size;
+        if (size <= root.px(11)) return 0.02 * size;
+        return 0;
+    }
+
+    // ── Motion ──────────────────────────────────────────────
     readonly property int animMs: 180
+    // Fades (opacity) and the delay before a closed overlay frees its window (exit path).
+    readonly property int fadeInMs: root.reduceMotion ? 140 : 200
+    readonly property int fadeOutMs: root.reduceMotion ? 120 : 170
+    readonly property int exitMs: root.fadeOutMs + 90
+    // Press feedback for everything clickable.
+    readonly property real pressScale: root.reduceMotion ? 1.0 : 0.96
+    readonly property int pressMs: 100
+    // Enter / exit of the overlays: they grow out of the island.
+    readonly property real enterScale: root.reduceMotion ? 1.0 : 0.94
+    readonly property int enterOffset: root.reduceMotion ? 0 : -root.px(14)
+
+    // Springs (SpringAnimation). Qt integrates in fixed 16 ms steps:
+    //     v += spring·(to − x) − damping·v;   x += v·0.016
+    // which is a mass-spring with stiffness k = spring / 0.016 s⁻² and damping coefficient
+    // c = −ln(1 − damping) / 0.016 s⁻¹ (mass 1). Apple-style parameters map as
+    //     ω = 2π / response,  k = ω²,  ζ = c / 2ω.
+    // response 0.35 s → ω ≈ 17.95 rad/s → k ≈ 322 → spring ≈ 5.2.
+    //   panels: damping 0.50 – measured with Qt's integrator: no overshoot (behaves as
+    //           ζ = 1, critically damped), ~0.22 s to 95 %;
+    //   island: damping 0.40 – ~2 % overshoot, the same as a continuous ζ ≈ 0.8 spring:
+    //           only the island (the physical object) bounces.
+    // A Behavior { SpringAnimation } starts from the current value and velocity, so a
+    // reversal mid-flight (re-opening while closing) is smooth.
+    readonly property real springStiffness: 5.2
+    readonly property real springDampingPanel: 0.5
+    readonly property real springDampingIsland: 0.4
 }

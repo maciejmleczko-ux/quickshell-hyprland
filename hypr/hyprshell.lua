@@ -23,6 +23,20 @@ local rep = { repeating = true }
 local locked = { locked = true }
 local reploc = { repeating = true, locked = true }
 
+-- ── Szkło: rozmycie pod panelami powłoki ──
+-- Launcher, panel „Wygląd”, menu zasilania, ściąga, powiadomienia i OSD są
+-- półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
+-- ignore_alpha = 0.5 – rozmywa tylko piksele o alfie > 0.5 (same panele, nie
+-- przezroczystą resztę okna, przyciemnienie ani cień), no_anim – powłoka animuje się
+-- sama (wyrasta z wyspy). Wyspa (hyprshell-island) jest nieprzezroczysta.
+hl.layer_rule({
+    name = "hyprshell-glass",
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$" },
+    blur = true,
+    ignore_alpha = 0.5,
+    no_anim = true,
+})
+
 -- ── Aplikacje ──
 hl.bind("SUPER + D", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))

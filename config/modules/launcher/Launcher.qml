@@ -3,10 +3,15 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Qt5Compat.GraphicalEffects
 import "../../common"
 
 // Application launcher overlay. Open/close via ShellState.launcherOpen
 // (qs -c hyprshell ipc call shell toggleLauncher).
+//
+// A glass sheet that drops out of the Dynamic Island: top-centre, just below the island,
+// scaling / fading from the island's bottom edge and retreating into it on close. Its
+// height follows the number of results (spring), the list fades out at scrolled edges.
 Scope {
     id: root
 
@@ -61,8 +66,14 @@ Scope {
         return scored.map(x => x.entry);
     }
 
+    // Keeps the window alive while the exit animation plays (common/Presence.qml).
+    Presence {
+        id: presence
+        open: ShellState.launcherOpen
+    }
+
     LazyLoader {
-        active: ShellState.launcherOpen
+        active: presence.active
 
         PanelWindow {
             id: win
@@ -74,13 +85,31 @@ Scope {
 
             WlrLayershell.namespace: "hyprshell-launcher"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // While closing: no keyboard grab and clicks go through (never block input
+            // during the exit animation).
+            WlrLayershell.keyboardFocus: win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: win.shown ? null : passThrough
+            Region { id: passThrough }
+
+            // false for the first frame, so the sheet animates in from the island.
+            property bool ready: false
+            Component.onCompleted: win.ready = true
+            readonly property bool shown: win.ready && ShellState.launcherOpen
+            onShownChanged: if (win.shown) {
+                search.forceActiveFocus();
+                search.selectAll();
+            }
 
             // Sizes follow this monitor's logical size (portrait / small / HiDPI screens).
             readonly property bool portrait: win.height > win.width
-            readonly property int rowH: Theme.px(54)
+            readonly property int searchH: Theme.px(48)
+            readonly property int rowH: Theme.px(56)
+            readonly property int rowGap: Theme.px(2)
+            readonly property int maxRows: win.portrait ? 12 : 8
             // Rows visible in the list (PageUp / PageDown step).
-            readonly property int pageRows: Math.max(1, Math.floor(list.height / (win.rowH + list.spacing)) - 1)
+            readonly property int pageRows: Math.max(1, Math.floor(list.height / (win.rowH + win.rowGap)) - 1)
+            // Corner radius of everything inset by panelPadding inside the sheet (concentric).
+            readonly property int innerRadius: Theme.concentric(Theme.radiusLarge, Theme.panelPadding)
 
             property string query: ""
             property var results: root.filter(win.query)
@@ -91,57 +120,61 @@ Scope {
                 root.close();
             }
 
-            // Dim background; clicking outside closes.
-            Rectangle {
-                anchors.fill: parent
-                color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.35)
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.close()
-                }
+            // Light dim behind the sheet; clicking outside closes.
+            Scrim {
+                shown: win.shown
+                onDismissed: root.close()
             }
 
-            Rectangle {
+            GlassPanel {
                 id: panel
-                // Never wider than 92 % / taller than 70 % of the screen; portrait monitors
-                // get a taller list (more rows), landscape ones the classic ~8 rows.
-                width: Math.round(Math.min(Theme.px(640), win.width * 0.92))
-                height: Math.round(Math.min(win.portrait ? Theme.px(54) * 14 + Theme.px(70) : Theme.px(500),
-                                            win.height * 0.7))
-                anchors.horizontalCenter: parent.horizontalCenter
-                // 18 % from the top, but always fully on screen.
-                y: Math.round(Math.max(Theme.barHeight + Theme.gap,
-                                       Math.min(parent.height * 0.18, (parent.height - height) / 2)))
-                radius: Theme.radius
-                color: Theme.bg
-                border.width: 1
-                border.color: Theme.surfaceHi
+                motion: true
+                shown: win.shown
+                // Grows out of / retreats into the island's bottom edge.
+                originX: win.width / 2
+                originY: Theme.islandBottom
 
-                // Swallow clicks so they don't reach the dimmer.
+                // Never wider than 92 % of the screen.
+                width: Math.round(Math.min(Theme.px(640), win.width * 0.92))
+                x: Math.round((win.width - width) / 2)
+                // Just below the island.
+                y: Theme.islandBottom + Theme.gap + Theme.px(4)
+
+                // Height follows the result count (empty state ≈ 2 rows), capped by the screen.
+                readonly property real listH: list.count === 0
+                    ? win.rowH * 2
+                    : Math.min(list.count, win.maxRows) * (win.rowH + win.rowGap) - win.rowGap
+                height: Math.round(Math.min(Theme.panelPadding * 2 + win.searchH + Theme.gap + listH,
+                                            win.height - y - Theme.px(24)))
+                Behavior on height { enabled: !Theme.reduceMotion && win.shown; PanelSpring {} }
+
+                // Swallow clicks so they don't reach the scrim.
                 MouseArea { anchors.fill: parent }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: Theme.padding
+                    anchors.margins: Theme.panelPadding
                     spacing: Theme.gap
 
+                    // ── Search field ──
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: Theme.px(42)
-                        radius: Theme.radiusSmall
-                        color: Theme.surface
+                        implicitHeight: win.searchH
+                        radius: win.innerRadius
+                        color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: Theme.padding
-                            anchors.rightMargin: Theme.padding
-                            spacing: Theme.gap
+                            anchors.leftMargin: Theme.padding + Theme.px(4)
+                            anchors.rightMargin: Theme.padding + Theme.px(4)
+                            spacing: Theme.padding
 
                             Text {
-                                text: ""
-                                color: Theme.accent
-                                font.family: Theme.font
+                                text: "\uf002"
+                                color: search.text !== "" ? Theme.accent : Theme.fgDim
+                                font.family: Theme.fontMono
                                 font.pixelSize: Theme.fontSizeLarge
+                                Behavior on color { ColorAnimation { duration: Theme.animMs } }
                             }
 
                             TextInput {
@@ -151,7 +184,8 @@ Scope {
                                 selectionColor: Theme.accent
                                 selectedTextColor: Theme.bg
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeLarge
+                                font.pixelSize: Theme.fontSizeLarge + Theme.px(2)
+                                font.letterSpacing: Theme.tracking(font.pixelSize)
                                 clip: true
                                 focus: true
                                 Component.onCompleted: forceActiveFocus()
@@ -159,12 +193,13 @@ Scope {
                                 onTextChanged: {
                                     win.query = text;
                                     list.currentIndex = 0;
+                                    list.positionViewAtBeginning();
                                 }
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
-                                    text: "Search applications…"
+                                    text: "Szukaj aplikacji"
                                     color: Theme.fgDim
                                     font: search.font
                                 }
@@ -195,112 +230,192 @@ Scope {
                                     default:
                                         return;
                                     }
+                                    // Keep the keyboard selection in view.
+                                    if (list.count > 0) list.positionViewAtIndex(list.currentIndex, ListView.Contain);
                                     event.accepted = true;
                                 }
+                            }
+
+                            // Result count, tabular figures.
+                            Text {
+                                visible: search.text !== "" && list.count > 0
+                                text: list.count
+                                color: Theme.fgDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSmall
                             }
                         }
                     }
 
-                    ListView {
-                        id: list
+                    // ── Results ──
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        clip: true
-                        model: win.results
-                        currentIndex: 0
-                        spacing: 2
-                        boundsBehavior: Flickable.StopAtBounds
-                        highlightMoveDuration: Theme.animMs / 2
-                        keyNavigationEnabled: false
 
-                        highlight: Rectangle {
-                            radius: Theme.radiusSmall
-                            color: Theme.surface
-                        }
+                        ListView {
+                            id: list
+                            anchors.fill: parent
+                            clip: true
+                            model: win.results
+                            currentIndex: 0
+                            spacing: win.rowGap
+                            boundsBehavior: Flickable.StopAtBounds
+                            keyNavigationEnabled: false
+                            highlightFollowsCurrentItem: false
 
-                        delegate: Item {
-                            id: row
-                            required property var modelData
-                            required property int index
-                            width: list.width
-                            height: win.rowH
+                            // Scroll edge fade instead of a hard cut (mask below).
+                            layer.enabled: true
+                            layer.effect: OpacityMask { maskSource: fadeMask }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                onEntered: list.currentIndex = row.index
-                                onClicked: win.launch(row.modelData)
+                            // Selected row: a surface pill that glides with a spring.
+                            highlight: Rectangle {
+                                width: list.width
+                                height: win.rowH
+                                y: list.currentItem ? list.currentItem.y : 0
+                                radius: win.innerRadius
+                                color: Theme.surface
+                                Behavior on y { enabled: !Theme.reduceMotion; PanelSpring {} }
                             }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: Theme.padding
-                                anchors.rightMargin: Theme.padding
-                                spacing: Theme.padding + 2
+                            delegate: Item {
+                                id: row
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: row.ListView.isCurrentItem
+                                width: list.width
+                                height: win.rowH
 
-                                // Theme icon → absolute path → letter tile (common/AppIcon.qml)
-                                AppIcon {
-                                    Layout.alignment: Qt.AlignVCenter
-                                    size: Theme.px(34)
-                                    icon: row.modelData.icon || ""
-                                    name: row.modelData.name || ""
-                                    scale: row.ListView.isCurrentItem ? 1.08 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: Theme.animMs } }
+                                MouseArea {
+                                    id: rowMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: list.currentIndex = row.index
+                                    onClicked: win.launch(row.modelData)
                                 }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 1
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: Theme.padding
+                                    anchors.rightMargin: Theme.padding + Theme.px(2)
+                                    spacing: Theme.padding + Theme.px(2)
+                                    // Press feedback.
+                                    scale: rowMouse.pressed ? Theme.pressScale : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
 
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: row.modelData.name
-                                        color: row.ListView.isCurrentItem ? Theme.accent : Theme.fg
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSize
-                                        font.bold: row.ListView.isCurrentItem
-                                        elide: Text.ElideRight
+                                    // Theme icon → absolute path → letter tile (common/AppIcon.qml)
+                                    AppIcon {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        size: Theme.px(36)
+                                        icon: row.modelData.icon || ""
+                                        name: row.modelData.name || ""
                                     }
-                                    Text {
+
+                                    ColumnLayout {
                                         Layout.fillWidth: true
-                                        text: row.modelData.genericName || row.modelData.comment || ""
-                                        visible: text !== ""
-                                        color: Theme.fgDim
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        elide: Text.ElideRight
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: Theme.px(1)
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: row.modelData.name
+                                            color: Theme.fg
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                                            font.weight: row.selected ? Font.DemiBold : Font.Medium
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            text: row.modelData.genericName || row.modelData.comment || ""
+                                            visible: text !== ""
+                                            color: Theme.fgDim
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                            elide: Text.ElideRight
+                                        }
                                     }
-                                }
 
-                                // Main freedesktop category as a small tag
-                                Rectangle {
-                                    readonly property string label: root.categoryLabel(row.modelData.categories)
-                                    visible: label !== ""
-                                    Layout.alignment: Qt.AlignVCenter
-                                    implicitWidth: catText.implicitWidth + Theme.padding
-                                    implicitHeight: catText.implicitHeight + 4
-                                    radius: height / 2
-                                    color: row.ListView.isCurrentItem ? Theme.surfaceHi : Theme.surface
+                                    // Main freedesktop category as a small chip
+                                    Rectangle {
+                                        readonly property string label: root.categoryLabel(row.modelData.categories)
+                                        visible: label !== "" && list.width > Theme.px(360)
+                                        Layout.alignment: Qt.AlignVCenter
+                                        implicitWidth: catText.implicitWidth + Theme.padding * 1.4
+                                        implicitHeight: catText.implicitHeight + Theme.px(6)
+                                        radius: height / 2
+                                        color: row.selected ? Theme.surfaceHi : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.6)
+                                        Behavior on color { ColorAnimation { duration: Theme.animMs } }
 
-                                    Text {
-                                        id: catText
-                                        anchors.centerIn: parent
-                                        text: parent.label
-                                        color: Theme.fgDim
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSizeSmall - 1
+                                        Text {
+                                            id: catText
+                                            anchors.centerIn: parent
+                                            text: parent.label
+                                            color: Theme.fgDim
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            font.weight: Font.Medium
+                                            font.letterSpacing: Theme.tracking(Theme.fontSizeSmall)
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        Text {
+                        // Opacity mask of the list: fades the top / bottom 18 px when there is
+                        // more content beyond that edge.
+                        Item {
+                            id: fadeMask
+                            anchors.fill: list
+                            visible: false
+                            layer.enabled: true
+
+                            readonly property real fade: Math.min(Theme.px(18), height / 4)
+                            readonly property real edge: height > 0 ? fade / height : 0
+                            property real topFade: list.atYBeginning ? 0 : 1
+                            property real bottomFade: list.atYEnd ? 0 : 1
+                            Behavior on topFade { NumberAnimation { duration: Theme.animMs } }
+                            Behavior on bottomFade { NumberAnimation { duration: Theme.animMs } }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 1 - fadeMask.topFade) }
+                                    GradientStop { position: fadeMask.edge; color: "black" }
+                                    GradientStop { position: 1 - fadeMask.edge; color: "black" }
+                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 1 - fadeMask.bottomFade) }
+                                }
+                            }
+                        }
+
+                        // Empty state
+                        Column {
                             anchors.centerIn: parent
+                            width: parent.width - Theme.padding * 2
                             visible: list.count === 0
-                            text: "No matching applications"
-                            color: Theme.fgDim
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSize
+                            spacing: Theme.px(4)
+
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.query.trim() !== "" ? "Brak wyników dla „" + win.query.trim() + "”" : "Brak aplikacji"
+                                color: Theme.fg
+                                elide: Text.ElideMiddle
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSize + Theme.px(1)
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: win.query.trim() !== ""
+                                    ? "Spróbuj innej nazwy, kategorii albo słowa kluczowego."
+                                    : "Nie znaleziono żadnych plików .desktop."
+                                color: Theme.fgDim
+                                wrapMode: Text.WordWrap
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            }
                         }
                     }
                 }

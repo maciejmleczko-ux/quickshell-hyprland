@@ -109,24 +109,22 @@ Scope {
     }
 
     // One keycap (inline components can't see `root`, so the label is passed in).
+    // A physical-looking key: lighter top face, a darker 2 px "skirt" along the bottom edge.
     component Keycap: Rectangle {
         property string label: ""
-        implicitWidth: Math.max(implicitHeight, capText.implicitWidth + 12)
-        implicitHeight: capText.implicitHeight + 6
-        radius: 5
-        color: Theme.bg
-        border.width: 1
-        border.color: Theme.surfaceHi
+        implicitWidth: Math.max(implicitHeight, capText.implicitWidth + Theme.px(12))
+        implicitHeight: capText.implicitHeight + Theme.px(8)
+        radius: Theme.px(6)
+        color: Theme.surfaceHi
 
-        // Bottom edge, like a physical key.
+        // Key face, lifted 2 px above the skirt.
         Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 1
-            height: 2
-            radius: 1
-            color: Theme.surfaceHi
+            anchors.fill: parent
+            anchors.bottomMargin: 2
+            radius: parent.radius
+            color: Theme.surface
+            border.width: 1
+            border.color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
         }
         Text {
             id: capText
@@ -134,13 +132,19 @@ Scope {
             anchors.verticalCenterOffset: -1
             text: parent.label
             color: Theme.fg
-            font.family: Theme.font
+            font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeSmall
         }
     }
 
+    // Keeps the window alive while the exit animation plays (common/Presence.qml).
+    Presence {
+        id: presence
+        open: ShellState.cheatsheetOpen
+    }
+
     LazyLoader {
-        active: ShellState.cheatsheetOpen
+        active: presence.active
 
         PanelWindow {
             id: win
@@ -152,7 +156,16 @@ Scope {
 
             WlrLayershell.namespace: "hyprshell-cheatsheet"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // While closing: no keyboard grab, clicks go through.
+            WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: win.presented ? null : passThrough
+            Region { id: passThrough }
+
+            property bool ready: false
+            Component.onCompleted: win.ready = true
+            // Open and past the first frame (drives the enter / exit animation).
+            readonly property bool presented: win.ready && ShellState.cheatsheetOpen
+            onPresentedChanged: if (win.presented) search.forceActiveFocus()
 
             property string query: ""
             readonly property var shown: root.filtered(win.query)
@@ -163,37 +176,32 @@ Scope {
             // Narrow panel: shorter header (no "Esc" hint, narrower search field).
             readonly property bool narrow: panel.width < Theme.px(640)
 
-            // Dim background; clicking outside closes.
-            Rectangle {
-                anchors.fill: parent
-                color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.5)
-                opacity: 0
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.close()
-                }
+            // Light dim behind the sheet; clicking outside closes.
+            Scrim {
+                shown: win.presented
+                onDismissed: root.close()
             }
 
-            Rectangle {
+            // Glass sheet, centred; scales / fades out of the island and back into it.
+            GlassPanel {
                 id: panel
-                anchors.centerIn: parent
+                motion: true
+                shown: win.presented
+                originX: win.width / 2
+                originY: Theme.islandBottom
                 width: Math.round(Math.min(win.wide ? Theme.px(1600) : Theme.px(1080), win.width - Math.min(80, win.width * 0.06)))
-                height: Math.min(win.height - Math.min(100, win.height * 0.08), header.implicitHeight + flick.contentHeight + Theme.padding * 4)
-                radius: Theme.radius * 1.5
-                color: Theme.bg
-                border.width: 1
-                border.color: Theme.surfaceHi
+                height: Math.round(Math.min(win.height - Math.min(100, win.height * 0.08), header.implicitHeight + flick.contentHeight + Theme.panelPadding * 2 + Theme.padding * 3))
+                x: Math.round((win.width - width) / 2)
+                y: Math.round((win.height - height) / 2)
+                radius: Theme.radiusLarge
 
                 // Swallow clicks so they don't reach the dimmer.
                 MouseArea { anchors.fill: parent }
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: Theme.padding * 2
-                    spacing: Theme.padding
+                    anchors.margins: Theme.panelPadding + Theme.padding
+                    spacing: Theme.padding + Theme.px(2)
 
                     RowLayout {
                         id: header
@@ -203,8 +211,8 @@ Scope {
                         Text {
                             text: "󰌌"
                             color: Theme.accent
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeLarge + 6
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeTitle + Theme.px(2)
                         }
                         Text {
                             // Elides instead of pushing the search field off a narrow panel.
@@ -214,22 +222,36 @@ Scope {
                             text: "Skróty klawiszowe"
                             color: Theme.fg
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeLarge + 2
-                            font.bold: true
+                            font.pixelSize: Theme.fontSizeTitle
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: Theme.tracking(Theme.fontSizeTitle)
                         }
                         Item { Layout.fillWidth: true }
 
                         // Search
                         Rectangle {
                             Layout.preferredWidth: win.narrow ? Math.max(Theme.px(120), panel.width * 0.32) : Theme.px(260)
-                            implicitHeight: 32
-                            radius: Theme.radiusSmall
-                            color: Theme.surface
+                            implicitHeight: Theme.px(34)
+                            radius: height / 2
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
+                            border.width: search.activeFocus ? 1 : 0
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
+
+                            Text {
+                                id: searchGlyph
+                                anchors.left: parent.left
+                                anchors.leftMargin: Theme.padding + Theme.px(2)
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "\uf002"
+                                color: search.text !== "" ? Theme.accent : Theme.fgDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSize
+                            }
 
                             TextInput {
                                 id: search
                                 anchors.fill: parent
-                                anchors.leftMargin: Theme.padding
+                                anchors.leftMargin: searchGlyph.anchors.leftMargin + searchGlyph.implicitWidth + Theme.gap
                                 anchors.rightMargin: Theme.padding
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.fg
@@ -248,7 +270,7 @@ Scope {
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
-                                    text: "  Szukaj…"
+                                    text: "Szukaj skrótu"
                                     color: Theme.fgDim
                                     font: search.font
                                 }
@@ -280,12 +302,18 @@ Scope {
                                 }
                             }
                         }
-                        Text {
+                        Row {
                             visible: !win.narrow
-                            text: "Esc – zamknij"
-                            color: Theme.fgDim
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeSmall
+                            spacing: Theme.px(6)
+                            Keycap { anchors.verticalCenter: parent.verticalCenter; label: "Esc" }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "zamknij"
+                                color: Theme.fgDim
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSizeSmall
+                                font.letterSpacing: Theme.tracking(Theme.fontSizeSmall)
+                            }
                         }
                     }
 
@@ -302,7 +330,7 @@ Scope {
                             id: empty
                             anchors.centerIn: parent
                             visible: win.shown.length === 0
-                            text: "Brak pasujących skrótów"
+                            text: "Brak skrótów dla „" + win.query.trim() + "”"
                             color: Theme.fgDim
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
@@ -330,18 +358,19 @@ Scope {
                                             id: card
                                             required property var modelData
                                             width: col.width
-                                            implicitHeight: cardCol.implicitHeight + Theme.padding * 2
-                                            radius: Theme.radius
-                                            color: Theme.bgAlt
+                                            implicitHeight: cardCol.implicitHeight + Theme.padding * 2 + Theme.px(4)
+                                            // Concentric with the sheet (inset by its padding).
+                                            radius: Theme.concentric(Theme.radiusLarge, Theme.panelPadding)
+                                            color: Qt.rgba(Theme.bgAlt.r, Theme.bgAlt.g, Theme.bgAlt.b, 0.55)
                                             border.width: 1
-                                            border.color: Theme.surface
+                                            border.color: Theme.glassEdge
 
                                             Column {
                                                 id: cardCol
-                                                x: Theme.padding
-                                                y: Theme.padding
-                                                width: card.width - Theme.padding * 2
-                                                spacing: 6
+                                                x: Theme.padding + Theme.px(2)
+                                                y: Theme.padding + Theme.px(2)
+                                                width: card.width - x * 2
+                                                spacing: Theme.px(7)
 
                                                 RowLayout {
                                                     width: parent.width
@@ -349,16 +378,16 @@ Scope {
                                                     Text {
                                                         text: card.modelData.icon
                                                         color: Theme.accent
-                                                        font.family: Theme.font
+                                                        font.family: Theme.fontMono
                                                         font.pixelSize: Theme.fontSizeLarge
                                                     }
                                                     Text {
                                                         Layout.fillWidth: true
                                                         text: card.modelData.title
-                                                        color: Theme.accent
+                                                        color: Theme.fg
                                                         font.family: Theme.font
                                                         font.pixelSize: Theme.fontSize
-                                                        font.bold: true
+                                                        font.weight: Font.DemiBold
                                                     }
                                                 }
 
@@ -378,7 +407,7 @@ Scope {
                                                             text: entry.modelData.desc
                                                             color: Theme.fg
                                                             font.family: Theme.font
-                                                            font.pixelSize: Theme.fontSizeSmall + 1
+                                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
                                                             wrapMode: Text.Wrap
                                                         }
 
@@ -433,7 +462,7 @@ Scope {
                                                                         visible: piece.modelData.sep !== undefined
                                                                         text: piece.modelData.sep ?? ""
                                                                         color: Theme.fgDim
-                                                                        font.family: Theme.font
+                                                                        font.family: Theme.fontMono
                                                                         font.pixelSize: Theme.fontSizeSmall
                                                                     }
                                                                 }

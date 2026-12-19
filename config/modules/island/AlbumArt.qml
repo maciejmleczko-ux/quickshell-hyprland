@@ -16,7 +16,7 @@ ClippingRectangle {
         visible: art.status !== Image.Ready
         text: "󰎆"
         color: Theme.fgDim
-        font.family: Theme.font
+        font.family: Theme.fontMono
         font.pixelSize: root.glyphSize
     }
 

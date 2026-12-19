@@ -24,7 +24,7 @@ PanelWindow {
     readonly property bool peeksHere: Quickshell.screens.length <= 1 || (win.monitor?.focused ?? false)
 
     // ── Geometry ────────────────────────────────────────────
-    readonly property int topMargin: 6
+    readonly property int topMargin: Theme.islandTop
     readonly property int sideMargin: 12
     readonly property int barH: Theme.barHeight
     readonly property int screenW: win.width > 0 ? win.width : (win.screen?.width ?? 1920)
@@ -52,7 +52,7 @@ PanelWindow {
     readonly property int mediaW: win.fitW(win.barW, Theme.px(380), Theme.px(520))
     readonly property int mediaH: Theme.px(156)
     readonly property int notifW: win.fitW(win.barW, Theme.px(360), Theme.px(520))
-    readonly property int notifH: Theme.px(68)
+    readonly property int notifH: Theme.px(84)
     readonly property int osdW: win.fitW(win.barW, Theme.px(300), Theme.px(420))
     readonly property int osdH: Theme.px(46)
     readonly property int maxH: Math.max(win.mediaH, win.notifH, win.osdH)
@@ -102,7 +102,7 @@ PanelWindow {
         default: return win.barH;
         }
     }
-    readonly property real targetRadius: win.mode === "bar" ? win.barH / 2 : Math.min(win.targetH / 2, 28)
+    readonly property real targetRadius: win.mode === "bar" ? win.barH / 2 : Math.min(win.targetH / 2, Theme.px(28))
 
     onZonePointerChanged: if (!win.zonePointer) win.hoverSuppressed = false
     onZoneEngagedChanged: win.zoneEngaged ? enterTimer.restart() : enterTimer.stop()
@@ -205,9 +205,14 @@ PanelWindow {
         opacity: win.barConcealed ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
 
-        Behavior on width { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
-        Behavior on height { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-        Behavior on animRadius { NumberAnimation { duration: Theme.animMs * 2; easing.type: Easing.OutCubic } }
+        // The morph: an under-damped spring (≈ ζ 0.8, see Theme.qml → Motion) – the island is
+        // the one physical object that may bounce a little. Interruptible: a new target
+        // mid-flight continues from the current size and velocity. Reduce motion: no morph
+        // animation, the pages only cross-fade.
+        Behavior on width { enabled: !Theme.reduceMotion; IslandSpring {} }
+        Behavior on height { enabled: !Theme.reduceMotion; IslandSpring {} }
+        // Radius without overshoot (it must never exceed half the height).
+        Behavior on animRadius { enabled: !Theme.reduceMotion; PanelSpring {} }
         Behavior on animColor { ColorAnimation { duration: Theme.animMs * 2 } }
 
         HoverHandler {
@@ -261,7 +266,8 @@ PanelWindow {
                     AlbumArt {
                         Layout.preferredWidth: Theme.px(56)
                         Layout.preferredHeight: Theme.px(56)
-                        radius: Theme.radius + 2
+                        // Concentric with the expanded pill (radius 28, inset ≈ 16).
+                        radius: Theme.concentric(Theme.px(28), Theme.padding + 6)
                         source: Media.artUrl
                         glyphSize: Theme.fontSizeLarge + 8
                     }
@@ -277,8 +283,8 @@ PanelWindow {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSize
-                            font.bold: true
+                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                            font.weight: Font.DemiBold
                         }
                         Text {
                             Layout.fillWidth: true
@@ -287,7 +293,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeSmall
+                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
                         }
                     }
 
@@ -307,7 +313,7 @@ PanelWindow {
                     Text {
                         text: Media.formatTime(Media.position)
                         color: Theme.fgDim
-                        font.family: Theme.font
+                        font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeSmall - 1
                     }
                     Item {
@@ -342,7 +348,7 @@ PanelWindow {
                     Text {
                         text: Media.formatTime(Media.length)
                         color: Theme.fgDim
-                        font.family: Theme.font
+                        font.family: Theme.fontMono
                         font.pixelSize: Theme.fontSizeSmall - 1
                     }
                 }
@@ -381,11 +387,12 @@ PanelWindow {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Theme.padding + 4
+                anchors.leftMargin: Theme.padding + Theme.px(6)
                 anchors.rightMargin: Theme.padding * 2
-                spacing: Theme.padding
+                spacing: Theme.padding + Theme.px(2)
 
                 Item {
+                    Layout.alignment: Qt.AlignVCenter
                     Layout.preferredWidth: Theme.px(36)
                     Layout.preferredHeight: Theme.px(36)
 
@@ -394,12 +401,12 @@ PanelWindow {
                         visible: notifIcon.status !== Image.Ready
                         text: "󰂚"
                         color: Theme.accent
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSizeLarge + 6
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeLarge + Theme.px(6)
                     }
                     ClippingRectangle {
                         anchors.fill: parent
-                        radius: Theme.radius
+                        radius: Theme.px(9)
                         color: "transparent"
                         visible: notifIcon.status === Image.Ready
 
@@ -417,7 +424,8 @@ PanelWindow {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 1
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: Theme.px(1)
 
                     Text {
                         Layout.fillWidth: true
@@ -428,6 +436,8 @@ PanelWindow {
                         maximumLineCount: 1
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSizeSmall - 1
+                        font.weight: Font.Medium
+                        font.letterSpacing: Theme.tracking(Theme.fontSizeSmall - 1)
                     }
                     Text {
                         Layout.fillWidth: true
@@ -438,7 +448,7 @@ PanelWindow {
                         textFormat: Text.PlainText
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSize
-                        font.bold: true
+                        font.weight: Font.DemiBold
                     }
                     Text {
                         Layout.fillWidth: true
@@ -446,7 +456,8 @@ PanelWindow {
                         text: win.island.notifBody
                         color: Theme.fgDim
                         elide: Text.ElideRight
-                        maximumLineCount: 1
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         textFormat: Text.PlainText
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSizeSmall
@@ -472,7 +483,7 @@ PanelWindow {
                     horizontalAlignment: Text.AlignHCenter
                     text: win.island.osdIcon
                     color: win.island.osdMuted ? Theme.fgDim : Theme.fg
-                    font.family: Theme.font
+                    font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeLarge + 2
                 }
                 Rectangle {
@@ -486,15 +497,15 @@ PanelWindow {
                         height: parent.height
                         radius: parent.radius
                         color: win.island.osdMuted ? Theme.fgDim : Theme.fg
-                        Behavior on width { NumberAnimation { duration: Theme.animMs / 2 } }
+                        Behavior on width { enabled: !Theme.reduceMotion; PanelSpring {} }
                     }
                 }
                 Text {
-                    Layout.preferredWidth: 28
+                    Layout.preferredWidth: Theme.px(28)
                     horizontalAlignment: Text.AlignRight
                     text: Math.round(win.island.osdValue * 100)
                     color: Theme.fg
-                    font.family: Theme.font
+                    font.family: Theme.fontMono
                     font.pixelSize: Theme.fontSizeSmall
                 }
             }

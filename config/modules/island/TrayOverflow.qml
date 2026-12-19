@@ -16,6 +16,7 @@ BarButton {
     visible: root.active && root.count > 0
     icon: "󰅀"
     label: root.count
+    labelMono: true
     highlighted: popup.visible
     onClicked: popup.visible = !popup.visible
     // Leaving the compact tier (monitor change, uiScale) closes the popup.

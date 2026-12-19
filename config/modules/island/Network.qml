@@ -11,7 +11,7 @@ BarButton {
 
     icon: type === "wifi" ? "󰖩" : type === "ethernet" ? "󰈀" : type !== "" ? "󰛳" : "󰖪"
     iconColor: type !== "" ? Theme.accent : Theme.fgDim
-    label: type !== "" ? connection : "offline"
+    label: type !== "" ? connection : "brak sieci"
     labelMaxWidth: Theme.px(110)
 
     function parse(output: string): void {

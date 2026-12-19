@@ -24,6 +24,9 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   uśpienie, restart, wyłączenie (`systemctl`).
 - **Tapety** rysowane przez samą powłokę (bez `swww`/`hyprpaper`) z płynnym przejściem
   i **menedżerem tapet** (siatka miniatur, podgląd, filtr, losowanie).
+- **Szkło i animacje w stylu Apple**: launcher, panel „Wygląd”, menu zasilania i ściąga
+  wyrastają z wyspy i chowają się z powrotem do niej (sprężyny, przerywalne w połowie),
+  półprzezroczyste panele z rozmyciem tła, czcionka Inter (zob. [Wygląd i animacje](#wygląd-i-animacje)).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
@@ -50,8 +53,9 @@ Inne dystrybucje: instalator odmówi działania (pochodne Debiana/Ubuntu – tyl
 Możesz jednak zainstalować Quickshell samodzielnie i użyć `./install.sh --no-deps`.
 
 Instalowane zależności (apt): moduły QML Qt 6 (`qml6-module-qtquick*`,
-`qml6-module-qt5compat-graphicaleffects`, …), `qt6-wayland`, `pipewire`, `wireplumber`,
-`upower`, `network-manager`, `brightnessctl`, `fonts-jetbrains-mono`, motywy ikon
+`qml6-module-qtquick-effects`, `qml6-module-qt5compat-graphicaleffects`, …), `qt6-wayland`,
+`pipewire`, `wireplumber`, `upower`, `network-manager`, `brightnessctl`, czcionki
+`fonts-inter` (tekst interfejsu) i `fonts-jetbrains-mono`, motywy ikon
 (`papirus-icon-theme`, `adwaita-icon-theme`, `hicolor-icon-theme`), opcjonalnie
 `hyprlock`, `hyprland` (gdy go brak, a jest w repo) oraz – przy budowie ze źródeł –
 nagłówki Qt (w tym prywatne), `cmake`, `ninja-build`, `libcli11-dev`, `libpipewire-0.3-dev`,
@@ -118,6 +122,10 @@ starsze wersje (np. 0.41 i 0.53 z Ubuntu 25.x/26.04) – `hyprland.conf`. Repo z
 
 - `hyprland.conf` → dodaj `source = ~/.config/hypr/hyprshell.conf`
 - `hyprland.lua` → dodaj `require("hyprshell")`
+
+Oprócz skrótów pliki zawierają regułę warstw, która włącza rozmycie pod szklanymi panelami
+(zob. [Wygląd i animacje](#wygląd-i-animacje)). `hyprshell.conf` używa składni reguł
+Hyprlanda 0.53+; instalator sam podmienia ją na starą składnię, gdy wykryje Hyprlanda < 0.53.
 
 Pliki `hyprshell.conf`/`.lua` są nadpisywane przy reinstalacji – własne skróty trzymaj
 w głównym pliku konfiguracji. Jeśli w Twoim configu uruchamiasz `waybar`, `mako`, `dunst`
@@ -244,10 +252,72 @@ Czcionki i rozmiary są w jednym pliku:
 ```
 
 Kolory pochodzą z aktywnego motywu – zamiast edytować `Theme.qml` dodaj własny motyw
-(zob. [Motywy](#motywy)). Np. zmiana czcionki: `readonly property string font: "JetBrainsMono Nerd Font"`.
+(zob. [Motywy](#motywy)). Np. zmiana czcionki tekstu: `readonly property string font: "Inter"`
+(ikony, zegar i liczby używają `fontMono` – musi to być Nerd Font).
 Quickshell przeładowuje konfigurację automatycznie po zapisaniu pliku.
 Uwaga: ponowne `./install.sh` zrobi kopię zapasową Twojej zmodyfikowanej konfiguracji
 i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instaluj ponownie.
+
+## Wygląd i animacje
+
+**Wszystko wychodzi z wyspy.** Launcher (arkusz tuż pod wyspą), panel „Wygląd”, menu
+zasilania i ściąga skalują się (0.94 → 1) i pojawiają z dolnej krawędzi wyspy, a przy
+zamykaniu wracają do niej tą samą drogą. Animacje to sprężyny (krytycznie tłumione dla
+paneli, z lekkim odbiciem tylko dla samej wyspy) – zaczynają od bieżącego stanu, więc
+ponowne otwarcie w trakcie zamykania płynnie odwraca ruch, a zamykający się panel nie
+blokuje już klawiatury ani myszy. Powiadomienia wjeżdżają z prawej krawędzi i tam wyjeżdżają.
+
+**Materiały.** Wyspa jest pełna (to „sprzęt”), duże powierzchnie są ze szkła: kolor tła
+motywu z alfą ~0.78, jasna linia na górnej krawędzi i duży miękki cień (cień wymaga Qt ≥ 6.9 –
+na starszym Qt panele są bez cienia). Rozmycie tego, co pod panelem, robi Hyprland – regułą
+warstw z `hyprshell.conf` / `hyprshell.lua`:
+
+```ini
+# hyprland.conf (Hyprland 0.53+)
+layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$, blur on, ignore_alpha 0.5, no_anim on
+```
+
+```lua
+-- hyprland.lua (Hyprland 0.55+)
+hl.layer_rule({
+    name = "hyprshell-glass",
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$" },
+    blur = true,
+    ignore_alpha = 0.5,
+    no_anim = true,
+})
+```
+
+`ignore_alpha 0.5` sprawia, że rozmywany jest tylko sam panel, a nie przezroczysta reszta
+okna, przyciemnienie (alfa 0.35) ani cień. Rozmycie musi być włączone w Hyprlandzie
+(`decoration { blur { enabled = true } }` – domyślnie jest). Przestrzenie nazw warstw:
+`hyprshell-island`, `hyprshell-launcher`, `hyprshell-appearance`, `hyprshell-power`,
+`hyprshell-cheatsheet`, `hyprshell-notifications`, `hyprshell-osd` (`hyprctl layers`).
+
+**Typografia.** Tekst interfejsu: **Inter** (`fonts-inter`), z wagą (Medium/DemiBold) do
+budowania hierarchii i ciaśniejszym odstępem liter w dużych rozmiarach. Ikony Nerd Font,
+zegar na wyspie, procenty, czasy i klawisze w ściądze: **JetBrainsMono Nerd Font**
+(cyfry o stałej szerokości). Skala rozmiarów i promieni (koncentryczne narożniki: element
+wsunięty o `p` w panel o promieniu `R` ma promień `R − p`) jest w `common/Theme.qml`.
+
+**Dostępność** (zmienne czytane przy starcie `qs`, jak `HYPRSHELL_UI_SCALE`):
+
+| Zmienna | Efekt |
+|---|---|
+| `HYPRSHELL_REDUCE_MOTION=1` | bez sprężyn, skalowania i przesuwania – tylko krótkie przenikanie |
+| `HYPRSHELL_REDUCE_TRANSPARENCY=1` | panele prawie nieprzezroczyste (alfa 0.97), mocniejsze przyciemnienie |
+
+```ini
+# hyprland.conf
+env = HYPRSHELL_REDUCE_MOTION,1
+env = HYPRSHELL_REDUCE_TRANSPARENCY,1
+```
+
+```lua
+-- hyprland.lua
+hl.env("HYPRSHELL_REDUCE_MOTION", "1")
+hl.env("HYPRSHELL_REDUCE_TRANSPARENCY", "1")
+```
 
 ## Monitory pionowe i rozdzielczości
 
@@ -539,7 +609,12 @@ Zależności apt nie są usuwane.
   `qs -c hyprshell ipc call shell toggleCheatsheet`. Po aktualizacji repo uruchom ponownie
   `./install.sh`, żeby wgrać nowe `hyprshell.conf`/`.lua`.
 - **Brak ikon / kwadraciki w pasku**: sprawdź `fc-list | grep -i "JetBrainsMono Nerd"`;
-  w razie potrzeby `fc-cache -f` lub ponów instalację bez `--no-fonts`.
+  w razie potrzeby `fc-cache -f` lub ponów instalację bez `--no-fonts`. Tekst nie jest
+  krojem Inter: `fc-list | grep -i inter`, ewentualnie `sudo apt install fonts-inter`.
+- **Panele bez rozmycia**: sprawdź `hyprctl layers` (przestrzenie nazw `hyprshell-*`),
+  czy `hyprshell.conf`/`.lua` jest dołączony i czy w `decoration` jest włączony `blur`.
+  Błąd konfiguracji przy `layerrule` oznacza starszego Hyprlanda – uruchom ponownie
+  `./install.sh` (dobierze składnię) albo odkomentuj w `hyprshell.conf` linie dla ≤ 0.52.
 - **Powiadomienia nie pojawiają się**: inny demon zajął D-Bus. Sprawdź
   `pgrep -a 'mako|dunst|swaync'`, zatrzymaj go i usuń z autostartu
   (`sudo apt remove mako-notifier dunst`, jeśli są aktywowane przez D-Bus).

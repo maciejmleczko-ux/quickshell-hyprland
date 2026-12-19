@@ -40,15 +40,17 @@ Item {
     // Click on the clock/media cluster.
     signal zoneClicked()
 
-    readonly property real pad: 6
+    // Horizontal padding inside the pill and the gap between the left / centre / right groups.
+    readonly property real pad: Theme.px(10)
+    readonly property real groupGap: Theme.px(14)
     readonly property real titleMax: root.tier >= 3 ? Theme.px(260) : Theme.px(150)
     readonly property real sideW: Math.max(left.implicitWidth, right.implicitWidth)
     // Space the title may use before the row stops fitting in availableWidth.
-    readonly property real titleBudget: (root.availableWidth - root.pad * 2 - centre.implicitWidth - Theme.gap * 4) / 2
+    readonly property real titleBudget: (root.availableWidth - root.pad * 2 - centre.implicitWidth - root.groupGap * 2) / 2
                                         - leftFixed.implicitWidth - left.spacing
 
     implicitHeight: Theme.barHeight
-    implicitWidth: root.pad * 2 + root.sideW * 2 + centre.implicitWidth + Theme.gap * 4
+    implicitWidth: root.pad * 2 + root.sideW * 2 + centre.implicitWidth + root.groupGap * 2
 
     // x in this item's coordinates → is it over the clock/media cluster?
     function inZone(px: real): bool {

@@ -1,3 +1,8 @@
 singleton Theme 1.0 Theme.qml
 singleton ShellState 1.0 ShellState.qml
 AppIcon 1.0 AppIcon.qml
+GlassPanel 1.0 GlassPanel.qml
+PanelSpring 1.0 PanelSpring.qml
+IslandSpring 1.0 IslandSpring.qml
+Presence 1.0 Presence.qml
+Scrim 1.0 Scrim.qml

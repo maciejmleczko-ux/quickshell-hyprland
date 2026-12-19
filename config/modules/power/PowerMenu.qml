@@ -7,20 +7,24 @@ import "../../common"
 
 // Fullscreen power menu. Open/close via ShellState.powerMenuOpen
 // (qs -c hyprshell ipc call shell togglePowerMenu).
+//
+// A row of glass tiles (wraps on narrow / portrait screens) that scales and fades out of
+// the Dynamic Island and back into it. Destructive actions (Uruchom ponownie, Wyłącz) are
+// tinted with warn / bad only while hovered or selected.
 Scope {
     id: root
 
     readonly property var actions: [
-        { label: "Lock",     icon: "󰌾", key: "l", color: Theme.accent,
+        { label: "Zablokuj", icon: "󰌾", key: "l", color: Theme.accent, destructive: false,
           // loginctl triggers hypridle's lock_cmd; fall back to hyprlock if that fails.
           command: ["sh", "-c", "loginctl lock-session || hyprlock"] },
-        { label: "Logout",   icon: "󰍃", key: "e", color: Theme.accentAlt,
+        { label: "Wyloguj", icon: "󰍃", key: "e", color: Theme.accentAlt, destructive: false,
           command: ["hyprctl", "dispatch", "exit"] },
-        { label: "Suspend",  icon: "󰒲", key: "s", color: Theme.good,
+        { label: "Uśpij", icon: "󰒲", key: "s", color: Theme.good, destructive: false,
           command: ["systemctl", "suspend"] },
-        { label: "Reboot",   icon: "󰜉", key: "r", color: Theme.warn,
+        { label: "Uruchom ponownie", icon: "󰜉", key: "r", color: Theme.warn, destructive: true,
           command: ["systemctl", "reboot"] },
-        { label: "Shutdown", icon: "󰐥", key: "p", color: Theme.bad,
+        { label: "Wyłącz", icon: "󰐥", key: "p", color: Theme.bad, destructive: true,
           command: ["systemctl", "poweroff"] }
     ]
 
@@ -47,8 +51,14 @@ Scope {
         function shutdown(): void { root.runKey("p") }
     }
 
+    // Keeps the window alive while the exit animation plays (common/Presence.qml).
+    Presence {
+        id: presence
+        open: ShellState.powerMenuOpen
+    }
+
     LazyLoader {
-        active: ShellState.powerMenuOpen
+        active: presence.active
 
         PanelWindow {
             id: win
@@ -60,15 +70,23 @@ Scope {
 
             WlrLayershell.namespace: "hyprshell-power"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // While closing: no keyboard grab, clicks go through.
+            WlrLayershell.keyboardFocus: win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: win.shown ? null : passThrough
+            Region { id: passThrough }
+
+            property bool ready: false
+            Component.onCompleted: win.ready = true
+            readonly property bool shown: win.ready && ShellState.powerMenuOpen
+            onShownChanged: if (win.shown) keys.forceActiveFocus()
 
             property int current: 0
 
             // ── Layout: one row on wide screens, 2–3 rows on narrow / portrait ones ──
             readonly property int n: root.actions.length
-            readonly property int btnW: Theme.px(130)
-            readonly property int btnH: Theme.px(140)
-            readonly property int btnGap: Theme.gap * 3
+            readonly property int btnW: Theme.px(136)
+            readonly property int btnH: Theme.px(148)
+            readonly property int btnGap: Theme.gap * 2
             // How many buttons fit side by side (at least 1); portrait monitors use at most 3
             // so the menu is taller than wide, like the screen.
             readonly property int fit: Math.max(1, Math.floor((win.width - Theme.gap * 6 + win.btnGap) / (win.btnW + win.btnGap)))
@@ -95,18 +113,9 @@ Scope {
                 else win.current = 0;
             }
 
-            Rectangle {
-                id: dimmer
-                anchors.fill: parent
-                color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.6)
-                opacity: 0
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: root.close()
-                }
+            Scrim {
+                shown: win.shown
+                onDismissed: root.close()
             }
 
             Item {
@@ -150,74 +159,130 @@ Scope {
                 }
             }
 
-            // Rows of buttons, each row centred (the last one may be shorter).
-            Column {
-                anchors.centerIn: parent
-                spacing: win.btnGap
+            // Motion wrapper: the whole group grows out of the island and retreats into it.
+            GlassPanel {
+                id: group
+                material: false
+                motion: true
+                shown: win.shown
+                originX: win.width / 2
+                originY: Theme.islandBottom
+                width: tiles.implicitWidth
+                height: tiles.implicitHeight
+                x: Math.round((win.width - width) / 2)
+                y: Math.round((win.height - height) / 2)
 
-                Repeater {
-                    model: win.rows
+                // Rows of tiles, each row centred (the last one may be shorter).
+                Column {
+                    id: tiles
+                    anchors.centerIn: parent
+                    spacing: win.btnGap
 
-                    delegate: Row {
-                        id: buttonRow
-                        required property var modelData
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: win.btnGap
+                    Repeater {
+                        model: win.rows
 
-                        Repeater {
-                            model: buttonRow.modelData
+                        delegate: Row {
+                            id: buttonRow
+                            required property var modelData
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: win.btnGap
 
-                            delegate: Rectangle {
-                                id: btn
-                                required property int modelData
-                                readonly property int idx: btn.modelData
-                                readonly property var action: root.actions[btn.idx]
-                                readonly property bool selected: win.current === btn.idx
+                            Repeater {
+                                model: buttonRow.modelData
 
-                                width: win.btnW
-                                height: win.btnH
-                                radius: Theme.radius * 1.5
-                                color: selected ? Theme.surface : Theme.bg
-                                border.width: 2
-                                border.color: selected ? btn.action.color : Theme.surfaceHi
-                                scale: selected ? 1.05 : 1.0
-                                Behavior on scale { NumberAnimation { duration: Theme.animMs } }
-                                Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                                delegate: GlassPanel {
+                                    id: btn
+                                    required property int modelData
+                                    readonly property int idx: btn.modelData
+                                    readonly property var action: root.actions[btn.idx]
+                                    readonly property bool selected: win.current === btn.idx
+                                    // Destructive actions show their colour only when selected.
+                                    readonly property color tint: btn.action.destructive ? btn.action.color : Theme.fg
 
-                                ColumnLayout {
-                                    anchors.centerIn: parent
-                                    spacing: Theme.gap
+                                    width: win.btnW
+                                    height: win.btnH
+                                    radius: Theme.radiusLarge
+                                    shadowBlur: Theme.px(28)
+                                    shadowOffsetY: Theme.px(10)
+                                    fill: btn.selected
+                                        ? (btn.action.destructive
+                                            ? Qt.tint(Theme.glassThick, Qt.rgba(btn.tint.r, btn.tint.g, btn.tint.b, 0.22))
+                                            : Qt.tint(Theme.glassThick, Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.10)))
+                                        : Theme.glass
+                                    Behavior on fill { ColorAnimation { duration: Theme.animMs } }
 
-                                    Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: btn.action.icon
-                                        color: btn.action.color
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.px(44)
+                                    scale: btnMouse.pressed ? Theme.pressScale : 1
+                                    Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
+
+                                    // Focus ring (keyboard selection), concentric with the tile.
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: parent.radius
+                                        color: "transparent"
+                                        border.width: 2
+                                        border.color: btn.action.destructive ? btn.tint : Theme.accent
+                                        opacity: btn.selected ? 0.9 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
                                     }
-                                    Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: btn.action.label
-                                        color: Theme.fg
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSize
-                                        font.bold: btn.selected
-                                    }
-                                    Text {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: "[" + btn.action.key + "]"
-                                        color: Theme.fgDim
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSizeSmall
-                                    }
-                                }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: win.current = btn.idx
-                                    onClicked: root.run(btn.idx)
+                                    ColumnLayout {
+                                        anchors.centerIn: parent
+                                        width: parent.width - Theme.padding * 2
+                                        spacing: Theme.px(6)
+
+                                        Text {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: btn.action.icon
+                                            color: btn.selected ? btn.tint : Theme.fg
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Theme.px(40)
+                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                                        }
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.topMargin: Theme.px(4)
+                                            horizontalAlignment: Text.AlignHCenter
+                                            text: btn.action.label
+                                            color: Theme.fg
+                                            wrapMode: Text.WordWrap
+                                            maximumLineCount: 2
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSize
+                                            font.weight: btn.selected ? Font.DemiBold : Font.Medium
+                                        }
+                                        // Key hint as a small keycap.
+                                        Rectangle {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            implicitWidth: Math.max(implicitHeight, keyText.implicitWidth + Theme.px(10))
+                                            implicitHeight: keyText.implicitHeight + Theme.px(4)
+                                            radius: Theme.px(5)
+                                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.8)
+                                            Rectangle {
+                                                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                                                height: 2
+                                                radius: 1
+                                                color: Theme.surfaceHi
+                                            }
+                                            Text {
+                                                id: keyText
+                                                anchors.centerIn: parent
+                                                anchors.verticalCenterOffset: -1
+                                                text: btn.action.key.toUpperCase()
+                                                color: Theme.fgDim
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSizeSmall
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: btnMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: win.current = btn.idx
+                                        onClicked: root.run(btn.idx)
+                                    }
                                 }
                             }
                         }

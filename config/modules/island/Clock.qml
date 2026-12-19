@@ -21,9 +21,10 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         text: Qt.formatDateTime(clock.date, "HH:mm")
         color: Theme.fg
-        font.family: Theme.font
+        // Monospaced: tabular figures, the clock never changes width.
+        font.family: Theme.fontMono
         font.pixelSize: Theme.fontSize
-        font.bold: true
+        font.weight: Font.DemiBold
         Behavior on color { ColorAnimation { duration: Theme.animMs } }
     }
     Text {
@@ -32,7 +33,8 @@ Row {
         text: Qt.formatDateTime(clock.date, "ddd, d MMM")
         color: Theme.fgDim
         font.family: Theme.font
-        font.pixelSize: Theme.fontSizeSmall
+        font.pixelSize: Theme.fontSizeSmall + 1
+        font.weight: Font.Medium
         Behavior on color { ColorAnimation { duration: Theme.animMs } }
     }
 }
