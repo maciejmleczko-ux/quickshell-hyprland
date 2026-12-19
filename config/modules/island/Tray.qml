@@ -19,7 +19,7 @@ Row {
             required property SystemTrayItem modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: Theme.barHeight - Theme.gap
+            implicitWidth: Theme.barHeight - 10
             implicitHeight: implicitWidth
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             hoverEnabled: true
@@ -37,13 +37,14 @@ Row {
 
             Rectangle {
                 anchors.fill: parent
-                radius: Theme.radiusSmall
+                radius: height / 2
                 color: trayItem.containsMouse ? Theme.surface : "transparent"
+                Behavior on color { ColorAnimation { duration: Theme.animMs } }
             }
 
             IconImage {
                 anchors.centerIn: parent
-                implicitSize: Theme.fontSizeLarge
+                implicitSize: Theme.fontSizeLarge - 1
                 source: trayItem.modelData.icon
             }
 

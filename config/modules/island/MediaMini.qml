@@ -1,0 +1,29 @@
+import QtQuick
+import "../../common"
+import "../../services"
+
+// Tiny "now playing" chip next to the clock: round album art + equaliser bars.
+// Only visible while something is actually playing.
+Row {
+    id: root
+
+    // Run the equaliser animation (off while the bar row is faded out).
+    property bool animate: true
+
+    visible: Media.playing
+    spacing: 6
+
+    AlbumArt {
+        anchors.verticalCenter: parent.verticalCenter
+        width: Theme.barHeight - 14
+        height: width
+        radius: width / 2
+        source: Media.artUrl
+        glyphSize: Theme.fontSizeSmall - 2
+    }
+    EqBars {
+        anchors.verticalCenter: parent.verticalCenter
+        playing: root.visible && root.animate
+        maxHeight: 12
+    }
+}

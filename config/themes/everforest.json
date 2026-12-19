@@ -1,0 +1,21 @@
+{
+    "id": "everforest",
+    "name": "Everforest",
+    "dark": true,
+    "order": 70,
+    "wallpaper": "../assets/wallpapers/hyprshell-everforest.jpg",
+    "colors": {
+        "bg": "#2d353b",
+        "bgAlt": "#232a2e",
+        "surface": "#343f44",
+        "surfaceHi": "#475258",
+        "fg": "#d3c6aa",
+        "fgDim": "#9da9a0",
+        "accent": "#a7c080",
+        "accentAlt": "#7fbbb3",
+        "good": "#83c092",
+        "warn": "#dbbc7f",
+        "bad": "#e67e80",
+        "islandBg": "#171c1f"
+    }
+}

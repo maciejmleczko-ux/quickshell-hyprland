@@ -2,7 +2,6 @@
 // Hyprshell – entry point. Run with: qs -c hyprshell
 import QtQuick
 import Quickshell
-import "modules/bar"
 import "modules/launcher"
 import "modules/notifications"
 import "modules/osd"
@@ -20,16 +19,9 @@ ShellRoot {
         }
     }
 
-    // One bar per monitor
-    Variants {
-        model: Quickshell.screens
-        Bar {
-            required property var modelData
-            screen: modelData
-        }
-    }
-
+    // Top bar = Dynamic Island (one floating pill per monitor, see modules/island)
     Island {}
+
     WallpaperPicker {}
     Launcher {}
     NotificationPopups {}

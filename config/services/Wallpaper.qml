@@ -171,10 +171,6 @@ Singleton {
         function random(): void { root.random() }
         function rescan(): void { root.rescan() }
         function get(): string { return root.current }
-        function togglePicker(): void {
-            const v = !ShellState.wallpaperPickerOpen;
-            ShellState.closeAll();
-            ShellState.wallpaperPickerOpen = v;
-        }
+        function togglePicker(): void { ShellState.toggleAppearance(1) }
     }
 }

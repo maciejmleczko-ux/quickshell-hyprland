@@ -31,6 +31,12 @@ hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(ipc .. "shell toggleDnd"))
 hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper togglePicker"))
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper random"))
 
+-- Motywy kolorystyczne (paleta + tapeta): panel „Wygląd” / następny motyw
+-- Uwaga: w trybie Lua hyprshell nie zmienia kolorów ramek okien (`hyprctl keyword`
+-- ma tam inną składnię lub nie działa) – ustaw je ręcznie w hyprland.lua.
+hl.bind("SUPER + T", hl.dsp.exec_cmd(ipc .. "theme togglePicker"))
+hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(ipc .. "theme next"))
+
 -- Klawisze multimedialne (locked = działa też na ekranie blokady)
 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(ipc .. "media volumeUp"),       { repeating = true, locked = true })
 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(ipc .. "media volumeDown"),     { repeating = true, locked = true })

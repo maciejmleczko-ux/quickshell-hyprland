@@ -3,16 +3,18 @@ import Quickshell
 import "../../common"
 import "../../services"
 
-// Dynamic Island: a black pill at the top centre of every monitor.
+// Dynamic Island = the top bar: one floating black pill at the top centre of
+// every monitor that holds the whole bar row (launcher, workspaces, title,
+// clock, media, tray, volume, network, battery, DND, power) and morphs into
+// the expanded media player and short peeks.
 //
-// One window per screen (Variants over Quickshell.screens), because the island
-// replaces the bar's clock and the bar exists on every monitor. Clock and media
-// show everywhere; the short "peeks" (notification, volume/brightness) only
+// One window per screen (Variants over Quickshell.screens). The bar row and
+// media show everywhere; the peeks (notification, volume/brightness) only
 // appear on the focused monitor (see IslandWindow.peeksHere).
 //
 // Shared peek state lives here; each window derives its own mode from it plus
 // its own hover/click state.
-// Priority: osd peek > notification peek > expanded media > compact media > idle clock.
+// Priority: osd peek > notification peek > expanded media > compact bar.
 Scope {
     id: root
 

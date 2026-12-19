@@ -1,0 +1,21 @@
+{
+    "id": "gruvbox-dark",
+    "name": "Gruvbox Dark",
+    "dark": true,
+    "order": 40,
+    "wallpaper": "../assets/wallpapers/hyprshell-gruvbox.jpg",
+    "colors": {
+        "bg": "#282828",
+        "bgAlt": "#1d2021",
+        "surface": "#3c3836",
+        "surfaceHi": "#504945",
+        "fg": "#ebdbb2",
+        "fgDim": "#bdae93",
+        "accent": "#fe8019",
+        "accentAlt": "#d3869b",
+        "good": "#b8bb26",
+        "warn": "#fabd2f",
+        "bad": "#fb4934",
+        "islandBg": "#141414"
+    }
+}

@@ -1,0 +1,21 @@
+{
+    "id": "catppuccin-latte",
+    "name": "Catppuccin Latte",
+    "dark": false,
+    "order": 20,
+    "wallpaper": "../assets/wallpapers/hyprshell-latte.jpg",
+    "colors": {
+        "bg": "#eff1f5",
+        "bgAlt": "#e6e9ef",
+        "surface": "#ccd0da",
+        "surfaceHi": "#bcc0cc",
+        "fg": "#4c4f69",
+        "fgDim": "#6c6f85",
+        "accent": "#1e66f5",
+        "accentAlt": "#8839ef",
+        "good": "#40a02b",
+        "warn": "#df8e1d",
+        "bad": "#d20f39",
+        "islandBg": "#dce0e8"
+    }
+}

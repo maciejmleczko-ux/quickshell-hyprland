@@ -1,0 +1,21 @@
+{
+    "id": "rose-pine",
+    "name": "Rosé Pine",
+    "dark": true,
+    "order": 60,
+    "wallpaper": "../assets/wallpapers/hyprshell-rose-pine.jpg",
+    "colors": {
+        "bg": "#1f1d2e",
+        "bgAlt": "#191724",
+        "surface": "#26233a",
+        "surfaceHi": "#403d52",
+        "fg": "#e0def4",
+        "fgDim": "#908caa",
+        "accent": "#c4a7e7",
+        "accentAlt": "#ebbcba",
+        "good": "#9ccfd8",
+        "warn": "#f6c177",
+        "bad": "#eb6f92",
+        "islandBg": "#0e0d15"
+    }
+}

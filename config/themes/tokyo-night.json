@@ -1,0 +1,21 @@
+{
+    "id": "tokyo-night",
+    "name": "Tokyo Night",
+    "dark": true,
+    "order": 30,
+    "wallpaper": "../assets/wallpapers/hyprshell-tokyo-night.jpg",
+    "colors": {
+        "bg": "#1a1b26",
+        "bgAlt": "#16161e",
+        "surface": "#292e42",
+        "surfaceHi": "#414868",
+        "fg": "#c0caf5",
+        "fgDim": "#a9b1d6",
+        "accent": "#7aa2f7",
+        "accentAlt": "#bb9af7",
+        "good": "#9ece6a",
+        "warn": "#e0af68",
+        "bad": "#f7768e",
+        "islandBg": "#0b0b10"
+    }
+}

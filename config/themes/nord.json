@@ -1,0 +1,21 @@
+{
+    "id": "nord",
+    "name": "Nord",
+    "dark": true,
+    "order": 50,
+    "wallpaper": "../assets/wallpapers/hyprshell-nord.jpg",
+    "colors": {
+        "bg": "#2e3440",
+        "bgAlt": "#272c36",
+        "surface": "#3b4252",
+        "surfaceHi": "#434c5e",
+        "fg": "#eceff4",
+        "fgDim": "#d8dee9",
+        "accent": "#88c0d0",
+        "accentAlt": "#81a1c1",
+        "good": "#a3be8c",
+        "warn": "#ebcb8b",
+        "bad": "#bf616a",
+        "islandBg": "#1c2028"
+    }
+}

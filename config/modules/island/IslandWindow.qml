@@ -7,9 +7,13 @@ import Quickshell.Widgets
 import "../../common"
 import "../../services"
 
-// One Dynamic Island window (Island.qml creates one per screen).
-// The window is sized for the largest state and is transparent; only the pill
-// takes input (mask), so everything around it is click-through.
+// One Dynamic Island window (Island.qml creates one per screen). The island IS
+// the top bar: a floating black pill centred at the top that shows the bar row
+// and morphs into the media player / notification peek / volume-brightness peek.
+//
+// The window spans the screen width and is tall enough for the biggest state,
+// but is transparent and only the pill takes input (mask). It reserves just the
+// compact bar's height (exclusiveZone) so tiled windows start below the pill.
 PanelWindow {
     id: win
 
@@ -20,61 +24,102 @@ PanelWindow {
     readonly property bool peeksHere: Quickshell.screens.length <= 1 || (win.monitor?.focused ?? false)
 
     // ── Geometry ────────────────────────────────────────────
-    readonly property int compactH: Theme.barHeight - 6
-    readonly property int topY: (Theme.barHeight - win.compactH) / 2
-    readonly property int fullW: 380
-    readonly property int fullH: 156
-    readonly property int notifW: 360
-    readonly property int notifH: 64
-    readonly property int osdW: 300
-    readonly property int osdH: 40
-    readonly property int mediaW: Theme.islandCompactMaxWidth - 10
-    // Room around the largest state for the springy overshoot.
+    readonly property int topMargin: 6
+    readonly property int sideMargin: 12
+    readonly property int barH: Theme.barHeight
+    readonly property int screenW: win.width > 0 ? win.width : (win.screen?.width ?? 1920)
+    // Widest the pill may get on this screen.
+    readonly property int maxPillW: Math.max(200, win.screenW - win.sideMargin * 2)
+    readonly property int barW: Math.min(win.maxPillW, Math.ceil(barRow.implicitWidth))
+    // Expanded states keep the bar's width when it is in their comfortable range,
+    // otherwise they narrow/widen to it while growing downward.
+    readonly property int mediaW: win.fitW(win.barW, 380, 520)
+    readonly property int mediaH: 156
+    readonly property int notifW: win.fitW(win.barW, 360, 520)
+    readonly property int notifH: 68
+    readonly property int osdW: win.fitW(win.barW, 300, 420)
+    readonly property int osdH: 46
+    readonly property int maxH: Math.max(win.mediaH, win.notifH, win.osdH)
+    // Room below the largest state for the springy overshoot.
     readonly property int slack: 24
 
+    function fitW(w: int, lo: int, hi: int): int {
+        return Math.min(win.maxPillW, Math.max(lo, Math.min(hi, w)));
+    }
+
     // ── State ───────────────────────────────────────────────
-    readonly property bool hovered: hover.hovered
-    // Stays true for a moment after the pointer leaves, so the pill doesn't flicker.
+    readonly property bool pillHovered: pillHover.hovered
+    // Pointer over the clock/media cluster of the bar row.
+    readonly property bool zonePointer: win.mode === "bar" && pillHover.hovered
+        && barRow.inZone(pillHover.point.position.x - barPage.x - barRow.x)
+    // Hovering the cluster expands the media player (if there is one)...
+    readonly property bool zoneEngaged: win.zonePointer && Media.hasPlayer && !win.hoverSuppressed
+    // ...except right after it was collapsed by a click, until the pointer leaves the cluster.
+    property bool hoverSuppressed: false
+    // Expanded by hover; stays true while the pointer is on the expanded pill.
     property bool hoverHeld: false
-    // Expanded by a click (stays open until clicked again or hovered out).
+    // Expanded by a click.
     property bool pinned: false
     readonly property bool expanded: win.hoverHeld || win.pinned
 
+    // Priority: osd peek > notification peek > expanded media > compact bar.
     readonly property string mode: {
         if (win.island.osdShown && win.peeksHere) return "osd";
         if (win.island.notifShown && win.peeksHere) return "notif";
         if (Media.hasPlayer && win.expanded) return "mediaFull";
-        if (Media.hasPlayer) return "media";
-        return "idle";
+        return "bar";
     }
 
     readonly property int targetW: {
         switch (win.mode) {
         case "osd": return win.osdW;
         case "notif": return win.notifW;
-        case "mediaFull": return win.fullW;
-        case "media": return win.mediaW;
-        default: return Math.min(win.mediaW, idleRow.implicitWidth + Theme.padding * 3);
+        case "mediaFull": return win.mediaW;
+        default: return win.barW;
         }
     }
     readonly property int targetH: {
         switch (win.mode) {
         case "osd": return win.osdH;
         case "notif": return win.notifH;
-        case "mediaFull": return win.fullH;
-        default: return win.compactH;
+        case "mediaFull": return win.mediaH;
+        default: return win.barH;
         }
     }
-    readonly property real targetRadius: Math.min(win.targetH / 2, 28)
+    readonly property real targetRadius: win.mode === "bar" ? win.barH / 2 : Math.min(win.targetH / 2, 28)
 
-    onHoveredChanged: {
-        if (win.hovered) {
-            leaveTimer.stop();
-            win.hoverHeld = true;
-        } else {
-            leaveTimer.restart();
-        }
+    onZonePointerChanged: if (!win.zonePointer) win.hoverSuppressed = false
+    onZoneEngagedChanged: win.zoneEngaged ? enterTimer.restart() : enterTimer.stop()
+    onPillHoveredChanged: {
+        if (win.pillHovered) leaveTimer.stop();
+        else if (win.expanded) leaveTimer.restart();
     }
+    onModeChanged: {
+        // A click-collapse with the pointer already off the cluster must not block the next hover.
+        if (win.mode === "bar") Qt.callLater(() => { if (!win.zonePointer) win.hoverSuppressed = false; });
+    }
+
+    function expandMedia(): void {
+        if (!Media.hasPlayer) return;
+        enterTimer.stop();
+        leaveTimer.stop();
+        win.pinned = true;
+        win.hoverHeld = true;
+    }
+    function collapse(): void {
+        enterTimer.stop();
+        win.pinned = false;
+        win.hoverHeld = false;
+        win.hoverSuppressed = true;
+    }
+
+    // Hover intent: brushing past the clock on the way to a workspace shouldn't open the player.
+    Timer {
+        id: enterTimer
+        interval: 180
+        onTriggered: if (win.zoneEngaged) { leaveTimer.stop(); win.hoverHeld = true; }
+    }
+    // Stays open for a moment after the pointer leaves, so the pill doesn't flicker.
     Timer {
         id: leaveTimer
         interval: 250
@@ -85,144 +130,86 @@ PanelWindow {
     }
 
     // ── Window ──────────────────────────────────────────────
-    anchors.top: true // top only → horizontally centred by the compositor
-    exclusionMode: ExclusionMode.Ignore
+    anchors {
+        top: true
+        left: true
+        right: true
+    }
+    // Reserve only the compact bar (setting exclusiveZone switches exclusionMode to Normal).
+    exclusiveZone: win.barH + win.topMargin
     color: "transparent"
-    // Hide over fullscreen windows (Overlay would otherwise cover them).
+    // Hide over fullscreen windows.
     visible: !(win.monitor?.activeWorkspace?.hasFullscreen ?? false)
 
     WlrLayershell.namespace: "hyprshell-island"
-    // Overlay so it is always above the bar (same Top layer would leave the order up to the compositor).
-    WlrLayershell.layer: WlrLayer.Overlay
+    // Top: above normal windows; launcher / power menu / pickers / popups are Overlay, so they stay above.
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    implicitWidth: win.fullW + win.slack * 2
-    implicitHeight: win.topY + win.fullH + win.slack
+    implicitHeight: win.topMargin + win.maxH + win.slack
 
     mask: Region {
         item: pill
         radius: pill.radius
     }
 
-    SystemClock {
-        id: clock
-        precision: SystemClock.Minutes
-    }
-
     // ── The pill ────────────────────────────────────────────
     ClippingRectangle {
         id: pill
 
-        x: (win.width - pill.width) / 2
-        y: win.topY
+        // Animated through plain properties (radius/color are aliases on ClippingRectangle).
+        property real animRadius: win.targetRadius
+        property color animColor: Theme.islandBg
+
+        x: Math.round((win.width - pill.width) / 2)
+        y: win.topMargin
         width: win.targetW
         height: win.targetH
-        radius: win.targetRadius
-        color: Theme.islandBg
+        radius: pill.animRadius
+        color: pill.animColor
 
-        Behavior on width { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+        Behavior on width { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         Behavior on height { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
-        Behavior on radius { NumberAnimation { duration: Theme.animMs * 2; easing.type: Easing.OutCubic } }
+        Behavior on animRadius { NumberAnimation { duration: Theme.animMs * 2; easing.type: Easing.OutCubic } }
+        Behavior on animColor { ColorAnimation { duration: Theme.animMs * 2 } }
 
         HoverHandler {
-            id: hover
+            id: pillHover
         }
 
-        // Background click: expand/collapse media, dismiss a notification peek.
+        // Background click: dismiss a notification peek, collapse the player.
         MouseArea {
             anchors.fill: parent
-            cursorShape: win.mode === "media" || win.mode === "notif" ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: win.mode === "notif" || win.mode === "mediaFull" ? Qt.PointingHandCursor : Qt.ArrowCursor
             onClicked: {
-                if (win.mode === "notif") {
-                    win.island.dismissNotif();
-                } else if (win.mode === "media") {
-                    win.pinned = true;
-                    win.hoverHeld = true;
-                } else if (win.mode === "mediaFull") {
-                    win.pinned = false;
-                    win.hoverHeld = false;
-                }
+                if (win.mode === "notif") win.island.dismissNotif();
+                else if (win.mode === "mediaFull") win.collapse();
             }
         }
 
-        // ── Idle: clock (+ date on hover) ───────────────────
+        // ── Compact: the bar row ────────────────────────────
         IslandPage {
-            active: win.mode === "idle"
-            pageWidth: win.targetW
-            pageHeight: win.compactH
+            id: barPage
+            active: win.mode === "bar"
+            pageWidth: win.barW
+            pageHeight: win.barH
 
-            Row {
-                id: idleRow
-                anchors.centerIn: parent
-                spacing: Theme.gap
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "HH:mm")
-                    color: Theme.fg
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize
-                    font.bold: true
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: win.hovered
-                    text: Qt.formatDateTime(clock.date, "ddd, d MMM")
-                    color: Theme.fgDim
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSizeSmall
-                }
-            }
-        }
-
-        // ── Media, compact ──────────────────────────────────
-        IslandPage {
-            active: win.mode === "media"
-            pageWidth: win.mediaW
-            pageHeight: win.compactH
-
-            RowLayout {
+            BarRow {
+                id: barRow
                 anchors.fill: parent
-                anchors.leftMargin: 4
-                anchors.rightMargin: Theme.padding
-                spacing: Theme.gap
-
-                AlbumArt {
-                    Layout.preferredWidth: win.compactH - 8
-                    Layout.preferredHeight: win.compactH - 8
-                    radius: (win.compactH - 8) / 2
-                    source: Media.artUrl
-                    glyphSize: Theme.fontSizeSmall
-                }
-                Text {
-                    Layout.fillWidth: true
-                    text: Media.title
-                    color: Theme.fg
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSizeSmall
-                }
-                Text {
-                    visible: !Media.playing
-                    text: "󰏤"
-                    color: Theme.fgDim
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize
-                }
-                EqBars {
-                    visible: Media.playing
-                    playing: Media.playing && win.mode === "media"
-                    maxHeight: 12
-                }
+                monitor: win.monitor
+                availableWidth: win.maxPillW
+                zoneHovered: win.zonePointer
+                live: barPage.active
+                onZoneClicked: win.expandMedia()
             }
         }
 
         // ── Media, expanded card ────────────────────────────
         IslandPage {
             active: win.mode === "mediaFull"
-            pageWidth: win.fullW
-            pageHeight: win.fullH
+            pageWidth: win.mediaW
+            pageHeight: win.mediaH
 
             ColumnLayout {
                 anchors.fill: parent

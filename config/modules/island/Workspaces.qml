@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell.Hyprland
 import "../../common"
 
-// Workspaces that live on this bar's monitor. Click to focus, scroll to cycle.
+// Workspaces that live on this monitor (island bar row). Click to focus, scroll to cycle.
 Row {
     id: root
 
@@ -31,7 +31,7 @@ Row {
             required property HyprlandWorkspace modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: Theme.barHeight - Theme.gap * 1.5
+            implicitHeight: Theme.barHeight - 16
             implicitWidth: modelData.active ? implicitHeight * 2 : implicitHeight
             radius: height / 2
             color: modelData.focused ? Theme.accent
@@ -45,7 +45,8 @@ Row {
             Text {
                 anchors.centerIn: parent
                 text: pill.modelData.name
-                color: pill.modelData.focused ? Theme.bg : Theme.fg
+                color: pill.modelData.focused ? Theme.islandBg : Theme.fg
+                Behavior on color { ColorAnimation { duration: Theme.animMs } }
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSizeSmall
                 font.bold: pill.modelData.active

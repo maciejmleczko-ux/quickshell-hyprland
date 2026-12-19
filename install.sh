@@ -392,7 +392,7 @@ install_wallpapers() {
     done
     shopt -u nullglob
     ok "Skopiowano domyślne tapety ($n) do $WALLPAPER_DIR"
-    summary "Tapety: $WALLPAPER_DIR (SUPER+W – wybór tapety)"
+    summary "Tapety: $WALLPAPER_DIR (SUPER+W – wybór tapety, SUPER+T – motywy)"
 }
 
 hypr_append() {
@@ -478,8 +478,8 @@ print_summary() {
         printf '  1. Konfiguracja Hyprlanda zaktualizowana.\n'
     fi
     printf '  2. Zaloguj się do sesji Hyprland (albo w działającej sesji: %sqs -c hyprshell -n -d%s).\n' "$C_CYAN" "$C_RESET"
-    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+W – tapety.\n'
-    printf '  4. Wygląd zmienisz w %s/common/Theme.qml%s\n' "$HS_CONFIG_DST" "$C_RESET"
+    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+T – motywy, SUPER+W – tapety.\n'
+    printf '  4. Własne motywy (JSON): %s~/.config/hyprshell/themes/%s, czcionki: %s/common/Theme.qml\n' "$C_CYAN" "$C_RESET" "$HS_CONFIG_DST"
     printf '\n  Logi: %sqs log -c hyprshell%s   Odinstalowanie: %s./uninstall.sh%s\n' \
         "$C_CYAN" "$C_RESET" "$C_CYAN" "$C_RESET"
 }

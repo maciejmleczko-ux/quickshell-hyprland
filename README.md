@@ -9,9 +9,11 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 
 ## Funkcje
 
-- **Pasek** (na każdym monitorze): obszary robocze Hyprlanda, tytuł aktywnego okna,
-  zegar, zasobnik systemowy (tray), głośność (PipeWire), sieć (`nmcli`),
-  bateria (UPower), przełącznik „nie przeszkadzać”, przycisk zasilania.
+- **Pasek jako dynamiczna wyspa** (na każdym monitorze): pływająca pigułka u góry
+  ekranu z obszarami roboczymi, tytułem okna, zegarem, mini-odtwarzaczem (MPRIS),
+  trayem, głośnością (PipeWire), siecią (`nmcli`), baterią (UPower), DND i przyciskiem
+  zasilania. Płynnie zmienia kształt w rozwinięty odtwarzacz, podgląd powiadomienia
+  albo wskaźnik głośności/jasności.
 - **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`).
 - **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
   (`org.freedesktop.Notifications`), z trybem DND.
@@ -21,7 +23,10 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 - **Tapety** rysowane przez samą powłokę (bez `swww`/`hyprpaper`) z płynnym przejściem
   i **menedżerem tapet** (siatka miniatur, podgląd, filtr, losowanie).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
-- Motyw w jednym pliku: `common/Theme.qml`.
+- **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
+  7 wbudowanych (Catppuccin Mocha/Latte, Tokyo Night, Gruvbox, Nord, Rosé Pine, Everforest),
+  własne motywy w JSON, tryb **„Z tapety”** (paleta liczona z bieżącej tapety), płynne
+  przejście kolorów i ramki okien Hyprlanda w kolorach motywu.
 
 ## Wymagania
 
@@ -117,7 +122,9 @@ lub `swaync`, usuń je – hyprshell zastępuje pasek i demona powiadomień.
 | `SUPER` + `D` / `SUPER` + `SPACE` | Launcher aplikacji |
 | `SUPER` + `Escape` | Menu zasilania |
 | `SUPER` + `SHIFT` + `N` | Tryb „nie przeszkadzać” |
-| `SUPER` + `W` | Menedżer tapet |
+| `SUPER` + `T` | Panel „Wygląd” – karta **Motywy** |
+| `SUPER` + `SHIFT` + `T` | Następny motyw (kolory + tapeta) |
+| `SUPER` + `W` | Panel „Wygląd” – karta **Tapety** (menedżer tapet) |
 | `SUPER` + `SHIFT` + `W` | Losowa tapeta |
 | `XF86AudioRaiseVolume` / `LowerVolume` | Głośność +/− (z OSD) |
 | `XF86AudioMute` | Wycisz |
@@ -127,13 +134,14 @@ Klawisze multimedialne działają też przy zablokowanym ekranie.
 
 ## Dostosowywanie
 
-Kolory, czcionki i rozmiary są w jednym pliku:
+Czcionki i rozmiary są w jednym pliku:
 
 ```
 ~/.config/quickshell/hyprshell/common/Theme.qml
 ```
 
-Np. zmiana czcionki: `readonly property string font: "JetBrainsMono Nerd Font"`.
+Kolory pochodzą z aktywnego motywu – zamiast edytować `Theme.qml` dodaj własny motyw
+(zob. [Motywy](#motywy)). Np. zmiana czcionki: `readonly property string font: "JetBrainsMono Nerd Font"`.
 Quickshell przeładowuje konfigurację automatycznie po zapisaniu pliku.
 Uwaga: ponowne `./install.sh` zrobi kopię zapasową Twojej zmodyfikowanej konfiguracji
 i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instaluj ponownie.
@@ -148,11 +156,13 @@ gdy wykryje taki program).
 
 - **Gdzie trzymać tapety**: `~/Pictures/Wallpapers` (także podkatalogi, do 3 poziomów).
   Obsługiwane formaty: `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`. Instalator tworzy ten
-  katalog i – jeśli jest pusty – kopiuje do niego dwie dołączone tapety.
-- **Menedżer tapet**: `SUPER` + `W`. Strzałki/`Tab` – wybór, `Enter` – ustaw i zamknij,
+  katalog i – jeśli jest pusty – kopiuje do niego dołączone tapety (po jednej na motyw).
+- **Menedżer tapet**: `SUPER` + `W` (karta „Tapety” panelu „Wygląd”). Strzałki/`Tab` – wybór, `Enter` – ustaw i zamknij,
   kliknięcie – ustaw, dwuklik – ustaw i zamknij, `R` – losowa, `/` (lub po prostu pisanie) –
   filtr po nazwie pliku, `Esc` – wyczyść filtr / zamknij. Tło za oknem pokazuje podgląd
   zaznaczonej tapety. Nowe pliki są wykrywane przy każdym otwarciu menedżera.
+  W trybie motywu zmiana tapety nie zmienia kolorów; w trybie „Z tapety” kolory
+  przeliczają się przy każdej zmianie tapety (zob. [Motywy](#motywy)).
 - **Losowa tapeta**: `SUPER` + `SHIFT` + `W`.
 - **Stan** (wybrana tapeta) zapisywany jest w `~/.local/state/hyprshell/wallpaper.json`
   i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
@@ -175,6 +185,95 @@ qs -c hyprshell ipc call wallpaper rescan      # ponowne skanowanie katalogu
 qs -c hyprshell ipc call wallpaper togglePicker
 ```
 
+## Motywy
+
+Motyw to paleta kolorów **razem z dobraną do niej tapetą**. Wybór motywu w panelu
+„Wygląd” zmienia kolory całej powłoki (z płynnym przejściem ~0,4 s), ustawia jego tapetę
+i kolory ramek okien Hyprlanda.
+
+**Wbudowane motywy** (każdy z własną, oryginalną tapetą):
+
+| id | Nazwa | Typ | Tapeta |
+|---|---|---|---|
+| `catppuccin-mocha` | Catppuccin Mocha (domyślny) | ciemny | `hyprshell-aurora.jpg` |
+| `catppuccin-latte` | Catppuccin Latte | jasny | `hyprshell-latte.jpg` |
+| `tokyo-night` | Tokyo Night | ciemny | `hyprshell-tokyo-night.jpg` |
+| `gruvbox-dark` | Gruvbox Dark | ciemny | `hyprshell-gruvbox.jpg` |
+| `nord` | Nord | ciemny | `hyprshell-nord.jpg` |
+| `rose-pine` | Rosé Pine | ciemny | `hyprshell-rose-pine.jpg` |
+| `everforest` | Everforest | ciemny | `hyprshell-everforest.jpg` |
+
+**Panel „Wygląd”** – `SUPER` + `T` otwiera kartę *Motywy*, `SUPER` + `W` kartę *Tapety*.
+Każda karta motywu pokazuje miniaturę tapety, podgląd okna i 5 próbek kolorów; aktywny
+motyw jest wyróżniony. Klawisze: `1` / `2` lub `Ctrl` + `Tab` – przełączanie kart,
+strzałki/`Tab` – wybór, `Enter` – zastosuj i zamknij, `Shift` + `Enter` (lub
+`Shift` + klik) – **tylko kolory**, bez zmiany tapety, klik – zastosuj, dwuklik – zastosuj
+i zamknij, pisanie lub `/` – szukaj, `Esc` – zamknij. `SUPER` + `SHIFT` + `T` – następny motyw.
+
+**Tryb „Z tapety”** (pierwsza karta): paleta jest wyliczana z bieżącej tapety
+(`ColorQuantizer` z Quickshell – 16 dominujących kolorów). Jasność tapety decyduje o motywie
+ciemnym/jasnym, najbardziej nasycony kolor zostaje akcentem, a jasność tekstu i akcentów
+jest korygowana tak, by zachować czytelny kontrast (WCAG ≥ 4,5:1, tekst ≥ 9:1). W tym trybie
+każda zmiana tapety (ręczna, `next`, `random`, z terminala) od razu przelicza kolory.
+
+**Własny motyw** – utwórz plik JSON w `~/.config/hyprshell/themes/` (katalog nie jest
+nadpisywany przy reinstalacji). Motyw pojawi się w panelu przy następnym otwarciu
+(albo po `qs -c hyprshell ipc call theme reload`); zmiany w zapisanym pliku aktywnego
+motywu są stosowane od razu. Ten sam `id` co motyw wbudowany – nadpisuje go.
+
+```json
+{
+    "id": "moj-motyw",
+    "name": "Mój motyw",
+    "dark": true,
+    "order": 100,
+    "wallpaper": "~/Pictures/Wallpapers/las.jpg",
+    "colors": {
+        "bg": "#1b1d23",
+        "bgAlt": "#15171c",
+        "surface": "#2a2d36",
+        "surfaceHi": "#3a3e4a",
+        "fg": "#e2e4ea",
+        "fgDim": "#a3a8b5",
+        "accent": "#e8a87c",
+        "accentAlt": "#c38fff",
+        "good": "#9bd88f",
+        "warn": "#f1cf7a",
+        "bad": "#f0828f",
+        "islandBg": "#000000"
+    }
+}
+```
+
+- `bg`, `fg`, `accent` są wymagane; brakujące kolory biorą wartość z Catppuccin Mocha.
+- `bgAlt` – tło ciemniejsze/pod spodem, `surface`/`surfaceHi` – przyciski, pola, obramowania,
+  `fgDim` – tekst drugorzędny, `good`/`warn`/`bad` – statusy (bateria, błędy…),
+  `islandBg` – tło Dynamic Island (w jasnych motywach daj jasny kolor, bo tekst ma kolor `fg`),
+  opcjonalnie `scrim` – kolor przyciemnienia za nakładkami.
+- `wallpaper` – ścieżka bezwzględna, z `~/` albo względna wobec pliku JSON; może być pusta
+  (motyw zmienia wtedy tylko kolory). `order` – kolejność w panelu (wbudowane: 10–70).
+
+**Ramki okien**: przy każdej zmianie motywu hyprshell wykonuje
+`hyprctl keyword general:col.active_border "rgba(<accent>ff) rgba(<accentAlt>ff) 45deg"` oraz
+`general:col.inactive_border "rgba(<surfaceHi>aa)"` (także po `hyprctl reload`). W Hyprlandzie
+0.55+ z konfiguracją **Lua** synchronizacja jest pomijana – ustaw kolory ramek w
+`hyprland.lua`. Wyłączenie: `syncHyprBorders: false` w `services/ThemeService.qml`.
+
+**Stan** (motyw, tryb i ostatnia paleta) zapisywany jest w
+`~/.local/state/hyprshell/theme.json`, więc po restarcie powłoka od razu startuje we
+właściwych kolorach.
+
+```bash
+qs -c hyprshell ipc call theme set tokyo-night   # motyw + jego tapeta
+qs -c hyprshell ipc call theme next              # następny / poprzedni motyw
+qs -c hyprshell ipc call theme previous
+qs -c hyprshell ipc call theme fromWallpaper     # tryb „Z tapety” (także: theme set wallpaper)
+qs -c hyprshell ipc call theme list              # id dostępnych motywów
+qs -c hyprshell ipc call theme get               # id aktywnego motywu albo "wallpaper"
+qs -c hyprshell ipc call theme reload            # ponowne wczytanie plików motywów
+qs -c hyprshell ipc call theme togglePicker      # panel „Wygląd” – karta Motywy
+```
+
 ## IPC
 
 ```bash
@@ -195,6 +294,14 @@ qs -c hyprshell ipc call wallpaper next
 qs -c hyprshell ipc call wallpaper previous
 qs -c hyprshell ipc call wallpaper random
 qs -c hyprshell ipc call wallpaper get
+
+qs -c hyprshell ipc call theme togglePicker
+qs -c hyprshell ipc call theme set nord
+qs -c hyprshell ipc call theme next
+qs -c hyprshell ipc call theme previous
+qs -c hyprshell ipc call theme fromWallpaper
+qs -c hyprshell ipc call theme list
+qs -c hyprshell ipc call theme get
 
 qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ```

@@ -50,7 +50,7 @@ Scope {
             Rectangle {
                 id: dimmer
                 anchors.fill: parent
-                color: Qt.rgba(0, 0, 0, 0.6)
+                color: Qt.rgba(Theme.scrim.r, Theme.scrim.g, Theme.scrim.b, 0.6)
                 opacity: 0
                 Component.onCompleted: opacity = 1
                 Behavior on opacity { NumberAnimation { duration: Theme.animMs } }

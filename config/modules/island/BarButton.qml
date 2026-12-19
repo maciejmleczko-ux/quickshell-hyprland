@@ -1,7 +1,8 @@
 import QtQuick
 import "../../common"
 
-// Small pill-shaped clickable glyph/text used throughout the bar.
+// Small clickable glyph/text used in the island's bar row. Transparent on the
+// black pill; a soft surface highlight on hover / when `highlighted`.
 Rectangle {
     id: root
 
@@ -9,14 +10,16 @@ Rectangle {
     property string label: ""
     property color iconColor: Theme.fg
     property bool highlighted: false
+    // 0 = no limit; otherwise the label is elided at this width.
+    property int labelMaxWidth: 0
 
     signal clicked(var mouse)
     signal scrolled(int delta)
 
-    implicitHeight: Theme.barHeight - Theme.gap
-    implicitWidth: content.implicitWidth + Theme.padding * 2
-    radius: Theme.radiusSmall
-    color: highlighted ? Theme.surfaceHi
+    implicitHeight: Theme.barHeight - 10
+    implicitWidth: content.implicitWidth + Theme.padding * 1.4
+    radius: height / 2
+    color: root.highlighted ? Theme.surfaceHi
          : mouse.containsMouse ? Theme.surface : "transparent"
 
     Behavior on color { ColorAnimation { duration: Theme.animMs } }
@@ -31,16 +34,21 @@ Rectangle {
             text: root.icon
             color: root.iconColor
             font.family: Theme.font
-            font.pixelSize: Theme.fontSizeLarge
+            font.pixelSize: Theme.fontSizeLarge - 1
             anchors.verticalCenter: parent.verticalCenter
+            Behavior on color { ColorAnimation { duration: Theme.animMs } }
         }
         Text {
             visible: root.label !== ""
+            width: root.labelMaxWidth > 0 ? Math.min(implicitWidth, root.labelMaxWidth) : implicitWidth
             text: root.label
             color: Theme.fg
+            elide: Text.ElideRight
+            maximumLineCount: 1
             font.family: Theme.font
-            font.pixelSize: Theme.fontSize
+            font.pixelSize: Theme.fontSizeSmall + 1
             anchors.verticalCenter: parent.verticalCenter
+            Behavior on color { ColorAnimation { duration: Theme.animMs } }
         }
     }
 
