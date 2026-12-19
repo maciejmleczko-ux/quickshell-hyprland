@@ -13,6 +13,11 @@ Singleton {
     property bool dndEnabled: false
     property bool wallpaperPickerOpen: false
     property bool cheatsheetOpen: false
+    // Left sidebar with tools (timer / stopwatch / pomodoro / notes); sidebarTab picks the tool.
+    property bool sidebarOpen: false
+    property string sidebarTab: "timer"
+    // Large media panel (vinyl, equalizer, lyrics), opened from the bar's media section.
+    property bool mediaPanelOpen: false
     // Hide the bar/Dynamic Island in its compact state (no exclusive zone). Peeks and the
     // expanded media card still appear. Toggle: qs -c hyprshell ipc call island toggleBar
     property bool barHidden: false
@@ -54,6 +59,9 @@ Singleton {
         function toggleThemePicker(): void { root.toggleAppearance(0) }
         function toggleDnd(): void { root.dndEnabled = !root.dndEnabled }
         function toggleCheatsheet(): void { const v = !root.cheatsheetOpen; root.closeAll(); root.cheatsheetOpen = v }
+        function toggleSidebar(): void { const v = !root.sidebarOpen; root.closeAll(); root.sidebarOpen = v }
+        function openSidebarTab(tab: string): void { root.closeAll(); root.sidebarTab = tab; root.sidebarOpen = true }
+        function toggleMediaPanel(): void { const v = !root.mediaPanelOpen; root.closeAll(); root.mediaPanelOpen = v }
         function closeAll(): void { root.closeAll() }
         // Hard reload of the whole config (same as restarting the shell, notifications are kept).
         function reload(): void { Qt.callLater(() => Quickshell.reload(true)) }
@@ -73,6 +81,8 @@ Singleton {
         root.powerMenuOpen = false;
         root.wallpaperPickerOpen = false;
         root.cheatsheetOpen = false;
+        root.sidebarOpen = false;
+        root.mediaPanelOpen = false;
     }
 
     // Open the appearance panel on `tab`; close it if it is already showing that tab.

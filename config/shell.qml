@@ -18,6 +18,10 @@ import "modules/osd"
 import "modules/power"
 import "modules/island"
 import "modules/wallpaper"
+import "modules/sidebar"
+import "modules/desktop"
+import "modules/media"
+import "modules/dock"
 
 ShellRoot {
     // Wallpaper drawn by the shell itself (background layer), one per monitor
@@ -29,8 +33,30 @@ ShellRoot {
         }
     }
 
-    // Top bar = Dynamic Island (one floating pill per monitor, see modules/island)
+    // Desktop widgets (analog clock, GitHub contributions) on the background layer, per monitor
+    Variants {
+        model: Quickshell.screens
+        DesktopWidgets {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    // Bar (flat full-width or floating island, see Settings.barStyle); its centre morphs like
+    // a Dynamic Island. One per monitor, see modules/island.
     Island {}
+
+    // Dock with pinned + running apps, per monitor
+    Variants {
+        model: Quickshell.screens
+        Dock {
+            required property var modelData
+            screen: modelData
+        }
+    }
+
+    Sidebar {}
+    MediaPanel {}
 
     WallpaperPicker {}
     Launcher {}
