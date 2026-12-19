@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import "../../common"
 
@@ -30,6 +31,20 @@ Scope {
         if (!a) return;
         root.close();
         Quickshell.execDetached(a.command);
+    }
+
+    function runKey(key: string): void { root.run(root.actions.findIndex(a => a.key === key)) }
+
+    // Direct actions without the menu: qs -c hyprshell ipc call power <function>
+    // (bound: lock SUPER+CTRL+L, suspend SUPER+CTRL+S; the rest via SUPER+Escape).
+    IpcHandler {
+        target: "power"
+        function toggleMenu(): void { const v = !ShellState.powerMenuOpen; ShellState.closeAll(); ShellState.powerMenuOpen = v }
+        function lock(): void { root.runKey("l") }
+        function logout(): void { root.runKey("e") }
+        function suspend(): void { root.runKey("s") }
+        function reboot(): void { root.runKey("r") }
+        function shutdown(): void { root.runKey("p") }
     }
 
     LazyLoader {

@@ -34,6 +34,7 @@ Singleton {
     function togglePlaying(): void { if (root.active?.canTogglePlaying) root.active.togglePlaying() }
     function next(): void { if (root.active?.canGoNext) root.active.next() }
     function previous(): void { if (root.active?.canGoPrevious) root.active.previous() }
+    function stop(): void { if (root.active?.canControl) root.active.stop() }
 
     // Remember which player was playing last.
     Instantiator {

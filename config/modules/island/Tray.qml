@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Widgets
 import Quickshell.Services.SystemTray
 import "../../common"
 
@@ -42,10 +41,12 @@ Row {
                 Behavior on color { ColorAnimation { duration: Theme.animMs } }
             }
 
-            IconImage {
+            // image://… from the item; letter tile when the item has no usable icon
+            AppIcon {
                 anchors.centerIn: parent
-                implicitSize: Theme.fontSizeLarge - 1
-                source: trayItem.modelData.icon
+                size: Theme.fontSizeLarge - 1
+                icon: trayItem.modelData.icon
+                name: trayItem.modelData.title || trayItem.modelData.id
             }
 
             QsMenuAnchor {

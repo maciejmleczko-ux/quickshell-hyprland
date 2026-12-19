@@ -17,29 +17,69 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("qs -c hyprshell")
 end)
 
--- Launcher aplikacji
+-- Pełna lista skrótów: SUPER + / (albo SUPER + F1) pokazuje ściągę w powłoce.
+-- Utrzymuj ten plik zgodny z hyprshell.conf i ze ściągą (modules/cheatsheet/Cheatsheet.qml).
+local rep = { repeating = true }
+local locked = { locked = true }
+local reploc = { repeating = true, locked = true }
+
+-- ── Aplikacje ──
 hl.bind("SUPER + D", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 
--- Menu zasilania
-hl.bind("SUPER + Escape", hl.dsp.exec_cmd(ipc .. "shell togglePowerMenu"))
-
--- Tryb „nie przeszkadzać” (DND)
-hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(ipc .. "shell toggleDnd"))
-
--- Tapety: wybór tapety / losowa tapeta
-hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper togglePicker"))
-hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper random"))
-
--- Motywy kolorystyczne (paleta + tapeta): panel „Wygląd” / następny motyw
+-- ── Wygląd: motywy (paleta + tapeta) i tapety ──
 -- Uwaga: w trybie Lua hyprshell nie zmienia kolorów ramek okien (`hyprctl keyword`
 -- ma tam inną składnię lub nie działa) – ustaw je ręcznie w hyprland.lua.
 hl.bind("SUPER + T", hl.dsp.exec_cmd(ipc .. "theme togglePicker"))
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(ipc .. "theme next"))
+hl.bind("SUPER + CTRL + T", hl.dsp.exec_cmd(ipc .. "theme previous"))
+hl.bind("SUPER + ALT + T", hl.dsp.exec_cmd(ipc .. "theme fromWallpaper"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper togglePicker"))
+hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper random"))
+hl.bind("SUPER + CTRL + W", hl.dsp.exec_cmd(ipc .. "wallpaper next"))
+hl.bind("SUPER + CTRL + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper previous"))
 
--- Klawisze multimedialne (locked = działa też na ekranie blokady)
-hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd(ipc .. "media volumeUp"),       { repeating = true, locked = true })
-hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd(ipc .. "media volumeDown"),     { repeating = true, locked = true })
-hl.bind("XF86AudioMute",         hl.dsp.exec_cmd(ipc .. "media toggleMute"),     { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(ipc .. "media brightnessUp"),   { repeating = true, locked = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(ipc .. "media brightnessDown"), { repeating = true, locked = true })
+-- ── Powiadomienia ──
+hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "notifications dismissLatest"))
+hl.bind("SUPER + SHIFT + N", hl.dsp.exec_cmd(ipc .. "shell toggleDnd"))
+hl.bind("SUPER + CTRL + N", hl.dsp.exec_cmd(ipc .. "notifications clearAll"))
+hl.bind("SUPER + ALT + N", hl.dsp.exec_cmd(ipc .. "notifications invokeLatest"))
+
+-- ── Multimedia (locked = działa też na ekranie blokady) ──
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd(ipc .. "media playPause"), locked)
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(ipc .. "media playPause"), locked)
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd(ipc .. "media next"), locked)
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd(ipc .. "media previous"), locked)
+hl.bind("XF86AudioStop", hl.dsp.exec_cmd(ipc .. "media stop"), locked)
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(ipc .. "media volumeUp"), reploc)
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(ipc .. "media volumeDown"), reploc)
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd(ipc .. "media toggleMute"), locked)
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd(ipc .. "media toggleMicMute"), locked)
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(ipc .. "media brightnessUp"), reploc)
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(ipc .. "media brightnessDown"), reploc)
+-- To samo bez klawiszy multimedialnych
+hl.bind("SUPER + ALT + SPACE", hl.dsp.exec_cmd(ipc .. "media playPause"))
+hl.bind("SUPER + ALT + Right", hl.dsp.exec_cmd(ipc .. "media next"))
+hl.bind("SUPER + ALT + Left", hl.dsp.exec_cmd(ipc .. "media previous"))
+hl.bind("SUPER + ALT + Up", hl.dsp.exec_cmd(ipc .. "media volumeUp"), rep)
+hl.bind("SUPER + ALT + Down", hl.dsp.exec_cmd(ipc .. "media volumeDown"), rep)
+hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd(ipc .. "media toggleMute"))
+hl.bind("SUPER + ALT + SHIFT + M", hl.dsp.exec_cmd(ipc .. "media toggleMicMute"))
+hl.bind("SUPER + ALT + SHIFT + Up", hl.dsp.exec_cmd(ipc .. "media brightnessUp"), rep)
+hl.bind("SUPER + ALT + SHIFT + Down", hl.dsp.exec_cmd(ipc .. "media brightnessDown"), rep)
+
+-- ── Wyspa (górny pasek) ──
+hl.bind("SUPER + I", hl.dsp.exec_cmd(ipc .. "island toggle"))
+hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd(ipc .. "island toggleBar"))
+
+-- ── Powłoka ──
+-- Przeładowanie; gdy powłoka nie działa (ipc zwraca błąd) – uruchamia ją.
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c hyprshell -n -d"))
+hl.bind("SUPER + slash", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
+hl.bind("SUPER + F1", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
+
+-- ── Zasilanie ──
+-- Wylogowanie, restart i wyłączenie celowo tylko przez menu (SUPER + Escape, potem E / R / P).
+hl.bind("SUPER + Escape", hl.dsp.exec_cmd(ipc .. "shell togglePowerMenu"))
+hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd(ipc .. "power lock"))
+hl.bind("SUPER + CTRL + S", hl.dsp.exec_cmd(ipc .. "power suspend"))

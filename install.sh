@@ -193,6 +193,8 @@ RUNTIME_PKGS=(
     qml6-module-qt5compat-graphicaleffects qt6-wayland libqt6svg6
     pipewire wireplumber pipewire-pulse upower network-manager brightnessctl
     fonts-jetbrains-mono fontconfig curl xz-utils git
+    # motywy ikon aplikacji (launcher, tray, powiadomienia) – zob. "//@ pragma IconTheme" w shell.qml
+    papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
 )
 RUNTIME_OPT_PKGS=(qml6-module-qtquick-effects qml6-module-qtquick-shapes qt6-svg-plugins
     fonts-noto-color-emoji libnotify-bin hyprlock xdg-desktop-portal-hyprland)
@@ -478,7 +480,8 @@ print_summary() {
         printf '  1. Konfiguracja Hyprlanda zaktualizowana.\n'
     fi
     printf '  2. Zaloguj się do sesji Hyprland (albo w działającej sesji: %sqs -c hyprshell -n -d%s).\n' "$C_CYAN" "$C_RESET"
-    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+T – motywy, SUPER+W – tapety.\n'
+    printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+T – motywy, SUPER+W – tapety,\n'
+    printf '     SUPER+/ (lub SUPER+F1) – ściąga ze wszystkimi skrótami.\n'
     printf '  4. Własne motywy (JSON): %s~/.config/hyprshell/themes/%s, czcionki: %s/common/Theme.qml\n' "$C_CYAN" "$C_RESET" "$HS_CONFIG_DST"
     printf '\n  Logi: %sqs log -c hyprshell%s   Odinstalowanie: %s./uninstall.sh%s\n' \
         "$C_CYAN" "$C_RESET" "$C_CYAN" "$C_RESET"

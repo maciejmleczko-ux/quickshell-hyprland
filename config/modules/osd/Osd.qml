@@ -84,6 +84,13 @@ Scope {
             Brightness.changeBrightness(-root.step);
             root.show("brightness");
         }
+        // Microphone (default PipeWire source)
+        function toggleMicMute(): void { Audio.toggleMicMute() }
+        // MPRIS – the active player (services/Media.qml)
+        function playPause(): void { Media.togglePlaying() }
+        function next(): void { Media.next() }
+        function previous(): void { Media.previous() }
+        function stop(): void { Media.stop() }
     }
 
     // When the Dynamic Island shows volume/brightness, this pill stays hidden

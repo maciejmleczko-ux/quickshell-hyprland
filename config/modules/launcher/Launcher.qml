@@ -35,6 +35,20 @@ Scope {
         return -1;
     }
 
+    // First recognised main category (freedesktop menu spec) → short Polish label.
+    readonly property var categoryNames: ({
+        AudioVideo: "Multimedia", Audio: "Dźwięk", Video: "Wideo", Development: "Programowanie",
+        Education: "Edukacja", Game: "Gry", Graphics: "Grafika", Network: "Internet",
+        Office: "Biuro", Science: "Nauka", Settings: "Ustawienia", System: "System",
+        Utility: "Narzędzia"
+    })
+    function categoryLabel(cats): string {
+        for (const c of Array.from(cats || [])) {
+            if (root.categoryNames[c]) return root.categoryNames[c];
+        }
+        return "";
+    }
+
     function filter(q: string): var {
         q = q.trim().toLowerCase();
         const apps = Array.from(DesktopEntries.applications.values).filter(e => !e.noDisplay);
@@ -196,7 +210,7 @@ Scope {
                             required property var modelData
                             required property int index
                             width: list.width
-                            height: 48
+                            height: 54
 
                             MouseArea {
                                 anchors.fill: parent
@@ -209,17 +223,21 @@ Scope {
                                 anchors.fill: parent
                                 anchors.leftMargin: Theme.padding
                                 anchors.rightMargin: Theme.padding
-                                spacing: Theme.padding
+                                spacing: Theme.padding + 2
 
-                                IconImage {
-                                    implicitSize: 32
-                                    asynchronous: true
-                                    source: Quickshell.iconPath(row.modelData.icon, "application-x-executable")
+                                // Theme icon → absolute path → letter tile (common/AppIcon.qml)
+                                AppIcon {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    size: 34
+                                    icon: row.modelData.icon || ""
+                                    name: row.modelData.name || ""
+                                    scale: row.ListView.isCurrentItem ? 1.08 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: Theme.animMs } }
                                 }
 
                                 ColumnLayout {
                                     Layout.fillWidth: true
-                                    spacing: 0
+                                    spacing: 1
 
                                     Text {
                                         Layout.fillWidth: true
@@ -227,6 +245,7 @@ Scope {
                                         color: row.ListView.isCurrentItem ? Theme.accent : Theme.fg
                                         font.family: Theme.font
                                         font.pixelSize: Theme.fontSize
+                                        font.bold: row.ListView.isCurrentItem
                                         elide: Text.ElideRight
                                     }
                                     Text {
@@ -237,6 +256,26 @@ Scope {
                                         font.family: Theme.font
                                         font.pixelSize: Theme.fontSizeSmall
                                         elide: Text.ElideRight
+                                    }
+                                }
+
+                                // Main freedesktop category as a small tag
+                                Rectangle {
+                                    readonly property string label: root.categoryLabel(row.modelData.categories)
+                                    visible: label !== ""
+                                    Layout.alignment: Qt.AlignVCenter
+                                    implicitWidth: catText.implicitWidth + Theme.padding
+                                    implicitHeight: catText.implicitHeight + 4
+                                    radius: height / 2
+                                    color: row.ListView.isCurrentItem ? Theme.surfaceHi : Theme.surface
+
+                                    Text {
+                                        id: catText
+                                        anchors.centerIn: parent
+                                        text: parent.label
+                                        color: Theme.fgDim
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.fontSizeSmall - 1
                                     }
                                 }
                             }

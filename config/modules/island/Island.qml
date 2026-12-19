@@ -77,6 +77,12 @@ Scope {
         notifTimer.stop();
     }
 
+    // SUPER+N / SUPER+CTRL+N (Notifs.dismissLatest / clearAll) also close the peek.
+    Connections {
+        target: Notifs
+        function onDismissedByShortcut(): void { root.dismissNotif() }
+    }
+
     Timer {
         id: notifTimer
         interval: 3000
@@ -94,12 +100,14 @@ Scope {
             root.notifSummary = n.summary || n.appName || "Notification";
             root.notifBody = (n.body || "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
             let icon = "";
+            // image → app icon → .desktop entry (desktop-entry hint, then guessed from the app name)
+            const a = n.appIcon
+                || (n.desktopEntry ? (DesktopEntries.byId(n.desktopEntry)?.icon ?? "") : "")
+                || (n.appName ? (DesktopEntries.heuristicLookup(n.appName)?.icon ?? "") : "");
             if (n.image) icon = n.image;
-            else if (n.appIcon) {
-                const a = n.appIcon;
-                icon = (a.startsWith("/") || a.startsWith("file:") || a.startsWith("image:"))
-                    ? a : Quickshell.iconPath(a, true);
-            }
+            else if (a.startsWith("/")) icon = "file://" + a;
+            else if (a.startsWith("file:") || a.startsWith("image:")) icon = a;
+            else if (a) icon = Quickshell.iconPath(a, true);
             root.notifIcon = icon;
             root.notifShown = true;
             notifTimer.restart();

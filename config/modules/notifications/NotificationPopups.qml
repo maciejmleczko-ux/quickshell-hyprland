@@ -92,28 +92,33 @@ Scope {
                         anchors.margins: Theme.padding
                         spacing: Theme.padding
 
+                        // Notification image (avatar, album art…) or the app icon with the
+                        // AppIcon fallback chain (theme icon → path → letter tile).
                         Item {
-                            readonly property string src: {
-                                const n = card.notif;
-                                if (n.image) return n.image;
-                                const icon = n.appIcon;
-                                if (!icon) return "";
-                                if (icon.startsWith("/") || icon.startsWith("file:") || icon.startsWith("image:"))
-                                    return icon;
-                                return Quickshell.iconPath(icon, true);
-                            }
-                            visible: src !== ""
+                            // app icon → desktop-entry hint → .desktop file guessed from the app name
+                            readonly property string appIconName: card.notif.appIcon
+                                || (card.notif.desktopEntry ? (DesktopEntries.byId(card.notif.desktopEntry)?.icon ?? "") : "")
+                                || (card.notif.appName ? (DesktopEntries.heuristicLookup(card.notif.appName)?.icon ?? "") : "")
+                            visible: card.notif.image !== "" || appIconName !== ""
                             Layout.alignment: Qt.AlignTop
                             Layout.preferredWidth: 48
                             Layout.preferredHeight: 48
 
                             Image {
                                 anchors.fill: parent
-                                source: parent.src
+                                visible: card.notif.image !== ""
+                                source: card.notif.image
                                 fillMode: Image.PreserveAspectCrop
                                 sourceSize.width: 96
                                 sourceSize.height: 96
                                 asynchronous: true
+                            }
+                            AppIcon {
+                                anchors.fill: parent
+                                visible: card.notif.image === ""
+                                size: 48
+                                icon: parent.appIconName
+                                name: card.notif.appName
                             }
                         }
 

@@ -106,6 +106,16 @@ PanelWindow {
         win.pinned = true;
         win.hoverHeld = true;
     }
+    // SUPER+I (qs -c hyprshell ipc call island toggle): only the focused monitor reacts.
+    Connections {
+        target: ShellState
+        function onIslandToggleRequested(): void {
+            if (!win.peeksHere) return;
+            if (win.mode === "mediaFull") win.collapse();
+            else win.expandMedia();
+        }
+    }
+
     function collapse(): void {
         enterTimer.stop();
         win.pinned = false;
@@ -136,7 +146,8 @@ PanelWindow {
         right: true
     }
     // Reserve only the compact bar (setting exclusiveZone switches exclusionMode to Normal).
-    exclusiveZone: win.barH + win.topMargin
+    // SUPER+SHIFT+B (ShellState.barHidden) hides the compact bar and frees its space.
+    exclusiveZone: ShellState.barHidden ? 0 : win.barH + win.topMargin
     color: "transparent"
     // Hide over fullscreen windows.
     visible: !(win.monitor?.activeWorkspace?.hasFullscreen ?? false)
@@ -148,9 +159,17 @@ PanelWindow {
 
     implicitHeight: win.topMargin + win.maxH + win.slack
 
-    mask: Region {
+    // Compact bar hidden (ShellState.barHidden): nothing drawn, nothing takes input.
+    readonly property bool barConcealed: ShellState.barHidden && win.mode === "bar"
+
+    mask: win.barConcealed ? emptyMask : pillMask
+    Region {
+        id: pillMask
         item: pill
         radius: pill.radius
+    }
+    Region {
+        id: emptyMask
     }
 
     // ── The pill ────────────────────────────────────────────
@@ -167,6 +186,8 @@ PanelWindow {
         height: win.targetH
         radius: pill.animRadius
         color: pill.animColor
+        opacity: win.barConcealed ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
 
         Behavior on width { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
         Behavior on height { NumberAnimation { duration: Theme.animMs * 2.2; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }

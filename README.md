@@ -14,7 +14,8 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
   trayem, głośnością (PipeWire), siecią (`nmcli`), baterią (UPower), DND i przyciskiem
   zasilania. Płynnie zmienia kształt w rozwinięty odtwarzacz, podgląd powiadomienia
   albo wskaźnik głośności/jasności.
-- **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`).
+- **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`), ikonami aplikacji
+  (motyw Papirus, zapasowo kafelek z inicjałem) i kategorią.
 - **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
   (`org.freedesktop.Notifications`), z trybem DND.
 - **OSD** głośności i jasności.
@@ -23,6 +24,7 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 - **Tapety** rysowane przez samą powłokę (bez `swww`/`hyprpaper`) z płynnym przejściem
   i **menedżerem tapet** (siatka miniatur, podgląd, filtr, losowanie).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
+- **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
   7 wbudowanych (Catppuccin Mocha/Latte, Tokyo Night, Gruvbox, Nord, Rosé Pine, Everforest),
   własne motywy w JSON, tryb **„Z tapety”** (paleta liczona z bieżącej tapety), płynne
@@ -44,7 +46,8 @@ Możesz jednak zainstalować Quickshell samodzielnie i użyć `./install.sh --no
 
 Instalowane zależności (apt): moduły QML Qt 6 (`qml6-module-qtquick*`,
 `qml6-module-qt5compat-graphicaleffects`, …), `qt6-wayland`, `pipewire`, `wireplumber`,
-`upower`, `network-manager`, `brightnessctl`, `fonts-jetbrains-mono`, opcjonalnie
+`upower`, `network-manager`, `brightnessctl`, `fonts-jetbrains-mono`, motywy ikon
+(`papirus-icon-theme`, `adwaita-icon-theme`, `hicolor-icon-theme`), opcjonalnie
 `hyprlock`, `hyprland` (gdy go brak, a jest w repo) oraz – przy budowie ze źródeł –
 nagłówki Qt (w tym prywatne), `cmake`, `ninja-build`, `libcli11-dev`, `libpipewire-0.3-dev`,
 `libpam0g-dev`, `libpolkit-agent-1-dev`, `libjemalloc-dev`, `libgbm-dev`, `libvulkan-dev` itd.
@@ -117,20 +120,113 @@ lub `swaync`, usuń je – hyprshell zastępuje pasek i demona powiadomień.
 
 ## Skróty klawiszowe
 
+Wszystkie funkcje powłoki mają skrót. **`SUPER` + `/`** (albo `SUPER` + `F1`) pokazuje
+ściągę z tą samą listą (z wyszukiwarką; `Esc` zamyka). Skróty są zdefiniowane w
+`hypr/hyprshell.conf` i `hypr/hyprshell.lua` (oba pliki mają identyczny zestaw), a ściąga
+w `config/modules/cheatsheet/Cheatsheet.qml` – zmieniając skrót, popraw wszystkie trzy.
+
+**Aplikacje**
+
 | Skrót | Akcja |
 |---|---|
 | `SUPER` + `D` / `SUPER` + `SPACE` | Launcher aplikacji |
-| `SUPER` + `Escape` | Menu zasilania |
-| `SUPER` + `SHIFT` + `N` | Tryb „nie przeszkadzać” |
+
+**Wygląd**
+
+| Skrót | Akcja |
+|---|---|
 | `SUPER` + `T` | Panel „Wygląd” – karta **Motywy** |
 | `SUPER` + `SHIFT` + `T` | Następny motyw (kolory + tapeta) |
+| `SUPER` + `CTRL` + `T` | Poprzedni motyw |
+| `SUPER` + `ALT` + `T` | Motyw z bieżącej tapety (tryb „Z tapety”) |
 | `SUPER` + `W` | Panel „Wygląd” – karta **Tapety** (menedżer tapet) |
 | `SUPER` + `SHIFT` + `W` | Losowa tapeta |
-| `XF86AudioRaiseVolume` / `LowerVolume` | Głośność +/− (z OSD) |
-| `XF86AudioMute` | Wycisz |
-| `XF86MonBrightnessUp` / `Down` | Jasność +/− (z OSD) |
+| `SUPER` + `CTRL` + `W` | Następna tapeta |
+| `SUPER` + `CTRL` + `SHIFT` + `W` | Poprzednia tapeta |
 
-Klawisze multimedialne działają też przy zablokowanym ekranie.
+**Powiadomienia**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `N` | Zamknij najnowsze powiadomienie |
+| `SUPER` + `ALT` + `N` | Wykonaj domyślną akcję najnowszego powiadomienia |
+| `SUPER` + `CTRL` + `N` | Wyczyść wszystkie powiadomienia |
+| `SUPER` + `SHIFT` + `N` | Tryb „nie przeszkadzać” (DND) |
+
+**Multimedia** (odtwarzacz MPRIS, PipeWire, podświetlenie)
+
+| Skrót | Akcja |
+|---|---|
+| `XF86AudioPlay` / `XF86AudioPause` / `SUPER` + `ALT` + `SPACE` | Odtwarzaj / pauza |
+| `XF86AudioNext` / `SUPER` + `ALT` + `→` | Następny utwór |
+| `XF86AudioPrev` / `SUPER` + `ALT` + `←` | Poprzedni utwór |
+| `XF86AudioStop` | Zatrzymaj odtwarzanie |
+| `XF86AudioRaiseVolume` / `SUPER` + `ALT` + `↑` | Głośniej (z podglądem na wyspie) |
+| `XF86AudioLowerVolume` / `SUPER` + `ALT` + `↓` | Ciszej |
+| `XF86AudioMute` / `SUPER` + `ALT` + `M` | Wycisz dźwięk |
+| `XF86AudioMicMute` / `SUPER` + `ALT` + `SHIFT` + `M` | Wycisz mikrofon (domyślne źródło PipeWire) |
+| `XF86MonBrightnessUp` / `SUPER` + `ALT` + `SHIFT` + `↑` | Jaśniej |
+| `XF86MonBrightnessDown` / `SUPER` + `ALT` + `SHIFT` + `↓` | Ciemniej |
+
+Klawisze `XF86…` działają też przy zablokowanym ekranie; głośność i jasność powtarzają się
+przy przytrzymaniu klawisza.
+
+**Wyspa (górny pasek)**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `I` | Rozwiń / zwiń odtwarzacz na wyspie (monitor z fokusem) |
+| `SUPER` + `SHIFT` + `B` | Ukryj / pokaż pasek (zwalnia miejsce u góry; podglądy dalej się pojawiają) |
+
+**System**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `/` / `SUPER` + `F1` | Ściąga ze skrótami |
+| `SUPER` + `SHIFT` + `R` | Przeładuj powłokę (gdy nie działa – uruchom ją) |
+
+**Zasilanie**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `Escape` | Menu zasilania (w menu: `L` blokada, `E` wyloguj, `S` uśpij, `R` restart, `P` wyłącz) |
+| `SUPER` + `CTRL` + `L` | Zablokuj ekran |
+| `SUPER` + `CTRL` + `S` | Uśpij |
+| `SUPER` + `Escape`, potem `E` / `R` / `P` | Wyloguj / uruchom ponownie / wyłącz |
+
+Wylogowanie, restart i wyłączenie celowo nie mają jednego skrótu (łatwo je wcisnąć
+przypadkiem) – jeśli chcesz, dodaj je w swoim `hyprland.conf`, np.
+`bind = SUPER CTRL SHIFT, P, exec, qs -c hyprshell ipc call power shutdown`.
+
+**Konflikty**: skróty nie pokrywają się z domyślną konfiguracją Hyprlanda (`SUPER` + `Q`,
+`C`, `M`, `E`, `V`, `R`, `P`, `J`, `S`, strzałki, `1`–`0`). Jeśli w Twoim configu
+`SUPER` + `SPACE`, `SUPER` + `SHIFT` + `R` (np. submapa zmiany rozmiaru) albo
+`SUPER` + `ALT` + strzałki są już zajęte, Hyprland wykona obie akcje – usuń jeden z bindów.
+W **launcherze** działa: pisanie – szukaj, `↑`/`↓`/`Tab` – wybór, `PgUp`/`PgDn`, `Enter` –
+uruchom, `Esc` – zamknij.
+
+## Ikony
+
+Launcher, tray i powiadomienia pokazują ikony aplikacji z **motywu ikon**. W czystej sesji
+Hyprlanda Qt zwykle nie ma ustawionego motywu (brak środowiska GNOME/KDE), dlatego
+hyprshell wybiera go sam – w pierwszych liniach `shell.qml`:
+
+```qml
+//@ pragma UseQApplication
+//@ pragma IconTheme Papirus-Dark
+```
+
+- `IconTheme` to pragma Quickshell (`QIcon::setThemeName`); musi stać **przed** pierwszym
+  `import`. Zmienna `QS_ICON_THEME` ustawia motyw tylko wtedy, gdy pragmy nie ma.
+- Domyślny `Papirus-Dark` instaluje `install.sh` (pakiet `papirus-icon-theme`, razem z
+  `adwaita-icon-theme` i `hicolor-icon-theme`). Inne nazwy: `Papirus`, `Papirus-Light`,
+  `Adwaita`, `breeze-dark`… – nazwa katalogu w `/usr/share/icons`. Motyw nie zmienia się
+  w locie razem z motywem kolorystycznym. Pragmy są czytane tylko przy starcie procesu, więc
+  po zmianie **uruchom powłokę od nowa** (`qs kill -c hyprshell; qs -c hyprshell -n -d`) –
+  samo przeładowanie (`SUPER` + `SHIFT` + `R`) nie wystarczy.
+- Kolejność wyszukiwania ikony: ścieżka bezwzględna z pliku `.desktop` → motyw ikon
+  (z dziedziczeniem, np. Papirus → hicolor) → **kafelek z pierwszą literą** nazwy w kolorze
+  z bieżącego motywu (`common/AppIcon.qml`).
 
 ## Dostosowywanie
 
@@ -163,7 +259,8 @@ gdy wykryje taki program).
   zaznaczonej tapety. Nowe pliki są wykrywane przy każdym otwarciu menedżera.
   W trybie motywu zmiana tapety nie zmienia kolorów; w trybie „Z tapety” kolory
   przeliczają się przy każdej zmianie tapety (zob. [Motywy](#motywy)).
-- **Losowa tapeta**: `SUPER` + `SHIFT` + `W`.
+- **Losowa tapeta**: `SUPER` + `SHIFT` + `W`; następna / poprzednia: `SUPER` + `CTRL` + `W` /
+  `SUPER` + `CTRL` + `SHIFT` + `W`.
 - **Stan** (wybrana tapeta) zapisywany jest w `~/.local/state/hyprshell/wallpaper.json`
   i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
   (`config/assets/wallpapers/hyprshell-aurora.jpg`).
@@ -208,7 +305,8 @@ Każda karta motywu pokazuje miniaturę tapety, podgląd okna i 5 próbek kolor�
 motyw jest wyróżniony. Klawisze: `1` / `2` lub `Ctrl` + `Tab` – przełączanie kart,
 strzałki/`Tab` – wybór, `Enter` – zastosuj i zamknij, `Shift` + `Enter` (lub
 `Shift` + klik) – **tylko kolory**, bez zmiany tapety, klik – zastosuj, dwuklik – zastosuj
-i zamknij, pisanie lub `/` – szukaj, `Esc` – zamknij. `SUPER` + `SHIFT` + `T` – następny motyw.
+i zamknij, pisanie lub `/` – szukaj, `Esc` – zamknij. `SUPER` + `SHIFT` + `T` / `SUPER` + `CTRL` + `T` –
+następny / poprzedni motyw, `SUPER` + `ALT` + `T` – tryb „Z tapety”.
 
 **Tryb „Z tapety”** (pierwsza karta): paleta jest wyliczana z bieżącej tapety
 (`ColorQuantizer` z Quickshell – 16 dominujących kolorów). Jasność tapety decyduje o motywie
@@ -276,23 +374,54 @@ qs -c hyprshell ipc call theme togglePicker      # panel „Wygląd” – karta
 
 ## IPC
 
+Każdy skrót wywołuje funkcję IPC – te same można wołać z terminala i skryptów.
+
 ```bash
 qs -c hyprshell ipc call shell toggleLauncher
 qs -c hyprshell ipc call shell togglePowerMenu
+qs -c hyprshell ipc call shell toggleCheatsheet   # ściąga ze skrótami
+qs -c hyprshell ipc call shell toggleThemePicker
+qs -c hyprshell ipc call shell toggleWallpaperPicker
 qs -c hyprshell ipc call shell toggleDnd
 qs -c hyprshell ipc call shell closeAll
+qs -c hyprshell ipc call shell reload             # pełne przeładowanie konfiguracji
 
 qs -c hyprshell ipc call media volumeUp
 qs -c hyprshell ipc call media volumeDown
 qs -c hyprshell ipc call media toggleMute
+qs -c hyprshell ipc call media toggleMicMute
 qs -c hyprshell ipc call media brightnessUp
 qs -c hyprshell ipc call media brightnessDown
+qs -c hyprshell ipc call media playPause          # aktywny odtwarzacz MPRIS
+qs -c hyprshell ipc call media next
+qs -c hyprshell ipc call media previous
+qs -c hyprshell ipc call media stop
+
+qs -c hyprshell ipc call notifications dismissLatest
+qs -c hyprshell ipc call notifications invokeLatest   # akcja „default” (lub jedyna akcja)
+qs -c hyprshell ipc call notifications clearAll
+qs -c hyprshell ipc call notifications hidePopups     # chowa dymki, historia zostaje
+qs -c hyprshell ipc call notifications toggleDnd
+qs -c hyprshell ipc call notifications count
+
+qs -c hyprshell ipc call island toggle            # rozwiń/zwiń odtwarzacz (monitor z fokusem)
+qs -c hyprshell ipc call island toggleBar         # ukryj/pokaż pasek
+qs -c hyprshell ipc call island showBar
+qs -c hyprshell ipc call island hideBar
+
+qs -c hyprshell ipc call power toggleMenu
+qs -c hyprshell ipc call power lock
+qs -c hyprshell ipc call power suspend
+qs -c hyprshell ipc call power logout
+qs -c hyprshell ipc call power reboot
+qs -c hyprshell ipc call power shutdown
 
 qs -c hyprshell ipc call wallpaper togglePicker
 qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
 qs -c hyprshell ipc call wallpaper next
 qs -c hyprshell ipc call wallpaper previous
 qs -c hyprshell ipc call wallpaper random
+qs -c hyprshell ipc call wallpaper rescan
 qs -c hyprshell ipc call wallpaper get
 
 qs -c hyprshell ipc call theme togglePicker
@@ -300,6 +429,7 @@ qs -c hyprshell ipc call theme set nord
 qs -c hyprshell ipc call theme next
 qs -c hyprshell ipc call theme previous
 qs -c hyprshell ipc call theme fromWallpaper
+qs -c hyprshell ipc call theme reload
 qs -c hyprshell ipc call theme list
 qs -c hyprshell ipc call theme get
 
@@ -324,7 +454,17 @@ Zależności apt nie są usuwane.
 ## Rozwiązywanie problemów
 
 - **Logi**: `qs log -c hyprshell` (lub uruchom `qs -c hyprshell` w terminalu).
-- **Restart powłoki**: `qs kill -c hyprshell; qs -c hyprshell -n -d`.
+- **Restart powłoki**: `SUPER` + `SHIFT` + `R` albo `qs kill -c hyprshell; qs -c hyprshell -n -d`.
+- **Brak ikon w launcherze** (same kafelki z literami): brak motywu ikon. Sprawdź
+  `ls /usr/share/icons | grep -i papirus`; doinstaluj `sudo apt install papirus-icon-theme`
+  albo zmień `//@ pragma IconTheme …` w `~/.config/quickshell/hyprshell/shell.qml` na
+  motyw, który masz (pragma musi być przed pierwszym `import`), i uruchom powłokę od nowa
+  (`qs kill -c hyprshell; qs -c hyprshell -n -d`).
+  Pojedyncza aplikacja bez ikony zwykle po prostu nie ma jej w żadnym motywie – zostaje kafelek.
+- **Skrót nie działa**: sprawdź `hyprctl binds | grep hyprshell` (czy plik jest dołączony)
+  i czy inny bind nie zajmuje tej samej kombinacji; ręcznie:
+  `qs -c hyprshell ipc call shell toggleCheatsheet`. Po aktualizacji repo uruchom ponownie
+  `./install.sh`, żeby wgrać nowe `hyprshell.conf`/`.lua`.
 - **Brak ikon / kwadraciki w pasku**: sprawdź `fc-list | grep -i "JetBrainsMono Nerd"`;
   w razie potrzeby `fc-cache -f` lub ponów instalację bez `--no-fonts`.
 - **Powiadomienia nie pojawiają się**: inny demon zajął D-Bus. Sprawdź

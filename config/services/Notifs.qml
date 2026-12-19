@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Notifications
 import "../common"
 
@@ -15,6 +16,13 @@ Singleton {
     readonly property int count: root.history.length
     property var popups: []
 
+    // Emitted when a keyboard shortcut dismissed/cleared notifications (the island hides its peek).
+    signal dismissedByShortcut()
+
+    // Newest notification shown as a popup, otherwise the newest one in history.
+    readonly property var latest: root.popups.length > 0 ? root.popups[0]
+        : (root.history.length > 0 ? root.history[root.history.length - 1] : null)
+
     function removePopup(n: QtObject): void {
         root.popups = root.popups.filter(p => p !== n);
     }
@@ -26,6 +34,41 @@ Singleton {
         const all = Array.from(root.history);
         for (const n of all) n.dismiss();
         root.popups = [];
+        root.dismissedByShortcut();
+    }
+
+    // SUPER+N: close the newest popup (the notification is dismissed, like a left click).
+    function dismissLatest(): void {
+        const n = root.latest;
+        if (n) n.dismiss();
+        root.dismissedByShortcut();
+    }
+
+    // SUPER+ALT+N: run the newest notification's default action (or its only action).
+    function invokeLatest(): void {
+        const n = root.latest;
+        if (!n) return;
+        const actions = Array.from(n.actions || []);
+        const a = actions.find(x => x.identifier === "default") ?? (actions.length === 1 ? actions[0] : null);
+        if (a) a.invoke();
+        else n.dismiss();
+        root.dismissedByShortcut();
+    }
+
+    // Hide every popup, keep the history.
+    function hidePopups(): void {
+        root.popups = [];
+        root.dismissedByShortcut();
+    }
+
+    IpcHandler {
+        target: "notifications"
+        function dismissLatest(): void { root.dismissLatest() }
+        function invokeLatest(): void { root.invokeLatest() }
+        function clearAll(): void { root.clearAll() }
+        function hidePopups(): void { root.hidePopups() }
+        function toggleDnd(): void { ShellState.dndEnabled = !ShellState.dndEnabled }
+        function count(): int { return root.count }
     }
 
     NotificationServer {
