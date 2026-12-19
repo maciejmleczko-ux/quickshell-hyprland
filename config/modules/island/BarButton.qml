@@ -12,6 +12,8 @@ Rectangle {
     property bool highlighted: false
     // 0 = no limit; otherwise the label is elided at this width.
     property int labelMaxWidth: 0
+    // false = icon only (narrow screens, see BarRow.tier); the label text is kept.
+    property bool labelVisible: true
 
     signal clicked(var mouse)
     signal scrolled(int delta)
@@ -39,7 +41,7 @@ Rectangle {
             Behavior on color { ColorAnimation { duration: Theme.animMs } }
         }
         Text {
-            visible: root.label !== ""
+            visible: root.label !== "" && root.labelVisible
             width: root.labelMaxWidth > 0 ? Math.min(implicitWidth, root.labelMaxWidth) : implicitWidth
             text: root.label
             color: Theme.fg

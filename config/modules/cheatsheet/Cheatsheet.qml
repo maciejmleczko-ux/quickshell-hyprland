@@ -144,6 +144,8 @@ Scope {
 
         PanelWindow {
             id: win
+            // The monitor that had focus when the sheet opened (ShellState.overlayScreen).
+            screen: ShellState.overlayScreen
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -154,7 +156,12 @@ Scope {
 
             property string query: ""
             readonly property var shown: root.filtered(win.query)
-            readonly property int columnCount: panel.width >= 900 ? 2 : 1
+            // 1 column below ~900 px of panel (portrait / small screens), 2 normally,
+            // 3 on very wide screens (≥ 2400 logical px, e.g. 3440×1440 ultrawide).
+            readonly property bool wide: win.width / Theme.uiScale >= 2400
+            readonly property int columnCount: win.wide ? 3 : panel.width >= Theme.px(900) ? 2 : 1
+            // Narrow panel: shorter header (no "Esc" hint, narrower search field).
+            readonly property bool narrow: panel.width < Theme.px(640)
 
             // Dim background; clicking outside closes.
             Rectangle {
@@ -173,8 +180,8 @@ Scope {
             Rectangle {
                 id: panel
                 anchors.centerIn: parent
-                width: Math.min(1080, win.width - 80)
-                height: Math.min(win.height - 100, header.implicitHeight + flick.contentHeight + Theme.padding * 4)
+                width: Math.round(Math.min(win.wide ? Theme.px(1600) : Theme.px(1080), win.width - Math.min(80, win.width * 0.06)))
+                height: Math.min(win.height - Math.min(100, win.height * 0.08), header.implicitHeight + flick.contentHeight + Theme.padding * 4)
                 radius: Theme.radius * 1.5
                 color: Theme.bg
                 border.width: 1
@@ -200,6 +207,10 @@ Scope {
                             font.pixelSize: Theme.fontSizeLarge + 6
                         }
                         Text {
+                            // Elides instead of pushing the search field off a narrow panel.
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
                             text: "Skróty klawiszowe"
                             color: Theme.fg
                             font.family: Theme.font
@@ -210,7 +221,7 @@ Scope {
 
                         // Search
                         Rectangle {
-                            Layout.preferredWidth: 260
+                            Layout.preferredWidth: win.narrow ? Math.max(Theme.px(120), panel.width * 0.32) : Theme.px(260)
                             implicitHeight: 32
                             radius: Theme.radiusSmall
                             color: Theme.surface
@@ -270,6 +281,7 @@ Scope {
                             }
                         }
                         Text {
+                            visible: !win.narrow
                             text: "Esc – zamknij"
                             color: Theme.fgDim
                             font.family: Theme.font

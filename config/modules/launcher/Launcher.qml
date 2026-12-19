@@ -66,6 +66,8 @@ Scope {
 
         PanelWindow {
             id: win
+            // The monitor that had focus when the launcher opened (ShellState.overlayScreen).
+            screen: ShellState.overlayScreen
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -73,6 +75,12 @@ Scope {
             WlrLayershell.namespace: "hyprshell-launcher"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+            // Sizes follow this monitor's logical size (portrait / small / HiDPI screens).
+            readonly property bool portrait: win.height > win.width
+            readonly property int rowH: Theme.px(54)
+            // Rows visible in the list (PageUp / PageDown step).
+            readonly property int pageRows: Math.max(1, Math.floor(list.height / (win.rowH + list.spacing)) - 1)
 
             property string query: ""
             property var results: root.filter(win.query)
@@ -95,10 +103,15 @@ Scope {
 
             Rectangle {
                 id: panel
-                width: 560
-                height: 460
+                // Never wider than 92 % / taller than 70 % of the screen; portrait monitors
+                // get a taller list (more rows), landscape ones the classic ~8 rows.
+                width: Math.round(Math.min(Theme.px(640), win.width * 0.92))
+                height: Math.round(Math.min(win.portrait ? Theme.px(54) * 14 + Theme.px(70) : Theme.px(500),
+                                            win.height * 0.7))
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: Math.round(parent.height * 0.18)
+                // 18 % from the top, but always fully on screen.
+                y: Math.round(Math.max(Theme.barHeight + Theme.gap,
+                                       Math.min(parent.height * 0.18, (parent.height - height) / 2)))
                 radius: Theme.radius
                 color: Theme.bg
                 border.width: 1
@@ -114,7 +127,7 @@ Scope {
 
                     Rectangle {
                         Layout.fillWidth: true
-                        implicitHeight: 42
+                        implicitHeight: Theme.px(42)
                         radius: Theme.radiusSmall
                         color: Theme.surface
 
@@ -170,10 +183,10 @@ Scope {
                                         if (list.count > 0) list.currentIndex = (list.currentIndex - 1 + list.count) % list.count;
                                         break;
                                     case Qt.Key_PageDown:
-                                        list.currentIndex = Math.min(list.count - 1, list.currentIndex + 8);
+                                        list.currentIndex = Math.min(list.count - 1, list.currentIndex + win.pageRows);
                                         break;
                                     case Qt.Key_PageUp:
-                                        list.currentIndex = Math.max(0, list.currentIndex - 8);
+                                        list.currentIndex = Math.max(0, list.currentIndex - win.pageRows);
                                         break;
                                     case Qt.Key_Return:
                                     case Qt.Key_Enter:
@@ -210,7 +223,7 @@ Scope {
                             required property var modelData
                             required property int index
                             width: list.width
-                            height: 54
+                            height: win.rowH
 
                             MouseArea {
                                 anchors.fill: parent
@@ -228,7 +241,7 @@ Scope {
                                 // Theme icon → absolute path → letter tile (common/AppIcon.qml)
                                 AppIcon {
                                     Layout.alignment: Qt.AlignVCenter
-                                    size: 34
+                                    size: Theme.px(34)
                                     icon: row.modelData.icon || ""
                                     name: row.modelData.name || ""
                                     scale: row.ListView.isCurrentItem ? 1.08 : 1.0

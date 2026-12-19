@@ -10,10 +10,12 @@ Text {
     required property HyprlandMonitor monitor
     property real maxWidth: 260
     property real minWidth: 56
+    // BarRow turns the title off on narrow screens (compact / minimal tier).
+    property bool allowed: true
 
     readonly property var toplevel: Hyprland.activeToplevel
 
-    visible: text !== "" && root.maxWidth >= root.minWidth
+    visible: root.allowed && text !== "" && root.maxWidth >= root.minWidth
     width: Math.max(0, Math.min(implicitWidth, root.maxWidth))
     text: (Hyprland.focusedMonitor === monitor && toplevel) ? toplevel.title : ""
     color: Theme.fgDim

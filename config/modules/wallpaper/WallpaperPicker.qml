@@ -29,6 +29,9 @@ Scope {
 
         PanelWindow {
             id: win
+            // The monitor that had focus when the panel opened (ShellState.overlayScreen):
+            // the panel is sized for it and the previews are cropped like on it.
+            screen: ShellState.overlayScreen
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -36,6 +39,12 @@ Scope {
             WlrLayershell.namespace: "hyprshell-wallpaper-picker"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+
+            // This monitor's aspect ratio (logical size, rotation included): portrait < 1.
+            readonly property real screenAspect: win.width > 0 && win.height > 0 ? win.width / win.height : 16 / 9
+            readonly property bool portrait: win.screenAspect < 1
+            // Narrow panel: compact header and footer.
+            readonly property bool compact: panel.width < Theme.px(760)
 
             // 0 = Motywy, 1 = Tapety
             readonly property int tab: ShellState.appearanceTab === 0 ? 0 : 1
@@ -209,8 +218,9 @@ Scope {
 
             Rectangle {
                 id: panel
-                width: Math.min(1040, win.width - 80)
-                height: Math.min(680, win.height - 80)
+                // Relative to the monitor: ≤ 94 % of its width; portrait monitors get a taller panel.
+                width: Math.round(Math.min(Theme.px(1040), win.width * 0.94, win.width - 24))
+                height: Math.round(Math.min(win.portrait ? Theme.px(1100) : Theme.px(680), win.height * 0.86))
                 anchors.centerIn: parent
                 radius: Theme.radius
                 color: Theme.bg
@@ -266,7 +276,7 @@ Scope {
                         // Tabs
                         Rectangle {
                             implicitWidth: tabsRow.implicitWidth + 8
-                            implicitHeight: 34
+                            implicitHeight: Theme.px(34)
                             radius: Theme.radiusSmall
                             color: Theme.bgAlt
 
@@ -282,8 +292,8 @@ Scope {
                                         required property var modelData
                                         required property int index
                                         readonly property bool active: win.tab === tabButton.index
-                                        width: tabLabel.implicitWidth + 20
-                                        height: 26
+                                        width: tabLabel.implicitWidth + Theme.px(20)
+                                        height: Theme.px(26)
                                         radius: Theme.radiusSmall - 2
                                         color: tabButton.active ? Theme.accent : (tabHover.containsMouse ? Theme.surface : "transparent")
                                         Behavior on color { ColorAnimation { duration: Theme.animMs } }
@@ -291,7 +301,9 @@ Scope {
                                         Text {
                                             id: tabLabel
                                             anchors.centerIn: parent
-                                            text: tabButton.modelData[0] + "  " + tabButton.modelData[1]
+                                            // Very narrow panel: icon only.
+                                            text: panel.width < Theme.px(560) ? tabButton.modelData[0]
+                                                : tabButton.modelData[0] + "  " + tabButton.modelData[1]
                                             color: tabButton.active ? Theme.bg : Theme.fg
                                             font.family: Theme.font
                                             font.pixelSize: Theme.fontSizeSmall
@@ -311,8 +323,8 @@ Scope {
                         }
 
                         Rectangle {
-                            Layout.preferredWidth: 240
-                            implicitHeight: 34
+                            Layout.preferredWidth: win.compact ? Math.max(Theme.px(110), panel.width * 0.24) : Theme.px(240)
+                            implicitHeight: Theme.px(34)
                             radius: Theme.radiusSmall
                             color: Theme.surface
                             border.width: search.activeFocus ? 1 : 0
@@ -374,7 +386,8 @@ Scope {
                             highlightFollowsCurrentItem: true
                             highlightMoveDuration: Theme.animMs
 
-                            readonly property int columns: Math.max(1, Math.floor(width / 250))
+                            // ≥ 2 columns, ~250 px each; thumbnails stay 16:9.
+                            readonly property int columns: Math.max(2, Math.floor(width / Theme.px(250)))
                             cellWidth: Math.floor(width / columns)
                             cellHeight: Math.round((cellWidth - Theme.gap * 2) * 9 / 16) + 58 + Theme.gap * 2
 
@@ -570,7 +583,9 @@ Scope {
                             highlightFollowsCurrentItem: true
                             highlightMoveDuration: Theme.animMs
 
-                            readonly property int columns: Math.max(1, Math.floor(width / 220))
+                            // ≥ 2 columns, ~220 px each; thumbnails stay 16:9 (with a crop frame on
+                            // monitors whose shape differs, see CropFrame below).
+                            readonly property int columns: Math.max(2, Math.floor(width / Theme.px(220)))
                             cellWidth: Math.floor(width / columns)
                             cellHeight: Math.round((cellWidth - Theme.gap * 2) * 9 / 16) + 30 + Theme.gap * 2
 
@@ -619,6 +634,15 @@ Scope {
                                             source: Wallpaper.toUrl(cell.modelData)
                                             opacity: status === Image.Ready ? 1 : 0
                                             Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                        }
+
+                                        // What this monitor will actually show (centre crop), e.g. a
+                                        // narrow vertical strip on a portrait monitor.
+                                        CropFrame {
+                                            anchors.fill: thumb
+                                            visible: thumb.status === Image.Ready
+                                            imageAspect: thumb.implicitHeight > 0 ? thumb.implicitWidth / thumb.implicitHeight : 0
+                                            screenAspect: win.screenAspect
                                         }
 
                                         Text {
@@ -717,11 +741,12 @@ Scope {
                         spacing: Theme.gap * 2
 
                         Repeater {
-                            model: win.tab === 0
+                            // Narrow panel: only the first three hints.
+                            model: (win.tab === 0
                                 ? [["↵", "zastosuj i zamknij"], ["⇧↵", "tylko kolory"], ["klik", "zastosuj"],
                                    ["1 2", "karty"], ["Esc", "zamknij"]]
                                 : [["↵", "zastosuj i zamknij"], ["klik", "zastosuj"], ["R", "losowa"],
-                                   ["/", "szukaj"], ["1 2", "karty"], ["Esc", "zamknij"]]
+                                   ["/", "szukaj"], ["1 2", "karty"], ["Esc", "zamknij"]]).slice(0, win.compact ? 3 : 6)
                             delegate: RowLayout {
                                 id: hint
                                 required property var modelData
@@ -759,7 +784,7 @@ Scope {
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSizeSmall
                             elide: Text.ElideMiddle
-                            Layout.maximumWidth: 280
+                            Layout.maximumWidth: win.compact ? Theme.px(140) : Theme.px(280)
                         }
                     }
                 }

@@ -19,6 +19,14 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     readonly property int fadeMs: 600
+    // Decode size in physical pixels. win.width/height are logical (after Hyprland's scale
+    // and rotation: a 1080p monitor with `transform, 1` is 1080×1920 here). Qt multiplies
+    // Image.sourceSize by the device pixel ratio only for scalable formats (SVG), so for
+    // JPEG/PNG we do it ourselves – otherwise a 4K monitor at scale 2 would get a
+    // 1920×1080 decode. PreserveAspectCrop + both sides set = the image is decoded just
+    // big enough to cover the screen and centre-cropped (portrait monitors included).
+    readonly property real dpr: win.devicePixelRatio > 0 ? win.devicePixelRatio : (win.screen?.devicePixelRatio ?? 1)
+    readonly property size decodeSize: Qt.size(Math.ceil(win.width * win.dpr), Math.ceil(win.height * win.dpr))
     // Wait for the state file and the real surface size (sourceSize) before loading anything.
     readonly property string wanted: Wallpaper.ready && win.width > 0 ? Wallpaper.toUrl(Wallpaper.current) : ""
     readonly property string fallback: Wallpaper.toUrl(Wallpaper.defaultWallpaper)
@@ -98,7 +106,7 @@ PanelWindow {
         asynchronous: true
         cache: false
         smooth: true
-        sourceSize: Qt.size(win.width, win.height)
+        sourceSize: win.decodeSize
         opacity: 0
         onStatusChanged: if (win.backImage === imgA) win.checkBack()
     }
@@ -111,7 +119,7 @@ PanelWindow {
         asynchronous: true
         cache: false
         smooth: true
-        sourceSize: Qt.size(win.width, win.height)
+        sourceSize: win.decodeSize
         opacity: 0
         onStatusChanged: if (win.backImage === imgB) win.checkBack()
     }

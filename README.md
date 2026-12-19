@@ -4,8 +4,9 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 [Hyprlanda](https://hypr.land), napisana w QML na silniku
 [Quickshell](https://quickshell.org). Instalator jest przygotowany pod **Ubuntu**.
 
-![Zrzut ekranu hyprshell](docs/screenshot.png)
-<!-- TODO: dodaj zrzut ekranu do docs/screenshot.png -->
+![Launcher](docs/1-launcher-2560x1440.jpg)
+
+_Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 
 ## Funkcje
 
@@ -15,7 +16,7 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
   zasilania. Płynnie zmienia kształt w rozwinięty odtwarzacz, podgląd powiadomienia
   albo wskaźnik głośności/jasności.
 - **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`), ikonami aplikacji
-  (motyw Papirus, zapasowo kafelek z inicjałem) i kategorią.
+  (oryginalne ikony aplikacji, zapasowo kafelek z inicjałem) i kategorią.
 - **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
   (`org.freedesktop.Notifications`), z trybem DND.
 - **OSD** głośności i jasności.
@@ -29,6 +30,10 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
   7 wbudowanych (Catppuccin Mocha/Latte, Tokyo Night, Gruvbox, Nord, Rosé Pine, Everforest),
   własne motywy w JSON, tryb **„Z tapety”** (paleta liczona z bieżącej tapety), płynne
   przejście kolorów i ramki okien Hyprlanda w kolorach motywu.
+- **Każdy monitor i każda rozdzielczość**: monitory pionowe, ultrawide, małe ekrany i HiDPI.
+  Wyspa ma progi szerokości (pełny → średni → kompaktowy → minimalny), panele otwierają
+  się na aktywnym monitorze i dopasowują do jego rozmiaru (zob.
+  [Monitory pionowe i rozdzielczości](#monitory-pionowe-i-rozdzielczości)).
 
 ## Wymagania
 
@@ -213,19 +218,21 @@ hyprshell wybiera go sam – w pierwszych liniach `shell.qml`:
 
 ```qml
 //@ pragma UseQApplication
-//@ pragma IconTheme Papirus-Dark
+//@ pragma IconTheme Adwaita
 ```
 
 - `IconTheme` to pragma Quickshell (`QIcon::setThemeName`); musi stać **przed** pierwszym
   `import`. Zmienna `QS_ICON_THEME` ustawia motyw tylko wtedy, gdy pragmy nie ma.
-- Domyślny `Papirus-Dark` instaluje `install.sh` (pakiet `papirus-icon-theme`, razem z
-  `adwaita-icon-theme` i `hicolor-icon-theme`). Inne nazwy: `Papirus`, `Papirus-Light`,
-  `Adwaita`, `breeze-dark`… – nazwa katalogu w `/usr/share/icons`. Motyw nie zmienia się
+- Domyślnie **oryginalne ikony aplikacji**: `Adwaita` zawiera tylko ikony GNOME i ikony
+  ogólne, a resztę dziedziczy z `hicolor`, gdzie każda aplikacja instaluje swoją własną ikonę
+  (Firefox, VS Code, GIMP… wyglądają tak jak w oryginale). Jeśli wolisz jednolity, stylizowany
+  wygląd, ustaw np. `Papirus-Dark` (pakiet `papirus-icon-theme` instaluje `install.sh`).
+  Inne nazwy: `Papirus`, `Papirus-Light`, `breeze-dark`… – nazwa katalogu w `/usr/share/icons`. Motyw nie zmienia się
   w locie razem z motywem kolorystycznym. Pragmy są czytane tylko przy starcie procesu, więc
   po zmianie **uruchom powłokę od nowa** (`qs kill -c hyprshell; qs -c hyprshell -n -d`) –
   samo przeładowanie (`SUPER` + `SHIFT` + `R`) nie wystarczy.
 - Kolejność wyszukiwania ikony: ścieżka bezwzględna z pliku `.desktop` → motyw ikon
-  (z dziedziczeniem, np. Papirus → hicolor) → **kafelek z pierwszą literą** nazwy w kolorze
+  (z dziedziczeniem, np. Adwaita → hicolor) → **kafelek z pierwszą literą** nazwy w kolorze
   z bieżącego motywu (`common/AppIcon.qml`).
 
 ## Dostosowywanie
@@ -241,6 +248,72 @@ Kolory pochodzą z aktywnego motywu – zamiast edytować `Theme.qml` dodaj wła
 Quickshell przeładowuje konfigurację automatycznie po zapisaniu pliku.
 Uwaga: ponowne `./install.sh` zrobi kopię zapasową Twojej zmodyfikowanej konfiguracji
 i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instaluj ponownie.
+
+## Monitory pionowe i rozdzielczości
+
+hyprshell dopasowuje się do monitora, na którym jest – liczy się jego **logiczny** rozmiar,
+czyli po skalowaniu i obrocie Hyprlanda (monitor 1920×1080 obrócony o 90° ma 1080×1920,
+4K ze `scale 2` ma 1920×1080). Nic nie trzeba włączać.
+
+Obrót ustawiasz w regule monitora polem `transform` (`1` = 90°, `2` = 180°, `3` = 270°,
+`4`–`7` = to samo z odbiciem lustrzanym):
+
+```ini
+# hyprland.conf – DP-2 pionowo (obrót o 90°)
+monitor = DP-2, 1920x1080@60, auto, 1, transform, 1
+```
+
+```lua
+-- hyprland.lua (Hyprland 0.55+)
+hl.monitor({ output = "DP-2", mode = "1920x1080@60", position = "auto", scale = 1, transform = 1 })
+```
+
+Jeśli monitor stoi „do góry nogami” w drugą stronę, użyj `transform, 3` (270°).
+
+**Wyspa (pasek)** zawsze mieści się na ekranie. Progi liczone z szerokości ekranu
+(podzielonej przez `uiScale`):
+
+| Szerokość | Tryb | Co widać |
+|---|---|---|
+| ≥ 1600 | pełny | wszystko |
+| 1100–1599 | średni | krótszy tytuł okna, bez nazwy sieci; tray z > 6 ikonami → przycisk |
+| 760–1099 (pionowe do 1279) | kompaktowy | bez tytułu, same ikony, tray pod jednym przyciskiem (popup), obszary robocze jako kropki |
+| < 760 | minimalny | launcher · kropki · zegar · kropka multimediów · głośność · zasilanie |
+
+Typowe pionowe monitory 1080 i 1200 px dostają tryb kompaktowy, 1440 px – średni.
+Rozwinięte stany wyspy (odtwarzacz, podglądy) nigdy nie są szersze niż ekran minus 24 px.
+
+**Panele** (launcher, menu zasilania, „Wygląd”, ściąga, powiadomienia, OSD) otwierają się na
+**aktywnym monitorze** (tym z fokusem w Hyprlandzie w chwili otwarcia) i mają rozmiar
+względem niego: launcher na pionowym ekranie pokazuje więcej wierszy, menu zasilania
+łamie się na 2 wiersze, ściąga ma 1 kolumnę poniżej ~900 px, 2 normalnie i 3 na
+bardzo szerokich (≥ 2400 px), a miniatury tapet pokazują ramkę z fragmentem, który
+faktycznie będzie widoczny na tym monitorze (np. wąski pionowy pas na ekranie pionowym).
+
+**Tapeta** jest przycinana do środka pod kształt każdego monitora i dekodowana w jego
+fizycznej rozdzielczości (ostra na 4K/HiDPI). Ta sama tapeta jest na wszystkich monitorach.
+
+### HiDPI i `uiScale`
+
+Za HiDPI odpowiada Hyprland: **ustaw `scale` w `monitor=...`** (np. `monitor = eDP-1, preferred,
+auto, 1.5`) – hyprshell skaluje się razem z całym systemem i rysuje ostro. `uiScale` służy
+tylko do **dostrojenia** rozmiaru samej powłoki (paska, paneli, czcionek), np. o 10–25 %:
+
+```ini
+# hyprland.conf
+env = HYPRSHELL_UI_SCALE,1.15
+```
+
+```lua
+-- hyprland.lua
+hl.env("HYPRSHELL_UI_SCALE", "1.15")
+```
+
+Zmienna jest czytana przy starcie procesu `qs`, więc `SUPER + SHIFT + R` (przeładowanie)
+nie wystarczy: wyloguj się i zaloguj ponownie (albo `qs -c hyprshell kill`, a potem
+`qs -c hyprshell -d` z terminala, w którym ta zmienna jest ustawiona). Zakres 0.5–3.0,
+domyślnie 1.0 (`Theme.uiScale` w `common/Theme.qml`). Większy `uiScale` wcześniej
+przełącza wyspę w węższy tryb (progi są dzielone przez `uiScale`).
 
 ## Tapety
 
@@ -456,7 +529,7 @@ Zależności apt nie są usuwane.
 - **Logi**: `qs log -c hyprshell` (lub uruchom `qs -c hyprshell` w terminalu).
 - **Restart powłoki**: `SUPER` + `SHIFT` + `R` albo `qs kill -c hyprshell; qs -c hyprshell -n -d`.
 - **Brak ikon w launcherze** (same kafelki z literami): brak motywu ikon. Sprawdź
-  `ls /usr/share/icons | grep -i papirus`; doinstaluj `sudo apt install papirus-icon-theme`
+  `ls /usr/share/icons`; doinstaluj `sudo apt install adwaita-icon-theme hicolor-icon-theme`
   albo zmień `//@ pragma IconTheme …` w `~/.config/quickshell/hyprshell/shell.qml` na
   motyw, który masz (pragma musi być przed pierwszym `import`), i uruchom powłokę od nowa
   (`qs kill -c hyprshell; qs -c hyprshell -n -d`).

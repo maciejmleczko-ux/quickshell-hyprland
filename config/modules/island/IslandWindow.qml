@@ -28,17 +28,33 @@ PanelWindow {
     readonly property int sideMargin: 12
     readonly property int barH: Theme.barHeight
     readonly property int screenW: win.width > 0 ? win.width : (win.screen?.width ?? 1920)
-    // Widest the pill may get on this screen.
-    readonly property int maxPillW: Math.max(200, win.screenW - win.sideMargin * 2)
+    // Widest the pill may get on this screen (every state is clamped to it: screen width - 24).
+    readonly property int maxPillW: Math.max(160, win.screenW - win.sideMargin * 2)
+
+    // ── Responsive tier ─────────────────────────────────────
+    // From this screen's logical width (after Hyprland scale and rotation, so a 1080p
+    // monitor with `transform, 1` is 1080 wide), divided by Theme.uiScale:
+    //   3 full     ≥ 1600        everything
+    //   2 medium   1100 – 1599   shorter window title, network label hidden
+    //                            (tray with more than 6 icons → overflow button)
+    //   1 compact   760 – 1099   no title, icons only, tray → one overflow button with a
+    //                            popup, workspaces as dots. Portrait monitors stay compact
+    //                            up to 1279, so the usual 1080/1200-wide ones get it.
+    //   0 minimal   < 760        launcher · workspace dots · clock · media dot · volume icon · power
+    readonly property real tierWidth: win.screenW / Theme.uiScale
+    readonly property bool portrait: (win.screen?.height ?? 0) > win.screenW
+    readonly property int tier: win.tierWidth >= 1600 ? 3
+                              : win.tierWidth >= (win.portrait ? 1280 : 1100) ? 2
+                              : win.tierWidth >= 760 ? 1 : 0
     readonly property int barW: Math.min(win.maxPillW, Math.ceil(barRow.implicitWidth))
     // Expanded states keep the bar's width when it is in their comfortable range,
     // otherwise they narrow/widen to it while growing downward.
-    readonly property int mediaW: win.fitW(win.barW, 380, 520)
-    readonly property int mediaH: 156
-    readonly property int notifW: win.fitW(win.barW, 360, 520)
-    readonly property int notifH: 68
-    readonly property int osdW: win.fitW(win.barW, 300, 420)
-    readonly property int osdH: 46
+    readonly property int mediaW: win.fitW(win.barW, Theme.px(380), Theme.px(520))
+    readonly property int mediaH: Theme.px(156)
+    readonly property int notifW: win.fitW(win.barW, Theme.px(360), Theme.px(520))
+    readonly property int notifH: Theme.px(68)
+    readonly property int osdW: win.fitW(win.barW, Theme.px(300), Theme.px(420))
+    readonly property int osdH: Theme.px(46)
     readonly property int maxH: Math.max(win.mediaH, win.notifH, win.osdH)
     // Room below the largest state for the springy overshoot.
     readonly property int slack: 24
@@ -220,6 +236,7 @@ PanelWindow {
                 anchors.fill: parent
                 monitor: win.monitor
                 availableWidth: win.maxPillW
+                tier: win.tier
                 zoneHovered: win.zonePointer
                 live: barPage.active
                 onZoneClicked: win.expandMedia()
@@ -242,8 +259,8 @@ PanelWindow {
                     spacing: Theme.padding + 2
 
                     AlbumArt {
-                        Layout.preferredWidth: 56
-                        Layout.preferredHeight: 56
+                        Layout.preferredWidth: Theme.px(56)
+                        Layout.preferredHeight: Theme.px(56)
                         radius: Theme.radius + 2
                         source: Media.artUrl
                         glyphSize: Theme.fontSizeLarge + 8
@@ -369,8 +386,8 @@ PanelWindow {
                 spacing: Theme.padding
 
                 Item {
-                    Layout.preferredWidth: 36
-                    Layout.preferredHeight: 36
+                    Layout.preferredWidth: Theme.px(36)
+                    Layout.preferredHeight: Theme.px(36)
 
                     Text {
                         anchors.centerIn: parent

@@ -52,6 +52,8 @@ Scope {
 
         PanelWindow {
             id: win
+            // The monitor that had focus when the menu opened (ShellState.overlayScreen).
+            screen: ShellState.overlayScreen
             color: "transparent"
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
@@ -61,6 +63,37 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             property int current: 0
+
+            // ── Layout: one row on wide screens, 2–3 rows on narrow / portrait ones ──
+            readonly property int n: root.actions.length
+            readonly property int btnW: Theme.px(130)
+            readonly property int btnH: Theme.px(140)
+            readonly property int btnGap: Theme.gap * 3
+            // How many buttons fit side by side (at least 1); portrait monitors use at most 3
+            // so the menu is taller than wide, like the screen.
+            readonly property int fit: Math.max(1, Math.floor((win.width - Theme.gap * 6 + win.btnGap) / (win.btnW + win.btnGap)))
+            readonly property int maxCols: Math.min(win.fit, win.height > win.width ? 3 : win.n)
+            // Balanced rows: 5 buttons in 2 rows → 3 + 2, in 3 rows → 2 + 2 + 1.
+            readonly property int rowCount: Math.ceil(win.n / win.maxCols)
+            readonly property int columns: Math.ceil(win.n / win.rowCount)
+            // Button indices per row, e.g. [[0, 1, 2], [3, 4]].
+            readonly property var rows: {
+                const out = [];
+                for (let i = 0; i < win.n; i += win.columns) {
+                    const row = [];
+                    for (let j = i; j < Math.min(win.n, i + win.columns); j++) row.push(j);
+                    out.push(row);
+                }
+                return out;
+            }
+            // Up / Down move by a row when the buttons wrap.
+            function moveRow(step: int): void {
+                if (win.rowCount < 2) { win.current = (win.current + step + win.n) % win.n; return; }
+                const next = win.current + step * win.columns;
+                if (next >= 0 && next < win.n) win.current = next;
+                else if (step > 0) win.current = win.n - 1;
+                else win.current = 0;
+            }
 
             Rectangle {
                 id: dimmer
@@ -89,14 +122,18 @@ Scope {
                         root.close();
                         break;
                     case Qt.Key_Right:
-                    case Qt.Key_Down:
                     case Qt.Key_Tab:
                         win.current = (win.current + 1) % n;
                         break;
                     case Qt.Key_Left:
-                    case Qt.Key_Up:
                     case Qt.Key_Backtab:
                         win.current = (win.current - 1 + n) % n;
+                        break;
+                    case Qt.Key_Down:
+                        win.moveRow(1);
+                        break;
+                    case Qt.Key_Up:
+                        win.moveRow(-1);
                         break;
                     case Qt.Key_Return:
                     case Qt.Key_Enter:
@@ -113,63 +150,76 @@ Scope {
                 }
             }
 
-            RowLayout {
+            // Rows of buttons, each row centred (the last one may be shorter).
+            Column {
                 anchors.centerIn: parent
-                spacing: Theme.gap * 3
+                spacing: win.btnGap
 
                 Repeater {
-                    model: root.actions
+                    model: win.rows
 
-                    delegate: Rectangle {
-                        id: btn
+                    delegate: Row {
+                        id: buttonRow
                         required property var modelData
-                        required property int index
-                        readonly property bool selected: win.current === index
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: win.btnGap
 
-                        implicitWidth: 130
-                        implicitHeight: 140
-                        radius: Theme.radius * 1.5
-                        color: selected ? Theme.surface : Theme.bg
-                        border.width: 2
-                        border.color: selected ? modelData.color : Theme.surfaceHi
-                        scale: selected ? 1.05 : 1.0
-                        Behavior on scale { NumberAnimation { duration: Theme.animMs } }
-                        Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                        Repeater {
+                            model: buttonRow.modelData
 
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            spacing: Theme.gap
+                            delegate: Rectangle {
+                                id: btn
+                                required property int modelData
+                                readonly property int idx: btn.modelData
+                                readonly property var action: root.actions[btn.idx]
+                                readonly property bool selected: win.current === btn.idx
 
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: btn.modelData.icon
-                                color: btn.modelData.color
-                                font.family: Theme.font
-                                font.pixelSize: 44
+                                width: win.btnW
+                                height: win.btnH
+                                radius: Theme.radius * 1.5
+                                color: selected ? Theme.surface : Theme.bg
+                                border.width: 2
+                                border.color: selected ? btn.action.color : Theme.surfaceHi
+                                scale: selected ? 1.05 : 1.0
+                                Behavior on scale { NumberAnimation { duration: Theme.animMs } }
+                                Behavior on color { ColorAnimation { duration: Theme.animMs } }
+
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    spacing: Theme.gap
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: btn.action.icon
+                                        color: btn.action.color
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.px(44)
+                                    }
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: btn.action.label
+                                        color: Theme.fg
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.fontSize
+                                        font.bold: btn.selected
+                                    }
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: "[" + btn.action.key + "]"
+                                        color: Theme.fgDim
+                                        font.family: Theme.font
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: win.current = btn.idx
+                                    onClicked: root.run(btn.idx)
+                                }
                             }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: btn.modelData.label
-                                color: Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSize
-                                font.bold: btn.selected
-                            }
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "[" + btn.modelData.key + "]"
-                                color: Theme.fgDim
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeSmall
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: win.current = btn.index
-                            onClicked: root.run(btn.index)
                         }
                     }
                 }

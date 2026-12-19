@@ -9,6 +9,8 @@ Row {
 
     // Run the equaliser animation (off while the bar row is faded out).
     property bool animate: true
+    // Minimal tier (very narrow screens): just the round album-art dot, no equaliser.
+    property bool compact: false
 
     visible: Media.playing
     spacing: 6
@@ -23,7 +25,8 @@ Row {
     }
     EqBars {
         anchors.verticalCenter: parent.verticalCenter
-        playing: root.visible && root.animate
+        visible: !root.compact
+        playing: root.visible && root.animate && !root.compact
         maxHeight: 12
     }
 }

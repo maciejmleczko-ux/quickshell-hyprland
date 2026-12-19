@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 
 // Global UI state shared between modules + IPC entry points.
@@ -19,6 +20,28 @@ Singleton {
     property int appearanceTab: 1
     // When true the Dynamic Island shows volume/brightness changes and the classic OSD stays hidden.
     property bool osdInIsland: true
+
+    // ── Which monitor overlays open on ─────────────────────
+    // Screen (ShellScreen) of the focused Hyprland monitor, or null when it is unknown
+    // (null = let the compositor pick, which in Hyprland is also the focused monitor).
+    function focusedScreen(): var {
+        const name = Hyprland.focusedMonitor?.name ?? "";
+        const screens = Quickshell.screens;
+        for (let i = 0; i < screens.length; i++) {
+            if (screens[i].name === name) return screens[i];
+        }
+        return null;
+    }
+    // Snapshot taken whenever an overlay opens (launcher, power menu, appearance panel,
+    // cheat sheet). The overlay windows bind `screen` to it, so they open on the monitor
+    // that had focus at that moment and size themselves to it (portrait side monitors
+    // included), and don't jump when the pointer later moves to another monitor.
+    property var overlayScreen: null
+    function snapshotScreen(): void { root.overlayScreen = root.focusedScreen() }
+    onLauncherOpenChanged: if (root.launcherOpen) root.snapshotScreen()
+    onPowerMenuOpenChanged: if (root.powerMenuOpen) root.snapshotScreen()
+    onWallpaperPickerOpenChanged: if (root.wallpaperPickerOpen) root.snapshotScreen()
+    onCheatsheetOpenChanged: if (root.cheatsheetOpen) root.snapshotScreen()
 
     // Ask the island on the focused monitor to expand/collapse the media card (IslandWindow.qml).
     signal islandToggleRequested()

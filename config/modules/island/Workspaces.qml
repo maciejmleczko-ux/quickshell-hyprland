@@ -7,6 +7,8 @@ Row {
     id: root
 
     required property HyprlandMonitor monitor
+    // Narrow screens (BarRow.dots): small dots without numbers.
+    property bool dots: false
 
     // Regular (non-special) workspaces on this monitor, ordered by id.
     readonly property var workspaces: Hyprland.workspaces.values
@@ -21,7 +23,7 @@ Row {
         list[next].activate();
     }
 
-    spacing: Theme.gap / 2
+    spacing: root.dots ? Math.round(Theme.gap * 0.6) : Theme.gap / 2
 
     Repeater {
         model: root.workspaces
@@ -31,8 +33,8 @@ Row {
             required property HyprlandWorkspace modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitHeight: Theme.barHeight - 16
-            implicitWidth: modelData.active ? implicitHeight * 2 : implicitHeight
+            implicitHeight: root.dots ? Math.round(Theme.barHeight * 0.28) : Theme.barHeight - 16
+            implicitWidth: modelData.active ? implicitHeight * (root.dots ? 2.4 : 2) : implicitHeight
             radius: height / 2
             color: modelData.focused ? Theme.accent
                  : modelData.active ? Theme.surfaceHi
@@ -44,6 +46,7 @@ Row {
 
             Text {
                 anchors.centerIn: parent
+                visible: !root.dots
                 text: pill.modelData.name
                 color: pill.modelData.focused ? Theme.islandBg : Theme.fg
                 Behavior on color { ColorAnimation { duration: Theme.animMs } }
@@ -55,6 +58,9 @@ Row {
             MouseArea {
                 id: wsMouse
                 anchors.fill: parent
+                // Dots are tiny: extend the click target vertically.
+                anchors.topMargin: root.dots ? -6 : 0
+                anchors.bottomMargin: root.dots ? -6 : 0
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: pill.modelData.activate()

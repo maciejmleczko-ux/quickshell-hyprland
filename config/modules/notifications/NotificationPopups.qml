@@ -12,12 +12,19 @@ import "../../services"
 Scope {
     id: root
 
-    readonly property int popupWidth: 380
+    // Preferred card width; never wider than the screen minus 12 px on each side.
+    readonly property int popupWidth: Theme.px(380)
+    // Monitor the popups show on: the focused one when the first popup of a batch appears
+    // (re-picked each time the stack empties and refills), so they never jump while visible.
+    property var popupScreen: null
+    readonly property bool hasPopups: Notifs.popups.length > 0
+    onHasPopupsChanged: if (root.hasPopups) root.popupScreen = ShellState.focusedScreen()
     readonly property int defaultTimeoutMs: 5000
 
     PanelWindow {
         id: win
-        visible: Notifs.popups.length > 0
+        screen: root.popupScreen
+        visible: root.hasPopups
         color: "transparent"
 
         anchors {
@@ -34,7 +41,8 @@ Scope {
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
 
-        implicitWidth: root.popupWidth
+        readonly property int screenW: win.screen?.width ?? 1920
+        implicitWidth: Math.max(160, Math.min(root.popupWidth, win.screenW - Theme.gap * 3))
         implicitHeight: Math.max(1, column.implicitHeight)
 
         Column {
@@ -101,8 +109,8 @@ Scope {
                                 || (card.notif.appName ? (DesktopEntries.heuristicLookup(card.notif.appName)?.icon ?? "") : "")
                             visible: card.notif.image !== "" || appIconName !== ""
                             Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: 48
-                            Layout.preferredHeight: 48
+                            Layout.preferredWidth: Theme.px(48)
+                            Layout.preferredHeight: Theme.px(48)
 
                             Image {
                                 anchors.fill: parent
@@ -116,7 +124,7 @@ Scope {
                             AppIcon {
                                 anchors.fill: parent
                                 visible: card.notif.image === ""
-                                size: 48
+                                size: Theme.px(48)
                                 icon: parent.appIconName
                                 name: card.notif.appName
                             }

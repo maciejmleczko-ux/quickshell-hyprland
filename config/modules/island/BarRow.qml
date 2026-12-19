@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell.Hyprland
+import Quickshell.Services.SystemTray
 import "../../common"
 import "../../services"
 
@@ -10,12 +11,27 @@ import "../../services"
 // The clock is kept in the exact middle: both side groups get the width of the
 // wider one, and the centre cluster has an invisible spacer mirroring the media
 // chip. On narrow screens the window title is elided first, then hidden.
+//
+// `tier` (IslandWindow.tier, from the screen width) decides what is shown:
+//   3 full · 2 medium (short title, no network label, long tray → overflow) · 1 compact
+//   (no title, icons only, tray in an overflow popup, workspace dots) · 0 minimal (launcher, dots,
+//   clock, media dot, volume icon, power).
 Item {
     id: root
 
     required property HyprlandMonitor monitor
     // Widest this row may get (screen width minus margins).
     property real availableWidth: 100000
+    // Responsive tier, see IslandWindow.tier (3 = full … 0 = minimal).
+    property int tier: 3
+    readonly property bool showTitle: root.tier >= 2
+    readonly property bool showLabels: root.tier >= 2       // volume / battery text
+    readonly property bool showNetLabel: root.tier >= 3
+    // Medium tier keeps the tray inline only while it is short.
+    readonly property bool fullTray: root.tier >= 3 || (root.tier === 2 && SystemTray.items.values.length <= 6)
+    readonly property bool overflowTray: root.tier >= 1 && !root.fullTray
+    readonly property bool dots: root.tier <= 1             // workspaces as small dots
+    readonly property bool minimal: root.tier === 0
     // Pointer is over the clock/media cluster (computed by IslandWindow).
     property bool zoneHovered: false
     // Run small animations (equaliser) only while the row is shown.
@@ -25,7 +41,7 @@ Item {
     signal zoneClicked()
 
     readonly property real pad: 6
-    readonly property real titleMax: 260
+    readonly property real titleMax: root.tier >= 3 ? Theme.px(260) : Theme.px(150)
     readonly property real sideW: Math.max(left.implicitWidth, right.implicitWidth)
     // Space the title may use before the row stops fitting in availableWidth.
     readonly property real titleBudget: (root.availableWidth - root.pad * 2 - centre.implicitWidth - Theme.gap * 4) / 2
@@ -63,12 +79,14 @@ Item {
             Workspaces {
                 anchors.verticalCenter: parent.verticalCenter
                 monitor: root.monitor
+                dots: root.dots
             }
         }
 
         WindowTitle {
             anchors.verticalCenter: parent.verticalCenter
             monitor: root.monitor
+            allowed: root.showTitle
             maxWidth: Math.min(root.titleMax, root.titleBudget)
         }
     }
@@ -93,6 +111,7 @@ Item {
             id: media
             anchors.verticalCenter: parent.verticalCenter
             animate: root.live
+            compact: root.minimal
         }
     }
 
@@ -115,18 +134,30 @@ Item {
 
         Tray {
             anchors.verticalCenter: parent.verticalCenter
+            visible: root.fullTray
+        }
+        // Compact tier: the whole tray behind one button (popup).
+        TrayOverflow {
+            anchors.verticalCenter: parent.verticalCenter
+            active: root.overflowTray
         }
         Volume {
             anchors.verticalCenter: parent.verticalCenter
+            labelVisible: root.showLabels
         }
         Network {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !root.minimal
+            labelVisible: root.showNetLabel
         }
         Battery {
             anchors.verticalCenter: parent.verticalCenter
+            shown: !root.minimal
+            labelVisible: root.showLabels
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !root.minimal
             icon: ShellState.dndEnabled ? "󰂛" : "󰂚"
             iconColor: ShellState.dndEnabled ? Theme.warn : Theme.fg
             onClicked: ShellState.dndEnabled = !ShellState.dndEnabled

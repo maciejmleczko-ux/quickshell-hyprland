@@ -59,19 +59,28 @@ Singleton {
     Behavior on islandBg  { ColorAnimation { duration: root.instant ? 0 : root.colorAnimMs; easing.type: Easing.InOutQuad } }
     Behavior on scrim     { ColorAnimation { duration: root.instant ? 0 : root.colorAnimMs; easing.type: Easing.InOutQuad } }
 
+    // UI scale: multiplies every size and font below (and the overlays that use them).
+    // HiDPI is Hyprland's job (`scale` in the monitor rule); uiScale is only for fine-tuning,
+    // e.g. 1.15 for slightly bigger text. Override without editing this file:
+    //   env = HYPRSHELL_UI_SCALE,1.15   (hyprland.conf; restart qs)  – see README.
+    readonly property real uiScale: {
+        const v = parseFloat(Quickshell.env("HYPRSHELL_UI_SCALE") ?? "");
+        return isNaN(v) ? 1.0 : Math.max(0.5, Math.min(3.0, v));
+    }
+    function px(v: real): int { return Math.round(v * root.uiScale) }
+
     // Geometry
-    readonly property int barHeight: 34
-    readonly property int radius: 10
-    readonly property int radiusSmall: 6
-    readonly property int gap: 8
-    readonly property int padding: 10
-    // Widest the compact Dynamic Island gets; the bar keeps this much free in its centre.
+    readonly property int barHeight: root.px(34)
+    readonly property int radius: root.px(10)
+    readonly property int radiusSmall: root.px(6)
+    readonly property int gap: root.px(8)
+    readonly property int padding: root.px(10)
 
     // Typography
     readonly property string font: "JetBrainsMono Nerd Font"
-    readonly property int fontSize: 13
-    readonly property int fontSizeSmall: 11
-    readonly property int fontSizeLarge: 16
+    readonly property int fontSize: root.px(13)
+    readonly property int fontSizeSmall: root.px(11)
+    readonly property int fontSizeLarge: root.px(16)
 
     // Animation
     readonly property int animMs: 180

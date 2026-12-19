@@ -32,7 +32,11 @@ Scope {
         return "󰕾";
     }
 
+    // Monitor the pill appears on: the focused one when it pops up (kept while it is shown).
+    property var osdScreen: null
+
     function show(m: string): void {
+        if (!root.shown) root.osdScreen = ShellState.focusedScreen();
         root.mode = m;
         root.shown = true;
         hideTimer.restart();
@@ -99,17 +103,23 @@ Scope {
         active: root.shown && !ShellState.osdInIsland
 
         PanelWindow {
+            id: osdWin
+            // Focused monitor at the moment the OSD appeared (null → compositor picks).
+            screen: root.osdScreen
             color: "transparent"
             anchors.bottom: true
-            margins.bottom: 80
+            // ~7 % above the bottom edge (80 px on 1080p), relative to this monitor.
+            readonly property int screenW: osdWin.screen?.width ?? 1920
+            readonly property int screenH: osdWin.screen?.height ?? 1080
+            margins.bottom: Math.round(osdWin.screenH * 0.075)
             exclusionMode: ExclusionMode.Ignore
 
             WlrLayershell.namespace: "hyprshell-osd"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-            implicitWidth: 280
-            implicitHeight: 52
+            implicitWidth: Math.min(Theme.px(280), osdWin.screenW - Theme.gap * 3)
+            implicitHeight: Theme.px(52)
 
             // Don't intercept clicks.
             mask: Region {}
