@@ -27,6 +27,14 @@ Singleton {
     property string settingsSection: "appearance"
     // Tab shown by the appearance panel (modules/wallpaper/WallpaperPicker.qml): 0 = Motywy, 1 = Tapety
     property int appearanceTab: 1
+    // Desktop editor ("Edycja pulpitu", modules/desktop/DesktopEditor.qml): add, move and
+    // configure desktop widgets on the monitor it was opened on (overlayScreen).
+    // IPC: qs -c hyprshell ipc call desktop toggleEdit
+    property bool desktopEditOpen: false
+    // First-run welcome (modules/welcome/Welcome.qml, services/Welcome.qml).
+    // `welcomeGreeting` is the short "Cześć, …!" morph of the island before the cards.
+    property bool welcomeOpen: false
+    property bool welcomeGreeting: false
     // When true the Dynamic Island shows volume/brightness changes and the classic OSD stays hidden.
     property bool osdInIsland: true
 
@@ -54,6 +62,8 @@ Singleton {
     onSidebarOpenChanged: if (root.sidebarOpen) root.snapshotScreen()
     onMediaPanelOpenChanged: if (root.mediaPanelOpen) root.snapshotScreen()
     onSettingsOpenChanged: if (root.settingsOpen) root.snapshotScreen()
+    onDesktopEditOpenChanged: if (root.desktopEditOpen) root.snapshotScreen()
+    onWelcomeOpenChanged: if (root.welcomeOpen) root.snapshotScreen()
 
     // Ask the island on the focused monitor to expand/collapse the media card (IslandWindow.qml).
     signal islandToggleRequested()
@@ -70,10 +80,12 @@ Singleton {
         function openSidebarTab(tab: string): void { root.closeAll(); root.sidebarTab = tab; root.sidebarOpen = true }
         function toggleMediaPanel(): void { const v = !root.mediaPanelOpen; root.closeAll(); root.mediaPanelOpen = v }
         function toggleSettings(): void { const v = !root.settingsOpen; root.closeAll(); root.settingsOpen = v }
-        // Open the settings panel on a section: appearance | bar | desktop | services
-        // (Polish names work too: wyglad | pasek | pulpit | uslugi).
+        // Open the settings panel on a section: appearance | bar | desktop | services | windows | terminal
+        // (Polish names work too: wyglad | pasek | pulpit | uslugi | okna).
         function openSettings(section: string): void { root.openSettings(section) }
         function closeAll(): void { root.closeAll() }
+        // Replay the first-run welcome.
+        function showWelcome(): void { root.showWelcome() }
         // Hard reload of the whole config (same as restarting the shell, notifications are kept).
         function reload(): void { Qt.callLater(() => Quickshell.reload(true)) }
     }
@@ -87,6 +99,24 @@ Singleton {
         function hideBar(): void { root.barHidden = true }
     }
 
+    IpcHandler {
+        target: "desktop"
+        // Desktop editor on the focused monitor (widgets, gallery, options).
+        function toggleEdit(): void { root.toggleDesktopEdit() }
+        function openEdit(): void { if (!root.desktopEditOpen) root.toggleDesktopEdit() }
+        function closeEdit(): void { root.desktopEditOpen = false }
+    }
+
+    function toggleDesktopEdit(): void {
+        const v = !root.desktopEditOpen;
+        root.closeAll();
+        root.desktopEditOpen = v;
+    }
+    function showWelcome(): void {
+        root.closeAll();
+        root.welcomeOpen = true;
+    }
+
     function closeAll(): void {
         root.launcherOpen = false;
         root.powerMenuOpen = false;
@@ -95,12 +125,15 @@ Singleton {
         root.sidebarOpen = false;
         root.mediaPanelOpen = false;
         root.settingsOpen = false;
+        root.desktopEditOpen = false;
     }
 
-    readonly property var settingsSections: ["appearance", "bar", "desktop", "services"]
+    readonly property var settingsSections: ["appearance", "bar", "desktop", "services", "windows", "terminal"]
     function openSettings(section: string): void {
         const alias = { wyglad: "appearance", "wygląd": "appearance", pasek: "bar",
-                        pulpit: "desktop", uslugi: "services", "usługi": "services" };
+                        pulpit: "desktop", uslugi: "services", "usługi": "services",
+                        okna: "windows", opacity: "windows", przezroczystosc: "windows", "przezroczystość": "windows",
+                        kitty: "terminal", prompt: "terminal" };
         const s = String(section || "").trim().toLowerCase();
         const id = alias[s] ?? s;
         if (root.settingsSections.indexOf(id) >= 0) root.settingsSection = id;

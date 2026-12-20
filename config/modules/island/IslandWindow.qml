@@ -80,7 +80,10 @@ PanelWindow {
     readonly property int notifH: Theme.px(84)
     readonly property int osdW: win.fitW(win.barW, Theme.px(300), Theme.px(420))
     readonly property int osdH: Theme.px(46)
-    readonly property int maxH: Math.max(win.mediaH, win.weatherH, win.notifH, win.osdH)
+    // First-run greeting ("Cześć, …!", ShellState.welcomeGreeting – modules/welcome).
+    readonly property int greetW: win.fitW(win.barW, Theme.px(380), Theme.px(480))
+    readonly property int greetH: Theme.px(74)
+    readonly property int maxH: Math.max(win.mediaH, win.weatherH, win.notifH, win.osdH, win.greetH)
     // Room past the largest state for the springy overshoot.
     readonly property int slack: 24
 
@@ -106,6 +109,7 @@ PanelWindow {
 
     // Priority: osd peek > notification peek > expanded card > compact bar.
     readonly property string mode: {
+        if (ShellState.welcomeGreeting && win.peeksHere) return "greet";
         if (win.island.osdShown && win.peeksHere) return "osd";
         if (win.island.notifShown && win.peeksHere) return "notif";
         if (win.expanded && win.expandedPage === "media" && Media.hasPlayer) return "mediaFull";
@@ -115,6 +119,7 @@ PanelWindow {
 
     readonly property int targetW: {
         switch (win.mode) {
+        case "greet": return win.greetW;
         case "osd": return win.osdW;
         case "notif": return win.notifW;
         case "mediaFull": return win.mediaW;
@@ -124,6 +129,7 @@ PanelWindow {
     }
     readonly property int targetH: {
         switch (win.mode) {
+        case "greet": return win.greetH;
         case "osd": return win.osdH;
         case "notif": return win.notifH;
         case "mediaFull": return win.mediaH;
@@ -606,6 +612,42 @@ PanelWindow {
                         textFormat: Text.PlainText
                         font.family: Theme.font
                         font.pixelSize: Theme.fontSizeSmall
+                    }
+                }
+            }
+        }
+
+        // ── First-run greeting ──────────────────────────────
+        IslandPage {
+            fromBottom: win.bottom
+            inset: win.edgeExt
+            active: win.mode === "greet"
+            pageWidth: win.greetW
+            pageHeight: win.greetH
+
+            Row {
+                anchors.centerIn: parent
+                spacing: Theme.px(14)
+                Logo {
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: Theme.px(40)
+                    wordmark: false
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.px(1)
+                    Text {
+                        text: "Cześć" + (Welcome.firstName !== "" ? ", " + Welcome.firstName : "") + "!"
+                        color: Theme.fg
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSizeLarge + Theme.fontPx(3)
+                        font.weight: Font.Bold
+                    }
+                    Text {
+                        text: "Witaj w " + Theme.shellName
+                        color: Theme.fgDim
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize
                     }
                 }
             }

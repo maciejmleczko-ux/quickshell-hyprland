@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# hyprshell – instalator dla Ubuntu
+# hyprshell – instalator (Ubuntu, Debian, Arch, Fedora, openSUSE, Void – zob. scripts/distros.sh)
 # https://github.com/maciejmleczko-ux/quickshell-hyprland
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=scripts/common.sh
 source "$SCRIPT_DIR/scripts/common.sh"
+# shellcheck source=scripts/distros.sh
+source "$SCRIPT_DIR/scripts/distros.sh"
 
 # ----------------------------------------------------------------- defaults --
 # Najnowszy tag Quickshell sprawdzony w chwili pisania (2026-12).
@@ -35,6 +37,9 @@ BAR_STYLE=""
 THEME_ID=""
 LOG_FILE=""
 QS_REF="$QS_REF_DEFAULT"
+HYPR_MODE=auto          # auto | yes | no   (--with-hyprland / --without-hyprland)
+AUR_HELPER=""           # yay | paru        (--aur-helper)
+USE_COPR=1              # 0 = --no-copr
 
 # No arguments in an interactive terminal: start the TUI (scripts/tui.sh).
 # Any option (e.g. --no-tui or --yes) keeps the classic, scriptable installer.
@@ -47,21 +52,28 @@ summary() { SUMMARY+=("$*"); }
 
 usage() {
     cat <<EOF
-${C_BOLD}hyprshell – instalator (Ubuntu)${C_RESET}
+${C_BOLD}${HS_NAME} – instalator${C_RESET}
 
 Użycie: ./install.sh [opcje]
 
   --help                    pokaż tę pomoc
-  --no-deps                 tylko skopiuj konfigurację (bez apt, bez budowania, bez fontów)
+  --no-deps                 tylko skopiuj konfigurację (bez pakietów, bez budowania, bez fontów)
   --no-build                nie instaluj/nie buduj Quickshell (zakłada, że 'qs' już jest)
   --rebuild                 zbuduj Quickshell ponownie, nawet jeśli 'qs' już istnieje
-  --from-source             buduj ze źródeł nawet gdy Ubuntu ma pakiet 'quickshell'
+  --from-source             buduj ze źródeł nawet gdy dystrybucja ma pakiet 'quickshell'
   --quickshell-ref <ref>    tag/gałąź Quickshell do zbudowania
                             (domyślnie: ${QS_REF_DEFAULT}; 'latest' = najnowszy tag)
-  --hypr-config             dopisz dołączenie hyprshell do hyprland.conf / hyprland.lua
+  --with-hyprland           zainstaluj też Hyprlanda, jeśli go brak (Fedora: z COPR)
+  --without-hyprland        nigdy nie instaluj Hyprlanda (domyślnie: gdy go brak, a jest
+                            w oficjalnym repozytorium – instaluj)
+  --aur-helper <yay|paru>   Arch: helper AUR, gdy w repo nie ma pakietu quickshell
+                            (domyślnie: wykryty yay/paru, bez helpera – build ze źródeł)
+  --no-copr                 Fedora: nie włączaj repozytoriów COPR (Quickshell ze źródeł)
+  --hypr-config             dopisz dołączenie ${HS_NAME} do hyprland.conf / hyprland.lua
                             (z kopią zapasową)
   --no-fonts                nie pobieraj JetBrainsMono Nerd Font
-  --no-apt                  pomiń apt i instalację Quickshell (czcionki i konfiguracja – tak)
+  --no-apt, --no-packages   pomiń menedżer pakietów i instalację Quickshell
+                            (czcionki i konfiguracja – tak)
   --no-config               nie kopiuj konfiguracji powłoki ani hyprshell.conf/.lua
   --no-wallpapers           nie kopiuj domyślnych tapet do ~/Pictures/Wallpapers
   --bar-style <styl>        styl paska na start: island (wyspa) | flat (płaski)
@@ -75,12 +87,16 @@ Użycie: ./install.sh [opcje]
   --no-tui                  nie uruchamiaj TUI (domyślnie TUI startuje tylko bez opcji)
 
 Bez żadnych opcji w terminalu uruchamia się interaktywny instalator (TUI).
+Obsługiwane: Ubuntu 26.04/26.10 (pełne); Debian 13+/testing, Mint/Pop!_OS (baza Ubuntu 26.04+),
+Arch i pochodne, Fedora, openSUSE Tumbleweed, Void (eksperymentalne); NixOS, Gentoo – instrukcja.
 
 Zmienne środowiskowe:
-  HYPRSHELL_QS_REPO   repozytorium git Quickshell (domyślnie: ${QS_REPO})
-  HYPRSHELL_PREFIX    prefiks instalacji Quickshell (domyślnie: ${QS_PREFIX})
-  HYPRSHELL_JOBS      liczba równoległych zadań kompilacji (domyślnie: nproc)
-  HYPRSHELL_DRY_RUN   1 = jak --dry-run
+  HYPRSHELL_QS_REPO     repozytorium git Quickshell (domyślnie: ${QS_REPO})
+  HYPRSHELL_PREFIX      prefiks instalacji Quickshell (domyślnie: ${QS_PREFIX})
+  HYPRSHELL_JOBS        liczba równoległych zadań kompilacji (domyślnie: nproc)
+  HYPRSHELL_DRY_RUN     1 = jak --dry-run
+  HYPRSHELL_SUDO        polecenie zamiast "sudo" (TUI: "sudo -n")
+  HYPRSHELL_OS_RELEASE  inny plik os-release (testy, symulacja innej dystrybucji)
 EOF
 }
 
@@ -97,23 +113,28 @@ while [[ $# -gt 0 ]]; do
         --no-fonts) DO_FONTS=0 ;;
         -y|--yes) ASSUME_YES=1 ;;
         --force) FORCE=1 ;;
-        --no-apt) DO_DEPS=0; DO_BUILD=0 ;;
+        --no-apt|--no-packages) DO_DEPS=0; DO_BUILD=0 ;;
         --no-config) DO_CONFIG=0 ;;
         --no-wallpapers) DO_WALLPAPERS=0 ;;
         --dry-run) DRY_RUN=1 ;;
+        --with-hyprland) HYPR_MODE=yes ;;
+        --without-hyprland) HYPR_MODE=no ;;
+        --no-copr) USE_COPR=0 ;;
         --no-tui) ;;
         --tui) exec bash "$SCRIPT_DIR/scripts/tui.sh" ;;
-        --bar-style|--theme|--log)
+        --bar-style|--theme|--log|--aur-helper)
             [[ $# -ge 2 && -n "$2" ]] || die "$1 wymaga argumentu"
             case "$1" in
                 --bar-style) BAR_STYLE="$2" ;;
                 --theme) THEME_ID="$2" ;;
                 --log) LOG_FILE="$2" ;;
+                --aur-helper) AUR_HELPER="$2" ;;
             esac
             shift ;;
         --bar-style=*) BAR_STYLE="${1#*=}" ;;
         --theme=*) THEME_ID="${1#*=}" ;;
         --log=*) LOG_FILE="${1#*=}" ;;
+        --aur-helper=*) AUR_HELPER="${1#*=}" ;;
         --quickshell-ref)
             [[ $# -ge 2 && -n "$2" ]] || die "--quickshell-ref wymaga argumentu"
             QS_REF="$2"; shift ;;
@@ -125,7 +146,7 @@ done
 export ASSUME_YES
 
 # ------------------------------------------------------------------ checks --
-[[ $EUID -ne 0 || $DRY_RUN == 1 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
+[[ $EUID -ne 0 || $DRY_RUN == 1 || "${HYPRSHELL_TEST_ALLOW_ROOT:-}" == 1 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
 [[ -f "$SCRIPT_DIR/config/shell.qml" ]] || die "Brak $SCRIPT_DIR/config/shell.qml – uruchom skrypt z katalogu repozytorium."
 case "$BAR_STYLE" in
     ""|island|flat) ;;
@@ -133,103 +154,175 @@ case "$BAR_STYLE" in
     plaski|płaski) BAR_STYLE=flat ;;
     *) die "--bar-style: nieznany styl '$BAR_STYLE' (dozwolone: island, flat)" ;;
 esac
+case "$AUR_HELPER" in
+    ""|yay|paru) ;;
+    *) die "--aur-helper: nieznany helper '$AUR_HELPER' (dozwolone: yay, paru)" ;;
+esac
 if [[ -n "$THEME_ID" && ! -f "$SCRIPT_DIR/config/themes/$THEME_ID.json" ]]; then
     die "--theme: nie ma motywu '$THEME_ID' (dostępne: $(find "$SCRIPT_DIR/config/themes" -maxdepth 1 -name '*.json' -printf '%f\n' | sed 's/\.json$//' | sort | tr '\n' ' '))"
 fi
 if [[ -n "$LOG_FILE" ]]; then
     mkdir -p "$(dirname -- "$LOG_FILE")"
-    printf '\n=== hyprshell install.sh %s (%s) ===\n' "$(date '+%F %T')" "$ORIG_ARGS" >>"$LOG_FILE"
+    printf '\n=== %s install.sh %s (%s) ===\n' "$HS_NAME" "$(date '+%F %T')" "$ORIG_ARGS" >>"$LOG_FILE"
     exec > >(tee -a "$LOG_FILE") 2>&1
 fi
 
-OS_ID=unknown OS_LIKE='' OS_VERSION='' OS_CODENAME='' OS_NAME=unknown
+# Compatibility names used below (OS_* = the detected os-release values).
+OS_ID=unknown OS_VERSION='' OS_CODENAME='' OS_NAME=unknown
 detect_os() {
-    # HYPRSHELL_OS_RELEASE: alternative os-release file (tests / --dry-run demos).
-    local f="${HYPRSHELL_OS_RELEASE:-/etc/os-release}"
-    if [[ -r "$f" ]]; then
-        # shellcheck source=/dev/null
-        OS_ID="$(. "$f"; printf '%s' "${ID:-unknown}")"
-        # shellcheck source=/dev/null
-        OS_LIKE="$(. "$f"; printf '%s' "${ID_LIKE:-}")"
-        # shellcheck source=/dev/null
-        OS_VERSION="$(. "$f"; printf '%s' "${VERSION_ID:-}")"
-        # shellcheck source=/dev/null
-        OS_CODENAME="$(. "$f"; printf '%s' "${VERSION_CODENAME:-}")"
-        # shellcheck source=/dev/null
-        OS_NAME="$(. "$f"; printf '%s' "${PRETTY_NAME:-$OS_ID}")"
+    distro_detect ""
+    distro_packages
+    OS_ID="$DISTRO_ID" OS_VERSION="$DISTRO_VERSION" OS_CODENAME="$DISTRO_CODENAME" OS_NAME="$DISTRO_NAME"
+    distro_pm_label; PM_LABEL="$REPLY"
+}
+PM_LABEL="apt"
+
+distro_line() {
+    if [[ -n "$OS_CODENAME" && "$OS_NAME" != *"$OS_CODENAME"* ]]; then
+        info "System: $OS_NAME ($OS_CODENAME)"
+    else
+        info "System: $OS_NAME"
     fi
+    info "Rodzina: $DISTRO_FAMILY${DISTRO_BASE:+ (baza: $DISTRO_BASE ${DISTRO_BASE_VER})} · menedżer pakietów: ${DISTRO_PM:-brak} · wsparcie: $DISTRO_SUPPORT_LABEL"
+}
+
+# Ubuntu version checks (Ubuntu itself and derivatives through UBUNTU_CODENAME).
+check_ubuntu_version() {
+    local v="$1" who="$2"
+    case "$v" in
+        24.04)
+            err "$who 24.04 LTS nie jest obsługiwane:"
+            err "  • Qt w repozytoriach to 6.4.2, a Quickshell wymaga Qt >= $QT_MIN,"
+            err "  • Hyprland nie jest spakowany dla 24.04 (noble)."
+            err "Zalecane: aktualizacja do Ubuntu 26.04 LTS (Qt 6.10, Hyprland 0.53 w universe)."
+            [[ $FORCE == 1 ]] || exit 1
+            warn "--force: kontynuuję mimo to (budowa Quickshell prawie na pewno się nie uda)." ;;
+        24.10)
+            err "$who 24.10 nie jest obsługiwane: wydanie bez wsparcia (EOL), a wayland-protocols"
+            err "w repozytorium to 1.36 – Quickshell wymaga >= $WLPROTO_MIN."
+            [[ $FORCE == 1 ]] || exit 1
+            warn "--force: kontynuuję mimo to." ;;
+        25.04|25.10)
+            warn "$who $v nie jest już wspierane przez Canonical (EOL) – instaluję,"
+            warn "ale rozważ aktualizację do 26.04 LTS. Hyprland w repo to 0.41.2, brak pakietu hyprlock." ;;
+        26.04|26.10) ok "Obsługiwana wersja Ubuntu ($v)." ;;
+        *)
+            if [[ "${v%%.*}" =~ ^[0-9]+$ && "${v%%.*}" -gt 26 ]]; then
+                warn "$who $v nie było testowane – próbuję (nowsze wydania zwykle działają)."
+            else
+                err "$who ${v:-?} nie jest obsługiwane."
+                [[ $FORCE == 1 ]] || exit 1
+            fi ;;
+    esac
+}
+
+# NixOS / Gentoo: no automatic package installation – print what to do and stop.
+manual_distro_exit() {
+    warn "$OS_NAME: instalator nie instaluje pakietów na tej dystrybucji."
+    printf '\n'
+    distro_manual_instructions
+    printf '\n'
+    info "Konfigurację powłoki skopiujesz bez pakietów: ./install.sh --no-deps"
+    exit 0
 }
 
 check_os() {
     step "Sprawdzanie systemu"
     detect_os
-    info "System: $OS_NAME${OS_CODENAME:+ ($OS_CODENAME)}"
-    if [[ "$OS_ID" == ubuntu ]]; then
-        case "$OS_VERSION" in
-            24.04)
-                err "Ubuntu 24.04 LTS nie jest obsługiwane:"
-                err "  • Qt w repozytoriach to 6.4.2, a Quickshell wymaga Qt >= $QT_MIN,"
-                err "  • Hyprland nie jest spakowany dla 24.04 (noble)."
-                err "Zalecane: aktualizacja do Ubuntu 26.04 LTS (Qt 6.10, Hyprland 0.53 w universe)."
+    distro_line
+    case "$DISTRO_FAMILY" in
+        debian)
+            if [[ "$OS_ID" == ubuntu ]]; then
+                check_ubuntu_version "$OS_VERSION" "Ubuntu"
+            elif [[ $DISTRO_BASE == ubuntu ]]; then
+                warn "$OS_NAME to pochodna Ubuntu ${DISTRO_BASE_VER:-?} – wsparcie eksperymentalne (nietestowane)."
+                check_ubuntu_version "$DISTRO_BASE_VER" "Baza Ubuntu"
+            else
+                case "$DISTRO_BASE_VER" in
+                    13)
+                        warn "Debian 13 (trixie): quickshell i hyprland tylko z trixie-backports – eksperymentalne."
+                        if command -v apt-cache >/dev/null && ! apt-cache policy 2>/dev/null | grep -q 'trixie-backports'; then
+                            err "Repozytorium trixie-backports nie jest włączone. Dodaj je, np.:"
+                            err "  echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list"
+                            err "  sudo apt update"
+                            [[ $FORCE == 1 ]] || exit 1
+                        fi ;;
+                    14) warn "Debian testing/sid – wsparcie eksperymentalne (nietestowane)." ;;
+                    *)
+                        err "Debian ${DISTRO_BASE_VER:-?} nie jest obsługiwany (Qt < $QT_MIN, brak Hyprlanda) – wymagany Debian 13 + backports albo testing."
+                        [[ $FORCE == 1 ]] || exit 1 ;;
+                esac
+            fi ;;
+        arch) warn "$OS_NAME: wsparcie eksperymentalne (nietestowane na sprzęcie). Instalacja pakietów robi pełne 'pacman -Syu'." ;;
+        fedora)
+            if [[ $DISTRO_SUPPORT == none ]]; then
+                err "$DISTRO_NOTE"
                 [[ $FORCE == 1 ]] || exit 1
-                warn "--force: kontynuuję mimo to (budowa Quickshell prawie na pewno się nie uda)." ;;
-            24.10)
-                err "Ubuntu 24.10 nie jest obsługiwane: wydanie bez wsparcia (EOL), a wayland-protocols"
-                err "w repozytorium to 1.36 – Quickshell wymaga >= $WLPROTO_MIN."
+            fi
+            warn "$OS_NAME: wsparcie eksperymentalne (nietestowane na sprzęcie)." ;;
+        suse)
+            if [[ $DISTRO_SUPPORT == none ]]; then
+                err "$OS_NAME nie jest obsługiwany: Hyprland nie jest dostępny dla Leap (za stare biblioteki)."
+                err "Użyj openSUSE Tumbleweed albo Slowroll."
                 [[ $FORCE == 1 ]] || exit 1
-                warn "--force: kontynuuję mimo to." ;;
-            25.04|25.10)
-                warn "Ubuntu $OS_VERSION nie jest już wspierane przez Canonical (EOL) – instaluję,"
-                warn "ale rozważ aktualizację do 26.04 LTS. Hyprland w repo to 0.41.2, brak pakietu hyprlock." ;;
-            26.04|26.10) ok "Obsługiwana wersja Ubuntu ($OS_VERSION)." ;;
-            *)
-                if [[ "${OS_VERSION%%.*}" =~ ^[0-9]+$ && "${OS_VERSION%%.*}" -gt 26 ]]; then
-                    warn "Ubuntu $OS_VERSION nie było testowane – próbuję (nowsze wydania zwykle działają)."
-                else
-                    err "Ubuntu $OS_VERSION nie jest obsługiwane."
-                    [[ $FORCE == 1 ]] || exit 1
-                fi ;;
-        esac
-    elif [[ " $OS_LIKE " == *" ubuntu "* || " $OS_LIKE " == *" debian "* || "$OS_ID" == debian ]]; then
-        warn "$OS_NAME to pochodna Debiana/Ubuntu – nazwy pakietów mogą się różnić."
-        [[ $FORCE == 1 ]] || die "Uruchom z --force, aby spróbować mimo to."
-    else
-        die "Ten instalator obsługuje tylko Ubuntu (wykryto: $OS_NAME). Dla innych dystrybucji zainstaluj Quickshell i skopiuj ./config ręcznie (patrz README)."
+            fi
+            warn "$OS_NAME: wsparcie eksperymentalne (nietestowane na sprzęcie)." ;;
+        void) warn "Void Linux: wsparcie eksperymentalne; Hyprland nie jest w oficjalnych repozytoriach." ;;
+        nixos|gentoo) manual_distro_exit ;;
+        *)
+            err "Nieznana dystrybucja: $OS_NAME (ID=$OS_ID${DISTRO_LIKE:+, ID_LIKE=$DISTRO_LIKE})."
+            if [[ $FORCE != 1 ]]; then
+                err "Obsługiwane: Ubuntu, Debian, Mint, Pop!_OS, Arch (+ pochodne), Fedora, openSUSE, Void."
+                err "Uruchom z --force, aby spróbować zbudować Quickshell ze źródeł (zależności instalujesz sam),"
+                err "albo zainstaluj Quickshell samodzielnie i użyj: ./install.sh --no-deps"
+                exit 1
+            fi
+            warn "--force: nieznana dystrybucja – nie zainstaluję pakietów. Do budowy Quickshell potrzebujesz:"
+            distro_generic_needs >&2 ;;
+    esac
+    if [[ -n "$DISTRO_PM" ]] && ! pm_present; then
+        die "Brak menedżera pakietów $PM_LABEL (wykryto rodzinę $DISTRO_FAMILY)."
     fi
-    command -v apt-get >/dev/null || die "Brak apt-get."
 }
 
-# ------------------------------------------------------------------- apt ----
+# --------------------------------------------------------- package manager --
 # The TUI sets HYPRSHELL_SUDO="sudo -n": it asks for the password itself beforehand, and a
 # background job must fail instead of waiting for a password prompt it cannot show.
 SUDO="${HYPRSHELL_SUDO:-sudo}"
-apt_updated=0
-apt_update() {
-    if [[ $apt_updated == 0 ]]; then
-        info "sudo apt-get update"
-        $SUDO apt-get update -qq
-        apt_updated=1
-    fi
+pm_updated=0
+pm_update() {
+    [[ $pm_updated == 0 ]] || return 0
+    pm_updated=1
+    distro_pm_cmd update
+    [[ ${#PM_CMD[@]} -gt 0 ]] || return 0
+    if [[ $DISTRO_PM == apt ]]; then info "sudo apt-get update"; else info "sudo ${PM_CMD[*]}"; fi
+    $SUDO "${PM_CMD[@]}"
 }
-pkg_available() { [[ -n "$(apt-cache policy "$1" 2>/dev/null | awk '/Candidate:/ && $2 != "(none)" {print $2}')" ]]; }
-pkg_candidate() { apt-cache policy "$1" 2>/dev/null | awk '/Candidate:/ {print $2}'; }
-pkg_installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; }
-# Strip epoch and Debian revision: 1:6.10.2+dfsg-3 -> 6.10.2
-upstream_ver() { local v="${1#*:}"; v="${v%%-*}"; printf '%s' "${v%%+*}"; }
-ver_ge() { dpkg --compare-versions "$1" ge "$2"; }
+# Old names (used by the Ubuntu path and check_conflicts).
+apt_update() { pm_update; }
+pkg_available() { pm_available "$1"; }
+pkg_candidate() { pm_candidate "$1"; }
+pkg_installed() { pm_installed "$1"; }
 
-apt_install() {
+# pm_install_pkgs [--target] pkg…  – installs the missing ones after one confirmation.
+pm_install_pkgs() {
+    local mode=install
+    if [[ "${1:-}" == --target ]]; then mode=install-target; shift; fi
     local missing=() p
-    for p in "$@"; do pkg_installed "$p" || missing+=("$p"); done
+    for p in "$@"; do pm_installed "$p" || missing+=("$p"); done
     if [[ ${#missing[@]} -eq 0 ]]; then ok "Wszystkie pakiety już zainstalowane."; return; fi
     info "Do zainstalowania (${#missing[@]}): ${missing[*]}"
-    confirm "Zainstalować te pakiety przez apt?" y || die "Przerwano."
-    $SUDO apt-get install -y "${missing[@]}"
-    summary "apt: zainstalowano ${#missing[@]} pakietów"
+    local q="Zainstalować te pakiety przez $PM_LABEL?"
+    [[ $DISTRO_PM == pacman ]] && q="Zainstalować te pakiety (pacman -Syu: także aktualizacja systemu)?"
+    confirm "$q" y || die "Przerwano."
+    distro_pm_cmd "$mode"
+    $SUDO "${PM_CMD[@]}" "${missing[@]}"
+    summary "$PM_LABEL: zainstalowano ${#missing[@]} pakietów"
 }
+apt_install() { pm_install_pkgs "$@"; }
 
 # Required packages must exist; optional ones are silently skipped.
-REQ_PKGS=() OPT_PKGS=()
+REQ_PKGS=() OPT_PKGS=() TARGET_PKGS=()
 add_req() { REQ_PKGS+=("$@"); }
 add_opt() { OPT_PKGS+=("$@"); }
 resolve_pkgs() {
@@ -242,40 +335,37 @@ resolve_pkgs() {
     done
     if [[ ${#missing[@]} -gt 0 ]]; then
         err "Brak wymaganych pakietów w repozytoriach: ${missing[*]}"
-        err "Upewnij się, że repozytorium 'universe' jest włączone: sudo add-apt-repository universe"
+        case "$DISTRO_FAMILY" in
+            debian)
+                if [[ $DISTRO_BASE == ubuntu ]]; then
+                    err "Upewnij się, że repozytorium 'universe' jest włączone: sudo add-apt-repository universe"
+                else
+                    err "Sprawdź, czy włączone są sekcje 'main contrib' (Debian 13: także trixie-backports)."
+                fi ;;
+            arch) err "Odśwież bazy pakietów: sudo pacman -Syu" ;;
+            *) err "Nazwy pakietów dla $OS_NAME nie były testowane – zgłoś problem (scripts/distros.sh)." ;;
+        esac
         exit 1
     fi
     RESOLVED_PKGS=("${out[@]}")
 }
 
-RUNTIME_PKGS=(
-    qml6-module-qtquick qml6-module-qtquick-layouts qml6-module-qtquick-controls
-    qml6-module-qtquick-window qml6-module-qtquick-templates qml6-module-qtqml-workerscript
-    qml6-module-qt5compat-graphicaleffects qml6-module-qtquick-effects qt6-wayland libqt6svg6
-    pipewire wireplumber pipewire-pulse upower network-manager brightnessctl
-    # czcionki: Inter (tekst interfejsu), JetBrains Mono (+ Nerd Font pobierany osobno)
-    fonts-inter fonts-jetbrains-mono fontconfig curl xz-utils git
-    # motywy ikon aplikacji (launcher, tray, powiadomienia) – zob. "//@ pragma IconTheme" w shell.qml
-    papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
-    # kształty (winyl, wykresy), Bluetooth, notify-send, dźwięki minutnika, wizualizer
-    qml6-module-qtquick-shapes bluez libnotify-bin sound-theme-freedesktop cava
-)
-# pipewire-bin: pw-play (dźwięk minutnika), zenity: okno wyboru pliku .lrc
-RUNTIME_OPT_PKGS=(qt6-svg-plugins pipewire-bin zenity
-    fonts-noto-color-emoji hyprlock xdg-desktop-portal-hyprland)
-BUILD_PKGS=(
-    build-essential cmake ninja-build pkg-config spirv-tools
-    qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev
-    qt6-wayland-dev qt6-wayland-private-dev qt6-shadertools-dev qt6-svg-dev
-    libcli11-dev libwayland-dev libwayland-bin wayland-protocols
-    libpipewire-0.3-dev libpam0g-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev
-    libglib2.0-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libvulkan-dev
-    libjemalloc-dev libxcb1-dev
-)
-BUILD_OPT_PKGS=(qt6-wayland-dev-tools libcpptrace-dev)
-
-# Decides how Quickshell is obtained: none | apt | source
+# Decides how Quickshell is obtained: none | pkg | copr | aur | source
+# ("apt" is kept as an alias of "pkg" for the Ubuntu path.)
 QS_METHOD=none
+QS_AUR_HELPER=""
+find_aur_helper() {
+    QS_AUR_HELPER=""
+    if [[ -n "$AUR_HELPER" ]]; then
+        command -v "$AUR_HELPER" >/dev/null && QS_AUR_HELPER="$AUR_HELPER"
+        [[ -n "$QS_AUR_HELPER" ]] || warn "--aur-helper $AUR_HELPER: nie znaleziono polecenia '$AUR_HELPER'."
+        return 0
+    fi
+    local h
+    for h in yay paru; do command -v "$h" >/dev/null && { QS_AUR_HELPER="$h"; return 0; }; done
+    return 0
+}
+
 decide_quickshell_method() {
     if [[ $DO_BUILD == 0 ]]; then QS_METHOD=none; return; fi
     if command -v qs >/dev/null && [[ $DO_REBUILD == 0 ]]; then
@@ -283,20 +373,45 @@ decide_quickshell_method() {
         info "Użyj --rebuild, aby zbudować ponownie."
         QS_METHOD=none; return
     fi
-    if [[ $FROM_SOURCE == 0 ]] && pkg_available quickshell; then
-        info "Ubuntu ma pakiet quickshell ($(pkg_candidate quickshell)) – instaluję z apt (--from-source, aby budować)."
-        QS_METHOD=apt; return
+    if [[ -z "$DISTRO_PM" ]]; then QS_METHOD=source; return; fi
+    if [[ $FROM_SOURCE == 1 ]]; then QS_METHOD=source; return; fi
+    local cand=""
+    cand="$(pkg_candidate quickshell)"
+    if [[ -n "$cand" ]] && ver_ge "$(upstream_ver "$cand")" "$QS_PKG_MIN"; then
+        case "$DISTRO_FAMILY" in
+            debian) info "$( [[ $DISTRO_BASE == ubuntu && $OS_ID == ubuntu ]] && echo Ubuntu || echo "$OS_NAME") ma pakiet quickshell ($cand) – instaluję z apt (--from-source, aby budować)." ;;
+            *) info "Repozytorium ma pakiet quickshell ($cand) – instaluję przez $PM_LABEL (--from-source, aby budować)." ;;
+        esac
+        QS_METHOD=pkg; return
     fi
+    [[ -z "$cand" ]] || info "Pakiet quickshell w repozytorium jest za stary ($cand < $QS_PKG_MIN) – pomijam go."
+    case "$DISTRO_FAMILY" in
+        arch)
+            find_aur_helper
+            if [[ -n "$QS_AUR_HELPER" ]]; then
+                info "Brak quickshell w repozytoriach – użyję AUR ($QS_AUR_HELPER -S quickshell)."
+                QS_METHOD=aur; return
+            fi
+            info "Brak quickshell w repozytoriach i brak helpera AUR (yay/paru) – buduję ze źródeł." ;;
+        fedora)
+            if [[ $USE_COPR == 1 ]]; then QS_METHOD=copr; return; fi
+            info "--no-copr: Quickshell zostanie zbudowany ze źródeł." ;;
+    esac
     QS_METHOD=source
 }
 
 check_build_versions() {
     local qt wp
-    qt="$(upstream_ver "$(pkg_candidate qt6-base-dev)")"
-    wp="$(upstream_ver "$(pkg_candidate wayland-protocols)")"
+    [[ -n "$DISTRO_PM" ]] || return 0
+    qt="$(upstream_ver "$(pkg_candidate "$QT_DEV_PKG")")"
+    wp="$(upstream_ver "$(pkg_candidate "$WLPROTO_PKG")")"
     info "Qt w repozytorium: ${qt:-brak}, wayland-protocols: ${wp:-brak}"
     if [[ -z "$qt" ]] || ! ver_ge "$qt" "$QT_MIN"; then
-        err "Quickshell wymaga Qt >= $QT_MIN, a repozytorium ma ${qt:-brak}. Zaktualizuj Ubuntu (zalecane 26.04 LTS)."
+        if [[ $DISTRO_BASE == ubuntu ]]; then
+            err "Quickshell wymaga Qt >= $QT_MIN, a repozytorium ma ${qt:-brak}. Zaktualizuj Ubuntu (zalecane 26.04 LTS)."
+        else
+            err "Quickshell wymaga Qt >= $QT_MIN, a repozytorium ma ${qt:-brak}."
+        fi
         [[ $FORCE == 1 ]] || exit 1
     fi
     if [[ -z "$wp" ]] || ! ver_ge "$wp" "$WLPROTO_MIN"; then
@@ -305,32 +420,102 @@ check_build_versions() {
     fi
 }
 
+# Enable a Fedora COPR repository (asks first). Returns 1 when declined.
+enable_copr() {
+    local repo="$1" why="$2"
+    if dnf copr list 2>/dev/null | grep -qi "${repo}"; then
+        ok "COPR $repo już włączone."; return 0
+    fi
+    warn "$why wymaga repozytorium COPR $repo (społecznościowe, nieoficjalne)."
+    confirm "Włączyć COPR $repo?" y || return 1
+    if ! dnf copr --help >/dev/null 2>&1; then
+        info "sudo dnf install -y 'dnf-command(copr)'"
+        $SUDO dnf install -y 'dnf-command(copr)'
+    fi
+    info "sudo dnf copr enable -y $repo"
+    $SUDO dnf copr enable -y "$repo"
+    summary "Włączono COPR $repo"
+}
+
+# Hyprland: install it when missing? Adds the package(s) to REQ_PKGS / TARGET_PKGS.
+plan_hyprland() {
+    if command -v Hyprland >/dev/null || command -v hyprland >/dev/null; then return 0; fi
+    [[ $HYPR_MODE != no ]] || { info "--without-hyprland: nie instaluję Hyprlanda."; return 0; }
+    case "$DISTRO_FAMILY" in
+        fedora)
+            if [[ $HYPR_MODE == yes && $USE_COPR == 1 ]] && enable_copr "$HYPR_COPR" "Hyprland"; then
+                add_req hyprland; return 0
+            fi
+            warn "Hyprland nie jest zainstalowany, a Fedora nie ma go w oficjalnych repozytoriach."
+            distro_manual_instructions >&2
+            return 0 ;;
+        void)
+            warn "Hyprland nie jest zainstalowany i nie ma go w repozytoriach Void Linux."
+            distro_manual_instructions >&2
+            return 0 ;;
+    esac
+    if [[ -n "$DISTRO_APT_TARGET" ]]; then
+        if pkg_available hyprland; then
+            TARGET_PKGS+=(hyprland)
+            info "Hyprland nie jest zainstalowany – dodaję pakiet hyprland z $DISTRO_APT_TARGET ($(pkg_candidate hyprland))."
+            return 0
+        fi
+    elif pkg_available hyprland; then
+        add_req hyprland
+        info "Hyprland nie jest zainstalowany – dodaję pakiet hyprland ($(pkg_candidate hyprland))."
+        return 0
+    fi
+    warn "Hyprland nie jest zainstalowany i nie ma go w repozytoriach tego wydania."
+    warn "Zainstaluj go samodzielnie (patrz https://wiki.hypr.land/Getting-Started/Installation/)."
+}
+
 install_deps() {
-    step "Zależności systemowe (apt)"
-    apt_update
+    step "Zależności systemowe ($PM_LABEL)"
+    if [[ -z "$DISTRO_PM" ]]; then
+        warn "Pomijam instalację pakietów (nieznany menedżer pakietów) – zainstaluj zależności sam."
+        decide_quickshell_method
+        return 0
+    fi
+    pm_update
     decide_quickshell_method
     REQ_PKGS=("${RUNTIME_PKGS[@]}")
     OPT_PKGS=("${RUNTIME_OPT_PKGS[@]}")
-    if ! command -v Hyprland >/dev/null && ! command -v hyprland >/dev/null; then
-        if pkg_available hyprland; then
-            add_req hyprland
-            info "Hyprland nie jest zainstalowany – dodaję pakiet hyprland ($(pkg_candidate hyprland))."
-        else
-            warn "Hyprland nie jest zainstalowany i nie ma go w repozytoriach tego wydania."
-            warn "Zainstaluj go samodzielnie (patrz https://wiki.hypr.land/Getting-Started/Installation/)."
-        fi
-    fi
+    TARGET_PKGS=()
+    plan_hyprland
     case "$QS_METHOD" in
-        apt) add_req quickshell ;;
-        source)
-            check_build_versions
-            add_req "${BUILD_PKGS[@]}"
-            add_opt "${BUILD_OPT_PKGS[@]}" ;;
+        pkg)
+            if [[ -n "$DISTRO_APT_TARGET" ]]; then TARGET_PKGS+=(quickshell); else add_req quickshell; fi ;;
+        copr)
+            if enable_copr "$QS_COPR" "Quickshell"; then
+                pm_updated=0; pm_update
+                add_req quickshell
+            else
+                info "Bez COPR – buduję Quickshell ze źródeł."
+                QS_METHOD=source
+            fi ;;
     esac
+    if [[ $QS_METHOD == source ]]; then
+        check_build_versions
+        add_req "${BUILD_PKGS[@]}"
+        add_opt "${BUILD_OPT_PKGS[@]}"
+    fi
     resolve_pkgs
-    apt_install "${RESOLVED_PKGS[@]}"
+    pm_install_pkgs "${RESOLVED_PKGS[@]}"
+    if [[ ${#TARGET_PKGS[@]} -gt 0 ]]; then
+        info "Z $DISTRO_APT_TARGET: ${TARGET_PKGS[*]}"
+        pm_install_pkgs --target "${TARGET_PKGS[@]}"
+    fi
 }
 
+install_quickshell_aur() {
+    step "Quickshell z AUR ($QS_AUR_HELPER)"
+    info "$QS_AUR_HELPER -S --needed --noconfirm quickshell"
+    confirm "Zbudować i zainstalować quickshell z AUR przez $QS_AUR_HELPER?" y || die "Przerwano."
+    "$QS_AUR_HELPER" -S --needed --noconfirm quickshell
+    hash -r
+    command -v qs >/dev/null || die "Po instalacji z AUR nie znaleziono 'qs' w PATH."
+    summary "Quickshell z AUR ($QS_AUR_HELPER)"
+}
 # -------------------------------------------------------------- quickshell --
 resolve_ref() {
     if [[ "$QS_REF" == latest ]]; then
@@ -366,13 +551,13 @@ build_quickshell() {
         -GNinja
         -DCMAKE_BUILD_TYPE=RelWithDebInfo
         -DCMAKE_INSTALL_PREFIX="$QS_PREFIX"
-        "-DDISTRIBUTOR=hyprshell install.sh (Ubuntu ${OS_VERSION:-?}, source build)"
+        "-DDISTRIBUTOR=$HS_NAME install.sh ($OS_NAME, source build)"
     )
-    # cpptrace (crash handler) is only packaged on Ubuntu 26.10+.
-    if pkg_installed libcpptrace-dev; then
-        info "libcpptrace-dev dostępny – crash handler włączony."
+    # cpptrace (crash handler) is not packaged everywhere (Ubuntu: only 26.10+).
+    if [[ -n "$CPPTRACE_PKG" ]] && pkg_installed "$CPPTRACE_PKG"; then
+        info "$CPPTRACE_PKG dostępny – crash handler włączony."
     else
-        info "Brak libcpptrace-dev w repozytorium – buduję z -DCRASH_HANDLER=OFF."
+        info "Brak ${CPPTRACE_PKG:-cpptrace} w repozytorium – buduję z -DCRASH_HANDLER=OFF."
         flags+=(-DCRASH_HANDLER=OFF)
     fi
 
@@ -421,10 +606,13 @@ install_fonts() {
 
 # ------------------------------------------------------------------ config --
 # Install a file/dir to dst, backing up a differing existing one. Idempotent.
+# install_tree <src> <dst> <label> [name excluded from the comparison]
 install_tree() {
     local src="$1" dst="$2" label="$3" bak
+    local -a dx=()
+    [[ -z "${4:-}" ]] || dx=(-x "$4")
     if [[ -e "$dst" || -L "$dst" ]]; then
-        if diff -rq "$src" "$dst" >/dev/null 2>&1; then
+        if diff -rq "${dx[@]}" "$src" "$dst" >/dev/null 2>&1; then
             ok "$label bez zmian ($dst)"
             return
         fi
@@ -443,7 +631,7 @@ hypr_version() {
     if command -v Hyprland >/dev/null; then
         v="$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
     fi
-    if [[ -z "$v" ]]; then
+    if [[ -z "$v" ]] && command -v dpkg-query >/dev/null; then
         v="$(upstream_ver "$(dpkg-query -W -f='${Version}' hyprland 2>/dev/null || true)")"
     fi
     printf '%s' "$v"
@@ -458,7 +646,13 @@ legacy_layerrules() {
 
 install_config() {
     step "Konfiguracja hyprshell"
-    install_tree "$SCRIPT_DIR/config" "$HS_CONFIG_DST" "Konfiguracja Quickshell"
+    # VERSION (repo root) lives next to shell.qml in the installed copy – excluded from the
+    # comparison, copied right after.
+    install_tree "$SCRIPT_DIR/config" "$HS_CONFIG_DST" "Konfiguracja Quickshell" VERSION
+    if [[ -f "$SCRIPT_DIR/VERSION" ]]; then
+        cp -f -- "$SCRIPT_DIR/VERSION" "$HS_CONFIG_DST/VERSION"
+        ok "Wersja $HS_NAME: $(head -n1 "$SCRIPT_DIR/VERSION") → $HS_CONFIG_DST/VERSION"
+    fi
     local conf_src="$SCRIPT_DIR/hypr/hyprshell.conf" hv tmp=""
     hv="$(hypr_version)"
     if [[ -n "$hv" ]] && ! ver_ge "$hv" "0.53"; then
@@ -471,6 +665,13 @@ install_config() {
     install_tree "$conf_src" "$HS_HYPR_DIR/hyprshell.conf" "hyprshell.conf"
     [[ -n "$tmp" ]] && rm -f -- "$tmp"
     install_tree "$SCRIPT_DIR/hypr/hyprshell.lua" "$HS_HYPR_DIR/hyprshell.lua" "hyprshell.lua"
+    # Managed by the settings panel (sourced by hyprshell.conf) – created empty, never overwritten.
+    if [[ ! -e "$HS_HYPR_SETTINGS_CONF" ]]; then
+        : >"$HS_HYPR_SETTINGS_CONF"
+        ok "Utworzono pusty $HS_HYPR_SETTINGS_CONF (ustawienia z panelu)"
+    else
+        ok "$(basename -- "$HS_HYPR_SETTINGS_CONF") już istnieje – bez zmian"
+    fi
 }
 
 # Create the wallpaper folder; seed it with the bundled wallpapers only when it is empty.
@@ -553,9 +754,19 @@ check_conflicts() {
         warn "Działa inny program do tapet: ${running[*]}. hyprshell sam rysuje tapetę –"
         warn "zatrzymaj go (np. pkill ${running[0]}) i usuń z autostartu, aby uniknąć podwójnej tapety."
     fi
-    if pkg_installed mako-notifier || pkg_installed dunst; then
-        warn "Zainstalowany mako-notifier/dunst może zostać aktywowany przez D-Bus przed hyprshell."
-        warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo apt remove mako-notifier dunst"
+    local p found=()
+    if [[ -n "$DISTRO_PM" ]] && pm_present; then
+        for p in "${NOTIFY_PKGS[@]}"; do pkg_installed "$p" && found+=("$p"); done
+    fi
+    if [[ ${#found[@]} -gt 0 ]]; then
+        warn "Zainstalowany ${found[*]} może zostać aktywowany przez D-Bus przed $HS_NAME."
+        case "$DISTRO_PM" in
+            apt) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo apt remove ${found[*]}" ;;
+            pacman) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo pacman -R ${found[*]}" ;;
+            dnf) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo dnf remove ${found[*]}" ;;
+            zypper) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo zypper remove ${found[*]}" ;;
+            xbps) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo xbps-remove ${found[*]}" ;;
+        esac
     fi
 }
 
@@ -651,36 +862,125 @@ apply_prefs() {
 # ----------------------------------------------------------------- dry run --
 sim() { sleep "${HYPRSHELL_DRY_DELAY:-0.25}"; }
 
-# Walks through the same steps as main() without changing anything.
+# May the dry run ask the real package manager? Not when simulating another distribution.
+dry_can_query() { [[ -z "${HYPRSHELL_OS_RELEASE:-}" ]] && pm_present; }
+
+# Walks through the same steps as main() without changing anything; prints the exact
+# package manager commands for the detected (or simulated) distribution.
 dry_run_main() {
-    printf '%s%s hyprshell – instalator %s%s(symulacja – nic nie zostanie zmienione)%s\n' \
-        "$C_BOLD" "$C_MAGENTA" "$C_RESET" "$C_DIM" "$C_RESET"
-    local method=none n
+    printf '%s%s %s – instalator %s%s(symulacja – nic nie zostanie zmienione)%s\n' \
+        "$C_BOLD" "$C_MAGENTA" "$HS_NAME" "$C_RESET" "$C_DIM" "$C_RESET"
+    local method=none n cmdline
+    local -a pkgs=() target=()
     if [[ $DO_DEPS == 1 ]]; then
         step "Sprawdzanie systemu"
-        detect_os; sim
-        info "System: $OS_NAME${OS_CODENAME:+ ($OS_CODENAME)}"
-        case "$OS_ID:$OS_VERSION" in
-            ubuntu:26.04|ubuntu:26.10) ok "Obsługiwana wersja Ubuntu ($OS_VERSION)." ;;
-            *) warn "[symulacja] Prawdziwa instalacja wymaga Ubuntu 26.04 / 26.10 (wykryto: $OS_NAME)." ;;
+        sim
+        distro_line
+        case "$DISTRO_SUPPORT:$DISTRO_FAMILY" in
+            full:*) ok "Obsługiwana wersja Ubuntu ($OS_VERSION)." ;;
+            *:nixos|*:gentoo)
+                warn "[symulacja] $OS_NAME: pakiety instalujesz ręcznie – instalator wypisze instrukcję i zakończy:"
+                distro_manual_instructions
+                print_summary
+                return 0 ;;
+            experimental:*) warn "[symulacja] Wsparcie eksperymentalne (nietestowane): $DISTRO_NOTE" ;;
+            none:unknown)
+                if [[ $FORCE == 1 ]]; then
+                    warn "[symulacja] --force: nieznana dystrybucja – bez instalacji pakietów, build Quickshell ze źródeł. Potrzebne:"
+                    distro_generic_needs
+                else
+                    err "[symulacja] Nieznana dystrybucja ($OS_NAME) – instalator odmówi bez --force"
+                    err "(albo zainstaluj Quickshell sam i użyj --no-deps)."
+                    return 1
+                fi ;;
+            none:*)
+                if [[ $FORCE == 1 ]]; then
+                    warn "[symulacja] --force: nieobsługiwane ($DISTRO_NOTE) – próbuję mimo to."
+                else
+                    err "[symulacja] Nieobsługiwane: $DISTRO_NOTE – instalator odmówi bez --force."
+                    return 1
+                fi ;;
         esac
-        step "Zależności systemowe (apt)"
-        info "sudo apt-get update"; sim; sim
+
+        step "Zależności systemowe ($PM_LABEL)"
+        distro_pm_cmd update
+        if [[ ${#PM_CMD[@]} -gt 0 ]]; then info "sudo ${PM_CMD[*]}"; sim; fi
+        sim
         if [[ $DO_BUILD == 1 ]]; then
+            local expect="$DISTRO_QS_EXPECT" cand=""
             if command -v qs >/dev/null && [[ $DO_REBUILD == 0 ]]; then
-                ok "Quickshell już zainstalowany: $(command -v qs)"
-            elif [[ $FROM_SOURCE == 0 ]] && command -v apt-cache >/dev/null && pkg_available quickshell; then
-                method=apt; info "Ubuntu ma pakiet quickshell – instaluję z apt."
-            else
-                method=source
+                ok "Quickshell już zainstalowany: $(command -v qs)"; expect=none
+            elif [[ $FROM_SOURCE == 1 || -z "$DISTRO_PM" ]]; then
+                expect=source
+            elif dry_can_query; then
+                cand="$(pkg_candidate quickshell)"
+                if [[ -n "$cand" ]] && ver_ge "$(upstream_ver "$cand")" "$QS_PKG_MIN"; then expect=pkg
+                elif [[ $expect != copr ]]; then expect=source
+                fi
             fi
+            case "$expect" in
+                pkg)
+                    method=pkg
+                    if [[ -n "$DISTRO_APT_TARGET" ]]; then
+                        target+=(quickshell); info "Quickshell: pakiet quickshell z $DISTRO_APT_TARGET."
+                    else
+                        pkgs+=(quickshell); info "Quickshell: pakiet quickshell z repozytorium ($PM_LABEL)${cand:+, wersja $cand}."
+                    fi
+                    if [[ $DISTRO_FAMILY == arch && -n "$AUR_HELPER" ]]; then
+                        info "Gdyby repozytorium nie miało quickshell: $AUR_HELPER -S --needed --noconfirm quickshell (AUR)"
+                    fi ;;
+                copr)
+                    if [[ $USE_COPR == 1 ]]; then
+                        method=copr; pkgs+=(quickshell)
+                        info "Quickshell z COPR (pakiet w Fedorze to 0.2.1 – za stary):"
+                        ok "[symulacja] sudo dnf copr enable -y $QS_COPR"; sim
+                    else
+                        method=source; info "--no-copr: Quickshell zostanie zbudowany ze źródeł."
+                    fi ;;
+                auto)
+                    method=source
+                    info "Quickshell: jeśli repozytorium ma pakiet quickshell (>= $QS_PKG_MIN) – z $PM_LABEL, inaczej build ze źródeł (zakładam build)." ;;
+                source) method=source ;;
+            esac
         fi
-        n=${#RUNTIME_PKGS[@]}
-        [[ $method == source ]] && n=$((n + ${#BUILD_PKGS[@]}))
-        [[ $method == apt ]] && n=$((n + 1))
-        info "Do zainstalowania ($n): ${RUNTIME_PKGS[*]:0:6} …"; sim
-        ok "[symulacja] sudo apt-get install -y … ($n pakietów)"
-        summary "apt: zainstalowano $n pakietów (symulacja)"
+        # Hyprland
+        if ! command -v Hyprland >/dev/null && ! command -v hyprland >/dev/null && [[ $HYPR_MODE != no ]]; then
+            case "$DISTRO_HYPR_SRC" in
+                official) pkgs+=(hyprland); info "Hyprland nie jest zainstalowany – dodaję pakiet hyprland." ;;
+                backports) target+=(hyprland); info "Hyprland nie jest zainstalowany – dodaję pakiet hyprland z $DISTRO_APT_TARGET." ;;
+                copr)
+                    if [[ $HYPR_MODE == yes && $USE_COPR == 1 ]]; then
+                        ok "[symulacja] sudo dnf copr enable -y $HYPR_COPR"; pkgs+=(hyprland)
+                        info "Hyprland z COPR $HYPR_COPR."
+                    else
+                        warn "Hyprland nie jest zainstalowany, a Fedora nie ma go w oficjalnych repo – użyj --with-hyprland (COPR $HYPR_COPR)."
+                    fi ;;
+                thirdparty) warn "Hyprland nie jest zainstalowany i nie ma go w repozytoriach Void – instrukcja: README (blackhole-vl)." ;;
+                *) warn "Hyprland nie jest zainstalowany – zainstaluj go samodzielnie." ;;
+            esac
+        elif [[ $HYPR_MODE == no ]]; then
+            info "--without-hyprland: nie instaluję Hyprlanda."
+        fi
+        if [[ -n "$DISTRO_PM" ]]; then
+            pkgs=("${RUNTIME_PKGS[@]}" "${RUNTIME_OPT_PKGS[@]}" "${pkgs[@]}")
+            [[ $method == source ]] && pkgs+=("${BUILD_PKGS[@]}" "${BUILD_OPT_PKGS[@]}")
+            n=${#pkgs[@]}
+            distro_install_cmdline; cmdline="$REPLY"
+            info "Do zainstalowania ($n): ${pkgs[*]:0:6} …"; sim
+            info "Polecenie: $cmdline ${pkgs[*]}"
+            info "(pakiety opcjonalne, których nie ma w repozytorium, zostaną pominięte)"
+            ok "[symulacja] $cmdline … ($n pakietów)"
+            if [[ ${#target[@]} -gt 0 ]]; then
+                distro_pm_cmd install-target
+                ok "[symulacja] sudo ${PM_CMD[*]} ${target[*]}"
+                n=$((n + ${#target[@]}))
+            fi
+            summary "$PM_LABEL: zainstalowano $n pakietów (symulacja)"
+        else
+            info "Pomijam instalację pakietów (nieznany menedżer pakietów)."
+        fi
+        [[ $method == copr ]] && summary "Quickshell z COPR $QS_COPR (symulacja)"
+        [[ $method == pkg ]] && summary "Quickshell z $PM_LABEL (symulacja)"
         if [[ $method == source ]]; then
             step "Budowanie Quickshell ($QS_REF) ze źródeł"
             info "git clone $QS_REPO"; sim
@@ -699,7 +999,7 @@ dry_run_main() {
             summary "Quickshell $QS_REF zbudowany i zainstalowany w $QS_PREFIX (symulacja)"
         fi
     else
-        info "Pomijam apt i instalację Quickshell."
+        info "Pomijam menedżer pakietów i instalację Quickshell."
     fi
     if [[ $DO_FONTS == 1 ]]; then
         step "Czcionki"
@@ -707,10 +1007,16 @@ dry_run_main() {
         ok "[symulacja] Zainstalowano do $NERD_FONT_DIR"
     fi
     if [[ $DO_CONFIG == 1 ]]; then
-        step "Konfiguracja hyprshell"; sim
+        step "Konfiguracja $HS_NAME"; sim
         ok "[symulacja] Konfiguracja Quickshell → $HS_CONFIG_DST"; sim
+        ok "[symulacja] VERSION ($(head -n1 "$SCRIPT_DIR/VERSION" 2>/dev/null || echo '?')) → $HS_CONFIG_DST/VERSION"
         ok "[symulacja] hyprshell.conf → $HS_HYPR_DIR/hyprshell.conf"
         ok "[symulacja] hyprshell.lua → $HS_HYPR_DIR/hyprshell.lua"
+        if [[ -e "$HS_HYPR_SETTINGS_CONF" ]]; then
+            ok "[symulacja] $(basename -- "$HS_HYPR_SETTINGS_CONF") już istnieje – bez zmian"
+        else
+            ok "[symulacja] pusty $HS_HYPR_SETTINGS_CONF (tylko gdy go nie ma)"
+        fi
     fi
     if [[ $DO_WALLPAPERS == 1 ]]; then
         step "Tapety"; sim
@@ -752,18 +1058,20 @@ print_summary() {
 
 # -------------------------------------------------------------------- main --
 main() {
-    if [[ $DRY_RUN == 1 ]]; then dry_run_main; return; fi
-    printf '%s%s hyprshell – instalator %s\n' "$C_BOLD" "$C_MAGENTA" "$C_RESET"
+    detect_os
+    if [[ $DRY_RUN == 1 ]]; then dry_run_main; return $?; fi
+    printf '%s%s %s – instalator %s\n' "$C_BOLD" "$C_MAGENTA" "$HS_NAME" "$C_RESET"
     if [[ $DO_DEPS == 1 ]]; then
         check_os
-        command -v sudo >/dev/null || die "Brak sudo."
+        command -v sudo >/dev/null || [[ "$SUDO" != sudo ]] || die "Brak sudo."
         install_deps
         case "$QS_METHOD" in
             source) build_quickshell ;;
-            apt) summary "Quickshell z apt: $(pkg_candidate quickshell)" ;;
+            aur) install_quickshell_aur ;;
+            pkg|copr) summary "Quickshell z $PM_LABEL$( [[ $QS_METHOD == copr ]] && echo " (COPR $QS_COPR)"): $(pkg_candidate quickshell)" ;;
         esac
     else
-        info "Pomijam apt i instalację Quickshell."
+        info "Pomijam menedżer pakietów i instalację Quickshell."
     fi
     if [[ $DO_FONTS == 1 ]]; then install_fonts; fi
     if [[ $DO_CONFIG == 1 ]]; then install_config; fi
@@ -771,8 +1079,8 @@ main() {
     apply_prefs
     if [[ $DO_HYPR_CONFIG == 1 ]]; then setup_hypr_config; fi
     check_wallpaper_autostart
-    if command -v dpkg-query >/dev/null; then check_conflicts; fi
-    command -v qs >/dev/null || warn "Nie znaleziono 'qs' w PATH – hyprshell nie wystartuje bez Quickshell."
+    check_conflicts
+    command -v qs >/dev/null || warn "Nie znaleziono 'qs' w PATH – $HS_NAME nie wystartuje bez Quickshell."
     print_summary
 }
 

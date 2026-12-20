@@ -59,14 +59,16 @@ Scope {
             { keys: ["SUPER + CTRL + A"], desc: "Panel boczny – kalendarz" },
             { keys: ["SUPER + ALT + P"], desc: "Pomodoro: start / pauza" },
             { keys: ["SUPER + ALT + S"], desc: "Stoper: start / pauza" },
-            { keys: ["SUPER + CTRL + P"], desc: "Minutnik 25 min" }
+            { keys: ["SUPER + CTRL + P"], desc: "Minutnik 25 min" },
+            { keys: ["SUPER + CTRL + E"], desc: "Edycja pulpitu – widżety" },
+            { keys: ["SUPER + CTRL + O"], desc: "Bieżące okno nieprzezroczyste / z powrotem" }
         ] },
         { title: "Dock", icon: "󰍹", items: [
             { keys: ["SUPER + SHIFT + D"], desc: "Pokaż / ukryj dock" }
         ] },
         { title: "System", icon: "󰒓", items: [
             { keys: ["SUPER + slash", "SUPER + F1"], desc: "Ta ściąga" },
-            { keys: ["SUPER + comma"], desc: "Ustawienia (skala, czcionki, rogi okien, motyw)" },
+            { keys: ["SUPER + comma"], desc: "Ustawienia (motyw, skala, okna, terminal …)" },
             { keys: ["SUPER + SHIFT + R"], desc: "Przeładuj (lub uruchom) powłokę" }
         ] },
         { title: "Zasilanie", icon: "󰐥", items: [

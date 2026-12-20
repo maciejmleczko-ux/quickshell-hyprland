@@ -1,6 +1,9 @@
 # shellcheck shell=bash
 # Shared helpers for install.sh / uninstall.sh. Source this file, do not run it.
 
+# Project name used in new user-facing strings (kept in one place for a future rename).
+HS_NAME="${HS_NAME:-hyprshell}"
+
 if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
     C_RESET=$'\033[0m'; C_BOLD=$'\033[1m'; C_DIM=$'\033[2m'
     C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'
@@ -56,4 +59,6 @@ HS_HYPR_DIR="$XDG_CONFIG_HOME/hypr"
 HS_STATE_DIR="$XDG_STATE_HOME/hyprshell"
 HS_CACHE_DIR="$XDG_CACHE_HOME/hyprshell"
 HS_MANIFEST="$HS_STATE_DIR/quickshell-install_manifest.txt"
-export HS_CONFIG_DST HS_HYPR_DIR HS_STATE_DIR HS_CACHE_DIR HS_MANIFEST
+# Hyprland settings written by the settings panel; hyprshell.conf sources it.
+HS_HYPR_SETTINGS_CONF="$HS_HYPR_DIR/hyprshell-settings.conf"
+export HS_CONFIG_DST HS_HYPR_DIR HS_STATE_DIR HS_CACHE_DIR HS_MANIFEST HS_HYPR_SETTINGS_CONF

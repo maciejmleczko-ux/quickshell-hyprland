@@ -23,6 +23,7 @@ import "modules/desktop"
 import "modules/media"
 import "modules/dock"
 import "modules/settings"
+import "modules/welcome"
 
 ShellRoot {
     // Wallpaper drawn by the shell itself (background layer), one per monitor
@@ -34,7 +35,8 @@ ShellRoot {
         }
     }
 
-    // Desktop widgets (analog clock, GitHub contributions) on the background layer, per monitor
+    // Desktop widgets (clocks, system stats, visualizers … – Settings.desktopWidgets) below the
+    // windows, per monitor; DesktopEditor is the "Edycja pulpitu" overlay (SUPER + CTRL + E)
     Variants {
         model: Quickshell.screens
         DesktopWidgets {
@@ -66,4 +68,7 @@ ShellRoot {
     PowerMenu {}
     Cheatsheet {}
     SettingsPanel {}
+    DesktopEditor {}
+    // First-run welcome (services/Welcome.qml; replay: ipc call shell showWelcome)
+    WelcomeOverlay {}
 }

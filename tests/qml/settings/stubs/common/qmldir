@@ -1,0 +1,4 @@
+singleton Theme 1.0 Theme.qml
+singleton ShellState 1.0 ShellState.qml
+AppIcon 1.0 AppIcon.qml
+PanelSpring 1.0 PanelSpring.qml

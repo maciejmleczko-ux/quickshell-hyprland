@@ -1,0 +1,5 @@
+NAME=NixOS
+ID=nixos
+VERSION_ID="26.05"
+PRETTY_NAME="NixOS 26.05 (Yarara)"
+VERSION_CODENAME=yarara

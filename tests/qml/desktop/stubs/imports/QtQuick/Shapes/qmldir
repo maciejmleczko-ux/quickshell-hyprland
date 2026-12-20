@@ -1,0 +1,6 @@
+module QtQuick.Shapes
+Shape 1.0 Shape.qml
+ShapePath 1.0 ShapePath.qml
+PathAngleArc 1.0 PathAngleArc.qml
+PathPolyline 1.0 PathPolyline.qml
+LinearGradient 1.0 LinearGradient.qml

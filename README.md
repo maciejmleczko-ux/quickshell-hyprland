@@ -2,7 +2,9 @@
 
 Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 [Hyprlanda](https://hypr.land), napisana w QML na silniku
-[Quickshell](https://quickshell.org). Instalator jest przygotowany pod **Ubuntu**.
+[Quickshell](https://quickshell.org). Instalator obsługuje **Ubuntu** (pełne wsparcie) oraz,
+eksperymentalnie, Debiana, Mint/Pop!_OS, Arch (i pochodne), Fedorę, openSUSE i Void –
+zob. [Obsługiwane dystrybucje](#obsługiwane-dystrybucje).
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh)
@@ -27,8 +29,14 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 - **Pogoda** na pasku i w karcie na wyspie (Open-Meteo, bez klucza API, zob. [Pogoda](#pogoda)).
 - **Panel boczny** z narzędziami: minutnik, stoper, Pomodoro, notatki, kalendarz,
   monitor systemu (zob. [Panel boczny](#panel-boczny)).
-- **Widżety pulpitu**: zegar analogowy i kalendarz kontrybucji GitHub, przeciągane myszą
-  (zob. [Widżety pulpitu](#widżety-pulpitu)).
+- **Edycja pulpitu i widżety**: 22 widżety do ułożenia na pulpicie – zegary (analogowe,
+  cyfrowy, słowny po polsku, klapkowy, światowy), statystyki systemu (CPU, RAM, dysk, sieć,
+  temperatura, bateria, czas pracy, przegląd), wizualizery muzyki (słupki, fala, okładka
+  w pierścieniu widma), „Teraz gra”, pogoda, kalendarz, karteczki i GitHub. Galeria z podglądem
+  na żywo, przeciąganie z przyciąganiem do siatki i prowadnic, skalowanie, opcje każdego widżetu
+  (zob. [Edycja pulpitu i widżety](#edycja-pulpitu-i-widżety)).
+- **Powitanie przy pierwszym uruchomieniu**: wyspa wita po imieniu, a kilka kart pomaga wybrać
+  motyw, styl paska i skalę oraz pokazuje najważniejsze skróty (zob. [Pierwsze uruchomienie](#pierwsze-uruchomienie)).
 - **Panel multimediów**: winyl z okładką, pasek przewijania, korektor (cava) i
   zsynchronizowane teksty piosenek (zob. [Panel multimediów](#panel-multimediów)).
 - **Aplikacje na pasku** obok kropek obszarów roboczych – oryginalne ikony otwartych okien
@@ -52,6 +60,12 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 - **Panel ustawień** (`SUPER` + `,`): skala interfejsu i osobno czcionek, wybór czcionek,
   zaokrąglenie rogów okien Hyprlanda, motyw oraz opcje paska (także aplikacji na pasku), docka, widżetów i pogody –
   zmiany działają od razu (zob. [Panel ustawień](#panel-ustawień)).
+- **Przezroczystość okien** – wszystkich (aktywne / nieaktywne / pełny ekran, przyciemnianie)
+  albo pojedynczych aplikacji, z podglądem na żywo; `SUPER` + `CTRL` + `O` – bieżące okno
+  nieprzezroczyste (zob. [Przezroczystość okien](#przezroczystość-okien)).
+- **Terminal i znak zachęty** – motyw kitty z palety powłoki (albo dowolnego motywu),
+  czcionka, przezroczystość, kursor, karty i 6 stylów znaku zachęty z podglądem dla
+  bash / zsh / fish / starship (zob. [Terminal (kitty) i znak zachęty](#terminal-kitty-i-znak-zachęty)).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
@@ -66,6 +80,15 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 
 ## Wymagania
 
+- **Hyprland** (instalator doinstaluje go, jeśli go brak, a jest w oficjalnym repozytorium
+  – patrz tabela niżej; `--without-hyprland` wyłącza to zachowanie),
+- **Quickshell ≥ 0.3** – z pakietu dystrybucji, z COPR (Fedora), z AUR albo budowany przez
+  instalator ze źródeł (tag `v0.3.2`); do budowy potrzebne jest **Qt ≥ 6.6** i
+  `wayland-protocols` ≥ 1.41,
+- `sudo`, `git`, `curl` (brakujące `git`/`curl` doinstaluje `bootstrap.sh` – po pytaniu).
+
+Ubuntu w szczegółach:
+
 | Ubuntu | Status | Uwagi |
 |---|---|---|
 | 24.04 LTS (noble) | ❌ nieobsługiwane | Qt 6.4.2 (Quickshell wymaga ≥ 6.6), brak pakietu `hyprland` |
@@ -75,10 +98,8 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 | **26.04 LTS (resolute)** | ✅ zalecane | Qt 6.10, Hyprland 0.53, `hyprlock` w repo; Quickshell budowany ze źródeł |
 | 26.10 (stonking) | ✅ | `quickshell` dostępny w apt (0.3.0) – instalator używa pakietu |
 
-Inne dystrybucje: instalator odmówi działania (pochodne Debiana/Ubuntu – tylko z `--force`).
-Możesz jednak zainstalować Quickshell samodzielnie i użyć `./install.sh --no-deps`.
-
-Instalowane zależności (apt): moduły QML Qt 6 (`qml6-module-qtquick*`,
+Instalowane zależności (na Ubuntu/Debianie przez apt; inne dystrybucje – odpowiedniki z
+[`scripts/distros.sh`](scripts/distros.sh)): moduły QML Qt 6 (`qml6-module-qtquick*`,
 `qml6-module-qtquick-effects`, `qml6-module-qt5compat-graphicaleffects`, …), `qt6-wayland`,
 `qml6-module-qtquick-shapes`, `pipewire`, `wireplumber`, `upower`, `network-manager`,
 `brightnessctl`, `bluez` (Bluetooth), `libnotify-bin` (`notify-send` – minutniki),
@@ -89,6 +110,119 @@ Instalowane zależności (apt): moduły QML Qt 6 (`qml6-module-qtquick*`,
 nagłówki Qt (w tym prywatne), `cmake`, `ninja-build`, `libcli11-dev`, `libpipewire-0.3-dev`,
 `libpam0g-dev`, `libpolkit-agent-1-dev`, `libjemalloc-dev`, `libgbm-dev`, `libvulkan-dev` itd.
 Dodatkowo do `~/.local/share/fonts` pobierany jest **JetBrainsMono Nerd Font** (ikony).
+Pakiety opcjonalne, których repozytorium nie ma, są pomijane (z informacją w logu).
+
+## Obsługiwane dystrybucje
+
+Instalator rozpoznaje dystrybucję po `/etc/os-release` (`ID`, `ID_LIKE`, `VERSION_ID`,
+`UBUNTU_CODENAME`) i dobiera menedżer pakietów, nazwy pakietów i sposób instalacji Quickshell.
+TUI pokazuje wykrytą rodzinę i poziom wsparcia (**Pełne** / **Eksperymentalne** / **Brak**).
+
+> **Uczciwie:** instalator powstał pod Ubuntu 26.04/26.10. Pozostałe dystrybucje są
+> **eksperymentalne (nietestowane)** – nie były uruchamiane na prawdziwym systemie, przechodzą
+> tylko testy symulacji (`bash tests/distros.sh`: `--dry-run` i atrapy menedżerów pakietów),
+> a nazwy części pakietów nie zostały sprawdzone na żywym systemie. Problemy zgłaszaj w Issues.
+
+| Dystrybucja | Wersje | Hyprland | Quickshell | Poziom wsparcia | Uwagi |
+|---|---|---|---|---|---|
+| **Ubuntu** | 26.04 LTS, 26.10 | universe (0.53 / 0.56) | build ze źródeł (26.04) / apt 0.3.0 (26.10) | ✅ Pełne | główna platforma; 25.04/25.10 działają (EOL), 24.04 nie |
+| Linux Mint, Pop!_OS, elementary, Zorin | z bazą Ubuntu 26.04+ | jak Ubuntu | jak Ubuntu | ⚠️ Eksperymentalne (nietestowane) | mapowanie przez `UBUNTU_CODENAME`; Mint 22.x (baza 24.04) – ❌ |
+| **Debian** | 13 (trixie) + backports, 14/testing, sid | `trixie-backports` (0.55) / repo (0.57) | `trixie-backports` (0.3.0) / repo (0.3.2) | ⚠️ Eksperymentalne (nietestowane) | Debian 13: włącz `trixie-backports`; 12 – ❌ (Qt 6.4) |
+| **Arch Linux** + EndeavourOS, CachyOS, Manjaro, Garuda | rolling | `[extra]` | `[extra]` (0.3.2); AUR jako zapas | ⚠️ Eksperymentalne (nietestowane) | `pacman -Syu --needed`; bez pakietu w repo → `yay`/`paru` (`--aur-helper`) albo build |
+| **Fedora** | 42+ (testowane w symulacji: 44) | COPR `lionheartp/Hyprland` (tylko z `--with-hyprland`) | COPR `errornointernet/quickshell` | ⚠️ Eksperymentalne (nietestowane) | pakiet `quickshell` w Fedorze to 0.2.1 – za stary; `--no-copr` → build ze źródeł |
+| **openSUSE** | Tumbleweed, Slowroll | repo OSS | pakiet, jeśli jest w repo; inaczej build | ⚠️ Eksperymentalne (nietestowane) | Leap – ❌ (brak Hyprlanda) |
+| **Void Linux** | rolling | ❌ tylko zewnętrzne repo (instrukcja niżej) | pakiet, jeśli jest w repo; inaczej build | ⚠️ Eksperymentalne (nietestowane) | Hyprlanda instalujesz sam |
+| **NixOS** | 26.05+ | nixpkgs | nixpkgs `quickshell` | ❌ Brak (instrukcja) | instalator wypisuje konfigurację i kończy; potem `./install.sh --no-deps` |
+| **Gentoo** | – | hyproverlay | GURU `gui-apps/quickshell` | ❌ Brak (instrukcja) | jw. |
+| inne (Alpine, RHEL, …) | – | – | build ze źródeł | ❌ Brak | tylko `--force` (bez instalacji pakietów) albo `--no-deps` |
+
+Polecenia, których używa instalator (zawsze po potwierdzeniu, bez `--yes`; `--dry-run`
+wypisuje pełną listę pakietów dla Twojej dystrybucji):
+
+| Rodzina | Instalacja pakietów | Quickshell |
+|---|---|---|
+| Ubuntu / Debian | `sudo apt-get install -y …` (Debian 13: `-t trixie-backports` dla `quickshell`, `hyprland`) | `apt` albo build |
+| Arch | `sudo pacman -Syu --needed --noconfirm …` (pełna aktualizacja – bez częściowych aktualizacji) | `pacman`, AUR (`yay`/`paru -S --needed --noconfirm quickshell`) albo build |
+| Fedora | `sudo dnf install -y …` | `sudo dnf copr enable -y errornointernet/quickshell` (pytanie) albo build |
+| openSUSE | `sudo zypper --non-interactive install …` | `zypper` albo build |
+| Void | `sudo xbps-install -Sy …` | `xbps` albo build |
+
+Symulacja innej dystrybucji (np. przed instalacją albo do zgłoszenia błędu):
+
+```bash
+HYPRSHELL_OS_RELEASE=tests/os-release/fedora-44 ./install.sh --dry-run --yes
+```
+
+### Uwagi dla poszczególnych dystrybucji
+
+**Arch i pochodne** – `quickshell` i `hyprland` są w `[extra]`. Jeśli Twoje lustro (np. Manjaro
+stable) jeszcze nie ma pakietu `quickshell`, instalator użyje helpera AUR (`yay` albo `paru`,
+wybór: `--aur-helper paru`), a bez helpera zbuduje Quickshell ze źródeł.
+
+**Fedora** – Hyprlanda nie ma w oficjalnych repozytoriach od F43; `./install.sh --with-hyprland`
+włączy (po pytaniu) COPR `lionheartp/Hyprland` polecany przez wiki Hyprlanda. Ręcznie:
+
+```bash
+sudo dnf copr enable lionheartp/Hyprland && sudo dnf install hyprland
+sudo dnf copr enable errornointernet/quickshell && sudo dnf install quickshell
+```
+
+**Debian 13** – włącz backports przed instalacją:
+
+```bash
+echo 'deb http://deb.debian.org/debian trixie-backports main' | sudo tee /etc/apt/sources.list.d/backports.list
+sudo apt update
+```
+
+**Void Linux** – Hyprland tylko z repozytorium społeczności
+([blackhole-vl](https://github.com/Event-Horizon-VL/blackhole-vl), za wiki Hyprlanda):
+
+```bash
+sudo cp /usr/share/xbps.d/00-repository-main.conf /etc/xbps.d/
+sudo sed -i "1i repository=https://mirror.black-hole.dev/$(xbps-uhelper arch)" /etc/xbps.d/00-repository-main.conf
+sudo xbps-install -S hyprland xdg-desktop-portal-hyprland
+```
+
+**NixOS** – instalator nie zmienia systemu; dodaj do `configuration.nix` i `sudo nixos-rebuild switch`:
+
+```nix
+programs.hyprland.enable = true;
+environment.systemPackages = with pkgs; [
+  quickshell cava brightnessctl libnotify zenity
+  inter jetbrains-mono nerd-fonts.jetbrains-mono papirus-icon-theme
+  kdePackages.qt5compat kdePackages.qtsvg sound-theme-freedesktop
+];
+services.upower.enable = true;
+hardware.bluetooth.enable = true;
+networking.networkmanager.enable = true;
+```
+
+Potem `./install.sh --no-deps --hypr-config` (tylko pliki w katalogu domowym).
+
+**Gentoo** – Quickshell jest w nakładce GURU (`~amd64`/`~arm64`), Hyprland w hyproverlay:
+
+```bash
+sudo eselect repository enable guru hyproverlay
+sudo emaint sync -r guru && sudo emaint sync -r hyproverlay
+echo 'gui-apps/quickshell ~amd64' | sudo tee /etc/portage/package.accept_keywords/quickshell
+sudo emerge --ask gui-wm/hyprland gui-apps/quickshell gui-apps/hyprlock media-sound/cava \
+    app-misc/brightnessctl x11-libs/libnotify media-fonts/inter media-fonts/jetbrains-mono
+./install.sh --no-deps --hypr-config
+```
+
+**Inna dystrybucja** – zainstaluj Hyprlanda i Quickshell (≥ 0.3) samodzielnie, potem
+`./install.sh --no-deps`. `./install.sh --force` spróbuje zbudować Quickshell ze źródeł bez
+instalowania pakietów i wypisze, czego potrzebuje (kompilator C++, cmake, ninja, Qt ≥ 6.6
+z nagłówkami prywatnymi, CLI11, wayland-protocols, pipewire, pam, polkit, jemalloc, …).
+
+Źródła informacji o pakietach (stan na 2026-12): [instalacja Quickshell](https://quickshell.org/docs/master/guide/install-setup),
+[BUILD.md](https://github.com/quickshell-mirror/quickshell/blob/master/BUILD.md),
+[Arch: quickshell](https://archlinux.org/packages/extra/x86_64/quickshell/),
+[Debian: quickshell](https://tracker.debian.org/pkg/quickshell), [Debian: hyprland](https://tracker.debian.org/pkg/hyprland),
+[Fedora: quickshell](https://packages.fedoraproject.org/pkgs/quickshell/quickshell/),
+[Gentoo GURU](https://gpo.zugaina.org/gui-apps/quickshell),
+[wiki Hyprlanda – instalacja](https://wiki.hypr.land/Getting-Started/Installation/).
+Pełna lista z komentarzami: nagłówek [`scripts/distros.sh`](scripts/distros.sh).
 
 ## Instalacja
 
@@ -100,7 +234,9 @@ bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-
 
 Polecenie pobiera [`bootstrap.sh`](bootstrap.sh), który:
 
-1. sprawdza, czy jest `git` (jeśli nie – proponuje `sudo apt install git`),
+1. sprawdza, czy są `git` i `curl` (jeśli nie – proponuje instalację menedżerem pakietów
+   Twojej dystrybucji: `apt-get`, `pacman`, `dnf`, `zypper` albo `xbps-install`; na NixOS
+   i Gentoo podpowiada polecenie),
 2. klonuje repozytorium (płytko, `--depth 1`) do `~/.local/share/hyprshell/src`
    albo aktualizuje istniejącą kopię,
 3. uruchamia **interaktywny instalator (TUI)** – czysty bash, bez dodatkowych pakietów.
@@ -109,11 +245,16 @@ Polecenie pobiera [`bootstrap.sh`](bootstrap.sh), który:
 
 W TUI wybierasz w menu **Zainstaluj / Zaktualizuj / Odinstaluj**, potem:
 
-- **Co zainstalować?** – zależności (apt), Quickshell (pakiet lub build ze źródeł), czcionki,
-  konfigurację powłoki, domyślne tapety i dołączenie do `hyprland.conf` / `hyprland.lua`;
+- nagłówek – wykryta dystrybucja, rodzina / menedżer pakietów i poziom wsparcia
+  (**Pełne** / **Eksperymentalne** / **Brak**, zob. [Obsługiwane dystrybucje](#obsługiwane-dystrybucje));
+- **Co zainstalować?** – zależności (menedżer pakietów dystrybucji), Quickshell (pakiet, COPR
+  lub build ze źródeł), czcionki, konfigurację powłoki, domyślne tapety, dołączenie do
+  `hyprland.conf` / `hyprland.lua` oraz – gdy Hyprlanda jeszcze nie ma – sam **Hyprland**
+  (na NixOS/Gentoo zależności są wyłączone: instalujesz je ręcznie);
 - **Opcje** – źródło Quickshell (auto / zawsze ze źródeł), styl paska (wyspa / płaski) i motyw
   startowy (14 motywów z podglądem palety);
-- **Podsumowanie** – lista kroków i dokładne polecenie `install.sh`, które zostanie uruchomione;
+- **Podsumowanie** – lista kroków (z poleceniem menedżera pakietów, np.
+  `sudo pacman -Syu --needed …`) i dokładne polecenie `install.sh`, które zostanie uruchomione;
 - **instalacja** z paskiem postępu i podglądem logu (`~/.cache/hyprshell/install.log`); hasło
   `sudo` podajesz raz, na początku.
 
@@ -141,8 +282,8 @@ cd quickshell-hyprland
 ./install.sh --hypr-config   # z opcjami: klasyczny, skryptowalny instalator
 ```
 
-Skrypt nie może być uruchomiony jako root – sam poprosi o `sudo` przy apt i instalacji
-Quickshell. Budowa Quickshell trwa zwykle kilka–kilkanaście minut.
+Skrypt nie może być uruchomiony jako root – sam poprosi o `sudo` przy instalacji pakietów
+i Quickshell. Budowa Quickshell trwa zwykle kilka–kilkanaście minut.
 
 Po instalacji zaloguj się ponownie do sesji Hyprland albo uruchom powłokę ręcznie:
 
@@ -152,16 +293,21 @@ qs -c hyprshell -n -d
 
 ### Co robi instalator
 
-1. Sprawdza `/etc/os-release` (Ubuntu i wersja), wersję Qt i `wayland-protocols` w repo.
-2. Instaluje zależności przez `apt` (z repozytorium *universe*).
-3. Instaluje Quickshell: z apt, jeśli wydanie ma pakiet `quickshell`, w przeciwnym razie
+1. Sprawdza `/etc/os-release` (dystrybucja, rodzina, wersja), a przy budowie ze źródeł –
+   wersję Qt i `wayland-protocols` w repo.
+2. Instaluje zależności menedżerem pakietów dystrybucji (Ubuntu: `apt`, repozytorium
+   *universe*; zob. [Obsługiwane dystrybucje](#obsługiwane-dystrybucje)), a gdy brak
+   Hyprlanda i jest w oficjalnym repo – także `hyprland`.
+3. Instaluje Quickshell: z pakietu (≥ 0.3), jeśli repozytorium go ma, z COPR (Fedora),
+   z AUR (Arch bez pakietu w repo, gdy jest `yay`/`paru`), w przeciwnym razie
    klonuje [quickshell](https://git.outfoxxed.me/quickshell/quickshell)
    (mirror: `github.com/quickshell-mirror/quickshell`) do `~/.cache/hyprshell/quickshell-src`,
    buduje (`cmake -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo`) i instaluje do `/usr/local`.
    Pomija ten krok, jeśli `qs` już jest (chyba że `--rebuild`).
 4. Kopiuje `config/` do `~/.config/quickshell/hyprshell` (istniejący katalog trafia do kopii
-   `…hyprshell.bak-RRRRMMDD-GGMMSS`).
-5. Kopiuje `hypr/hyprshell.conf` i `hypr/hyprshell.lua` do `~/.config/hypr/`.
+   `…hyprshell.bak-RRRRMMDD-GGMMSS`) oraz plik `VERSION` z repozytorium obok `shell.qml`.
+5. Kopiuje `hypr/hyprshell.conf` i `hypr/hyprshell.lua` do `~/.config/hypr/` i tworzy pusty
+   `~/.config/hypr/hyprshell-settings.conf` (zarządzany przez panel ustawień) – tylko gdy go nie ma.
 6. Z `--hypr-config` dopisuje dołączenie do Twojej konfiguracji Hyprlanda (z kopią zapasową).
 7. Tworzy `~/Pictures/Wallpapers` i, jeśli katalog jest pusty, kopiuje do niego domyślne tapety;
    ostrzega, gdy działa (lub jest w autostarcie) `hyprpaper`/`swww`/`swaybg`.
@@ -187,24 +333,45 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 │   │                            #   require("hyprshell")                     (+ kopia .bak-DATA)
 │   ├── hyprshell.conf           # skróty, autostart `qs -c hyprshell`, rozmycie warstw (hyprlang)
 │   ├── hyprshell.lua            # to samo dla konfiguracji Lua
-│   └── hyprshell-settings.lua   # tylko Lua: generowany przez panel Ustawień (zaokrąglenie okien)
+│   ├── hyprshell-settings.conf  # hyprlang: generowany przez panel Ustawień → Okna (rogi, przezroczystość,
+│   │                            #   przyciemnianie, reguły aplikacji); instalator tworzy pusty, nie nadpisuje
+│   └── hyprshell-settings.lua   # to samo dla konfiguracji Lua (hl.config + hl.window_rule)
+├── kitty/                       # tylko po „Zastosuj” w Ustawienia → Terminal:
+│   ├── kitty.conf               #   na końcu blok „# >>> hyprshell >>>” z `include hyprshell.conf`
+│   │                            #   (kopia przed pierwszą zmianą: kitty.conf.bak-hyprshell)
+│   └── hyprshell.conf           #   motyw (16 kolorów ANSI), czcionka, przezroczystość, kursor, karty
+├── foot/                        # …jeśli jest foot:
+│   ├── foot.ini                 #   na początku blok „# >>> hyprshell >>>” z `include=…`
+│   └── hyprshell-colors.ini     #   kolory i przezroczystość
+├── fish/conf.d/hyprshell-prompt.fish  # znak zachęty dla fish (zamiast wpisu w rc)
 ├── quickshell/
 │   └── hyprshell/               # sama powłoka (kopia config/ z repo)
 │       ├── shell.qml            #   punkt wejścia: qs -c hyprshell
+│       ├── VERSION              #   wersja powłoki (O programie, powitanie)
 │       ├── common/              #   Theme.qml (kolory, czcionki, skala), ShellState.qml
 │       ├── services/            #   Settings, ThemeService, Wallpaper, Media, Weather, …
 │       ├── modules/             #   island, launcher, settings, wallpaper, sidebar, media, …
+│       │   └── desktop/widgets/ #   widżety pulpitu (zegary, system, wizualizery, …)
 │       ├── themes/              #   14 wbudowanych motywów (*.json)
 │       └── assets/wallpapers/   #   tapety dobrane do motywów
 └── hyprshell/
     ├── settings.json            # ustawienia (panel Ustawień, SUPER+,)
-    └── themes/                  # (opcjonalnie) Twoje własne motywy *.json
+    ├── themes/                  # (opcjonalnie) Twoje własne motywy *.json
+    └── prompt/                  # znak zachęty (Ustawienia → Terminal, po „Zastosuj”):
+        ├── prompt.bash          #   PS1 (truecolor, gałąź git, status)
+        ├── prompt.zsh           #   PROMPT (precmd)
+        ├── prompt.fish          #   fish_prompt
+        └── starship.toml        #   gdy jest starship (STARSHIP_CONFIG – Twój starship.toml bez zmian)
+
+~/.bashrc  albo  ~/.zshrc        # po „Zastosuj” znaku zachęty: blok „# >>> hyprshell >>>” z jedną linią
+                                 #   `[ -f …/prompt.bash ] && . …/prompt.bash` (+ kopia .bak-hyprshell)
 
 ~/.local/state/hyprshell/
 ├── theme.json                   # wybrany motyw i tryb („Z tapety”)
 ├── wallpaper.json               # bieżąca tapeta, ostatnie, pokaz slajdów
 ├── notes.json                   # notatki z panelu bocznego
 ├── timers.json                  # minutnik / stoper / Pomodoro
+├── welcome.json                 # powitanie pokazane (pierwsze uruchomienie)
 └── github-<user>-<rok>.json     # pamięć podręczna widżetu GitHub
 
 ~/.cache/hyprshell/
@@ -218,8 +385,12 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 
 ~/Pictures/Wallpapers/           # domyślne tapety (kopiowane tylko do pustego katalogu)
 
-/usr/local/bin/qs                # Quickshell zbudowany ze źródeł (z pakietu apt: /usr/bin/qs)
+/usr/local/bin/qs                # Quickshell zbudowany ze źródeł (z pakietu/COPR/AUR: /usr/bin/qs)
 ```
+
+Wszystko, co powłoka dopisuje do Twoich plików (`kitty.conf`, `foot.ini`, `~/.bashrc`,
+`~/.zshrc`), jest między znacznikami `# >>> hyprshell >>>` … `# <<< hyprshell <<<` –
+„Przywróć” w panelu i `uninstall.sh` usuwają dokładnie ten blok.
 
 Pliki w `~/.config/quickshell/hyprshell`, `hyprshell.conf` i `hyprshell.lua` są nadpisywane
 przy każdej instalacji/aktualizacji (stara wersja powłoki trafia do kopii `.bak-DATA`).
@@ -231,26 +402,36 @@ Własne zmiany trzymaj w `hyprland.conf` / `hyprland.lua`, `settings.json` i
 | Opcja | Opis |
 |---|---|
 | `--help` | Pomoc |
-| `--no-deps` | Tylko kopiuje konfigurację (bez apt, budowania i czcionek) |
-| `--no-build` | Nie instaluje/nie buduje Quickshell (zależności runtime nadal z apt) |
+| `--no-deps` | Tylko kopiuje konfigurację (bez pakietów, budowania i czcionek) |
+| `--no-build` | Nie instaluje/nie buduje Quickshell (zależności runtime nadal z menedżera pakietów) |
 | `--rebuild` | Buduje Quickshell ponownie, nawet jeśli `qs` istnieje |
-| `--from-source` | Buduje ze źródeł nawet tam, gdzie Ubuntu ma pakiet `quickshell` |
+| `--from-source` | Buduje ze źródeł nawet tam, gdzie dystrybucja ma pakiet `quickshell` |
 | `--quickshell-ref <tag\|gałąź>` | Wersja Quickshell (domyślnie `v0.3.2`; `latest` = najnowszy tag) |
+| `--with-hyprland` | Instaluje Hyprlanda, jeśli go brak – także tam, gdzie wymaga to COPR (Fedora, po pytaniu) |
+| `--without-hyprland` | Nigdy nie instaluje Hyprlanda (domyślnie: instaluje, gdy go brak, a jest w oficjalnym repo) |
+| `--aur-helper yay\|paru` | Arch: helper AUR, gdy repozytorium nie ma pakietu `quickshell` (domyślnie wykryty `yay`/`paru`; bez helpera – build) |
+| `--no-copr` | Fedora: nie włącza repozytoriów COPR (Quickshell budowany ze źródeł, Hyprland – sam) |
 | `--hypr-config` | Dopisuje `source = …/hyprshell.conf` do `hyprland.conf` lub `require("hyprshell")` do `hyprland.lua` |
 | `--no-fonts` | Nie pobiera JetBrainsMono Nerd Font |
-| `--no-apt` | Pomija apt i instalację Quickshell (czcionki i konfiguracja – tak) |
+| `--no-apt`, `--no-packages` | Pomija menedżer pakietów i instalację Quickshell (czcionki i konfiguracja – tak) |
 | `--no-config` | Nie kopiuje konfiguracji powłoki ani `hyprshell.conf`/`.lua` |
 | `--no-wallpapers` | Nie kopiuje domyślnych tapet do `~/Pictures/Wallpapers` |
 | `--bar-style island\|flat` | Styl paska na start (zapisywany w `settings.json`, scalany z istniejącym) |
 | `--theme <id>` | Motyw startowy, np. `tokyo-night` (lista: `config/themes/*.json`) |
 | `--log <plik>` | Dopisuje całe wyjście instalatora do pliku |
-| `--dry-run` | Symulacja: pokazuje kroki, niczego nie zmienia (też `HYPRSHELL_DRY_RUN=1`) |
+| `--dry-run` | Symulacja: pokazuje kroki i pełne polecenia menedżera pakietów dla wykrytej dystrybucji, niczego nie zmienia (też `HYPRSHELL_DRY_RUN=1`) |
 | `--yes`, `-y` | Tryb nieinteraktywny |
-| `--force` | Pozwala na nieobsługiwaną dystrybucję/wersję |
+| `--force` | Pozwala na nieobsługiwaną dystrybucję/wersję (nieznana dystrybucja: build Quickshell bez instalacji pakietów) |
 | `--tui` / `--no-tui` | Wymusza / wyłącza interaktywny instalator (bez opcji TUI startuje samo w terminalu) |
 
 Zmienne środowiskowe: `HYPRSHELL_QS_REPO` (repo Quickshell), `HYPRSHELL_PREFIX`
-(domyślnie `/usr/local`), `HYPRSHELL_JOBS` (wątki kompilacji – zmniejsz przy małej ilości RAM).
+(domyślnie `/usr/local`), `HYPRSHELL_JOBS` (wątki kompilacji – zmniejsz przy małej ilości RAM),
+`HYPRSHELL_OS_RELEASE` (inny plik os-release – symulacja innej dystrybucji, np.
+`tests/os-release/arch`), `HYPRSHELL_SUDO` (polecenie zamiast `sudo`).
+
+Testy instalatora (bez roota i sieci, nic poza katalogiem tymczasowym):
+`bash tests/distros.sh` – wykrywanie dystrybucji, `--dry-run` dla każdej rodziny i prawdziwa
+ścieżka instalacji z atrapami `apt`/`pacman`/`dnf`/`zypper`/`xbps`.
 
 ## Integracja z Hyprlandem
 
@@ -261,9 +442,11 @@ starsze wersje (np. 0.41 i 0.53 z Ubuntu 25.x/26.04) – `hyprland.conf`. Repo z
 - `hyprland.lua` → dodaj `require("hyprshell")`
 
 Oprócz skrótów pliki zawierają regułę warstw, która włącza rozmycie pod szklanymi panelami
-(zob. [Wygląd i animacje](#wygląd-i-animacje)). `hyprshell.lua` na końcu wczytuje jeszcze
-(jeśli istnieje) generowany przez panel ustawień `~/.config/hypr/hyprshell-settings.lua`
-(zaokrąglenie rogów okien, zob. [Panel ustawień](#panel-ustawień)). `hyprshell.conf` używa składni reguł
+(zob. [Wygląd i animacje](#wygląd-i-animacje)). Oba pliki na końcu dołączają generowany
+przez panel ustawień plik `~/.config/hypr/hyprshell-settings.conf` / `.lua` (rogi,
+przezroczystość okien i aplikacji, zob. [Przezroczystość okien](#przezroczystość-okien));
+w `hyprshell.conf` dołączenie jest otoczone `# hyprlang noerror true/false`, więc brak pliku
+nie zgłasza błędu, a `hyprshell.lua` wczytuje go przez `pcall` + `dofile`. `hyprshell.conf` używa składni reguł
 Hyprlanda 0.53+; instalator sam podmienia ją na starą składnię, gdy wykryje Hyprlanda < 0.53.
 
 Pliki `hyprshell.conf`/`.lua` są nadpisywane przy reinstalacji – własne skróty trzymaj
@@ -356,7 +539,9 @@ przy przytrzymaniu klawisza.
 | Skrót | Akcja |
 |---|---|
 | `SUPER` + `/` / `SUPER` + `F1` | Ściąga ze skrótami |
-| `SUPER` + `,` | Panel ustawień (skala, czcionki, rogi okien, motyw, pasek …) |
+| `SUPER` + `,` | Panel ustawień (motyw, skala, pasek, okna, terminal …) |
+| `SUPER` + `CTRL` + `E` | Edycja pulpitu – widżety (zob. [Edycja pulpitu i widżety](#edycja-pulpitu-i-widżety)) |
+| `SUPER` + `CTRL` + `O` | Bieżące okno w pełni nieprzezroczyste / z powrotem (zob. [Przezroczystość okien](#przezroczystość-okien)) |
 | `SUPER` + `SHIFT` + `R` | Przeładuj powłokę (gdy nie działa – uruchom ją) |
 
 **Zasilanie**
@@ -568,10 +753,11 @@ wyrasta z wyspy. Otwierasz go:
 - **prawym** kliknięciem zębatki na pasku (lewe nadal otwiera panel boczny z narzędziami),
 - zębatką „Ustawienia” na pasku ikon panelu bocznego (`SUPER` + `A`),
 - przez IPC: `qs -c hyprshell ipc call shell toggleSettings` albo
-  `… shell openSettings bar` (sekcje: `appearance` / `bar` / `desktop` / `services`,
-  działają też polskie `wyglad` / `pasek` / `pulpit` / `uslugi`).
+  `… shell openSettings bar` albo `… settings open terminal` (sekcje: `appearance` / `bar` /
+  `desktop` / `services` / `windows` / `terminal`, działają też polskie `wyglad` / `pasek` /
+  `pulpit` / `uslugi` / `okna`).
 
-Po lewej są sekcje (`Ctrl` + `1`…`4` albo `Ctrl` + `Tab`), po prawej pogrupowane wiersze:
+Po lewej są sekcje (`Ctrl` + `1`…`6` albo `Ctrl` + `Tab`), po prawej pogrupowane wiersze:
 opis po lewej, przełącznik / suwak / pole po prawej. `Tab` przechodzi między kontrolkami,
 strzałki zmieniają suwak lub przełącznik segmentowy, `Esc` zamyka (w polu tekstowym –
 najpierw z niego wychodzi). Każda zmiana trafia od razu do `settings.json` i działa bez
@@ -597,34 +783,144 @@ przeładowania.
   pozycja wraca do domyślnej (Inter / JetBrainsMono Nerd Font). Czcionka o stałej szerokości
   rysuje też **ikony paska**, więc musi to być **Nerd Font** (lista pokazuje je na górze,
   a przy innej czcionce panel ostrzega) – inaczej ikony zamienią się w kwadraty.
-- **Zaokrąglenie rogów okien** (`windowRounding`, 0–30 px) z podglądem na żywo. Dopóki nie
-  ruszysz suwaka, hyprshell nie zmienia niczego (obowiązuje wartość z Twojej konfiguracji
-  Hyprlanda, panel ją pokazuje); pierwszy ruch włącza `windowRoundingManaged`, a przycisk
-  **Z konfiguracji** oddaje to ustawienie z powrotem Hyprlandowi.
-  - `hyprland.conf`: `hyprctl keyword decoration:rounding N` (podgląd już w trakcie
-    przeciągania), ponawiane po każdym `hyprctl reload` – tak jak kolory ramek motywu.
-    „Z konfiguracji” robi `hyprctl reload`.
-  - `hyprland.lua` (Hyprland 0.55+): `hyprctl keyword` tam nie działa, więc powłoka zapisuje
-    `~/.config/hypr/hyprshell-settings.lua` z `hl.config({ decoration = { rounding = N } })`
-    i wywołuje `hyprctl reload`; `hyprshell.lua` wczytuje ten plik na końcu (`pcall` +
-    `dofile`, brak pliku niczego nie psuje). **Uwaga:** ta ścieżka nie była jeszcze
-    sprawdzona na żywym Hyprlandzie 0.55+. Jeśli nie działa, ustaw rogi samodzielnie
-    w `hyprland.lua` (`hl.config({ decoration = { rounding = 10 } })`), usuń plik
-    `hyprshell-settings.lua` i kliknij „Z konfiguracji”.
-- **Zaokrąglaj też panele powłoki** (`shellRoundingFollow`) – promienie paneli, kart
-  i przycisków podążają za rogami okien (przy 10 px wyglądają jak domyślnie, przy 0 px są
-  kanciaste).
+- **Okna** – skrót do sekcji „Okna” (rogi i przezroczystość przeniesione tam).
 
 **Pasek** – styl (Wyspa / Płaski), położenie (Góra / Dół), sekundy w zegarze, liczba
 stałych obszarów roboczych, aplikacje na pasku (włącz / wyłącz, które okna: Pulpit /
 Monitor / Wszystkie, grupowanie okien aplikacji).
-**Pulpit** – dock (domyślnie wyłączony) i jego autoukrywanie, zegar analogowy, karta GitHub i nazwa użytkownika.
+**Pulpit** – dock (domyślnie wyłączony) i jego autoukrywanie, „Widżety pulpitu: N · Dostosuj pulpit”
+(otwiera [edycję pulpitu](#edycja-pulpitu-i-widżety)), przycisk „Dostosuj pulpit” na pustym pulpicie
+(włącz / wyłącz), login GitHuba (gdy jest widżet GitHub) i grupa **O programie** – wersja (plik
+`VERSION`) i „Pokaż powitanie ponownie”.
 **Usługi** – pogoda (włącz / wyłącz, miasto, jednostki), teksty piosenek (LRCLIB),
 wizualizer (cava).
+**Okna** – zaokrąglenie rogów, przezroczystość wszystkich okien i pojedynczych aplikacji,
+przyciemnianie nieaktywnych (zob. [Przezroczystość okien](#przezroczystość-okien)).
+**Terminal** – motyw, czcionka i wygląd kitty oraz znak zachęty powłoki (zob.
+[Terminal (kitty) i znak zachęty](#terminal-kitty-i-znak-zachęty)).
 
 Na dole każdej sekcji jest **Przywróć domyślne** z potwierdzeniem w miejscu (pierwsze
 kliknięcie zamienia przycisk w czerwone „Na pewno? Kliknij ponownie”, po 4 s wraca).
-W sekcji „Wygląd” resetuje skalę, czcionki i zaokrąglenie – motyw i tapeta zostają.
+W sekcji „Wygląd” resetuje skalę, czcionki i przejście tapet – motyw i tapeta zostają;
+w „Oknach” oddaje rogi, przezroczystość i reguły aplikacji z powrotem Hyprlandowi.
+
+## Przezroczystość okien
+
+![Okna – przezroczystość](docs/14-okna-przezroczystosc-2560x1440.jpg)
+
+Sekcja **Okna** panelu ustawień (`SUPER` + `,`, potem `Ctrl` + `5`, albo
+`qs -c hyprshell ipc call settings open windows`):
+
+- **Zaokrąglenie rogów okien** (`windowRounding`, 0–30 px) z podglądem i **Zaokrąglaj też
+  panele powłoki** (`shellRoundingFollow`).
+- **Przezroczystość okien** – suwaki **Aktywne**, **Nieaktywne** i **Pełny ekran**
+  (`decoration:active_opacity` / `inactive_opacity` / `fullscreen_opacity`) z podglądem
+  dwóch okien na kolorowym tle.
+- **Przyciemniaj nieaktywne okna** (`decoration:dim_inactive`) i jego **siła** (`dim_strength`).
+- **Przezroczystość aplikacji** – lista reguł: ikona aplikacji, suwaki aktywne / nieaktywne,
+  przełącznik „Pełny ekran 100 %” (filmy i gry bez przezroczystości) i kosz. **Dodaj** pokazuje
+  klasy otwartych okien (bez tych, które już mają regułę) i pole na dowolną klasę
+  (`hyprctl clients` → `class`). Wartości aplikacji są bezwzględne (`override`) – nie mnożą się
+  z ustawieniem dla wszystkich okien.
+- **`SUPER` + `CTRL` + `O`** (`qs -c hyprshell ipc call windows toggleOpaque`) przełącza
+  bieżące okno na w pełni nieprzezroczyste i z powrotem (`setprop active opaque toggle`;
+  tylko `hyprland.conf`).
+
+Dopóki nie ruszysz suwaka, nic nie jest zmieniane – obowiązują wartości z Twojej konfiguracji
+(panel je pokazuje). Pierwsza zmiana przejmuje dane ustawienie (`windowRoundingManaged`,
+`windowOpacityManaged`, `windowDimManaged`), a **Z konfiguracji** oddaje je z powrotem.
+
+Jak to działa – jeden mechanizm dla wszystkiego: powłoka generuje plik dołączany na końcu
+`hyprshell.conf` / `hyprshell.lua`, zapisuje go atomowo i wywołuje `hyprctl reload`
+(tylko gdy treść się zmieniła). Opcje niezarządzane w ogóle nie trafiają do pliku.
+
+```ini
+# ~/.config/hypr/hyprshell-settings.conf (hyprland.conf; generowany – nie edytuj)
+decoration {
+    rounding = 12
+    active_opacity = 0.96
+    inactive_opacity = 0.86
+    fullscreen_opacity = 1
+    dim_inactive = true
+    dim_strength = 0.25
+}
+
+# Per-app opacity
+windowrule = match:class ^(kitty)$, opacity 0.92 override 0.82 override 1 override
+```
+
+| Hyprland | Reguła aplikacji w wygenerowanym pliku |
+|---|---|
+| 0.53+ (`hyprland.conf`) | `windowrule = match:class ^(kitty)$, opacity 0.92 override 0.82 override [1 override]` |
+| ≤ 0.52 (`hyprland.conf`) | `windowrulev2 = opacity 0.92 override 0.82 override [1 override], class:^(kitty)$` |
+| 0.55+ (`hyprland.lua`) | `hl.window_rule({ name = "hyprshell-opacity-1", match = { class = "^(kitty)$" }, opacity = "0.92 override 0.82 override" })` |
+
+Wersję powłoka odczytuje z `hyprctl version -j` (`qs -c hyprshell ipc call windows ruleSyntax`
+pokazuje wybraną składnię). Z `hyprland.conf` suwaki działają na żywo już w trakcie
+przeciągania (`hyprctl keyword`, dla aplikacji `hyprctl dispatch setprop` na jej otwartych
+oknach), a po każdym `hyprctl reload` zarządzane wartości `decoration:*` są ustawiane ponownie –
+nawet gdy Twój `hyprland.conf` ustawia je po linii `source`. W trybie Lua zmiana działa po
+puszczeniu suwaka. **Uwaga:** składnia Lua (`hl.window_rule` z `opacity` jako napisem)
+i nazwy właściwości `setprop` dla 0.53+ nie były jeszcze sprawdzone na żywym Hyprlandzie –
+jeśli reguła nie działa, usuń ją w panelu i ustaw w swojej konfiguracji.
+
+## Terminal (kitty) i znak zachęty
+
+![Terminal – motyw kitty i znak zachęty](docs/13-terminal-2560x1440.jpg)
+
+Sekcja **Terminal** (`SUPER` + `,`, potem `Ctrl` + `6`, albo
+`qs -c hyprshell ipc call settings open terminal`). Panel wykrywa zainstalowane terminale
+(kitty, foot, alacritty, wezterm, ghostty; `$TERMINAL` ma pierwszeństwo) – w pełni
+obsługiwany jest **kitty**, dla **foot** ustawiane są kolory i przezroczystość; pozostałe
+panel tylko pokazuje. Podgląd na górze to „okno kitty” z wybranymi kolorami, czcionką,
+przezroczystością, paskiem kart, kursorem i znakiem zachęty.
+
+**Nic nie jest zapisywane przed kliknięciem „Zastosuj”** – panel pokazuje wcześniej, które
+pliki zmieni. Potem zmiany działają od razu, a **Przywróć** usuwa dopisane bloki
+i wygenerowane pliki.
+
+- **Kolory** – „Jak powłoka” (domyślnie: kolory terminala zmieniają się razem z motywem,
+  `SUPER` + `T`) albo dowolny z 14 motywów niezależnie. 16 kolorów ANSI, tło, kursor,
+  zaznaczenie i karty są wyliczane z palety motywu (czerwony = `bad`, zielony = `good`,
+  żółty = `warn`, niebieski = `accent`, fioletowy = `accentAlt`, cyjan z odcienia akcentu;
+  każdy kolor ma kontrast ≥ 3:1 z tłem, także w jasnych motywach).
+- **Czcionka i okno** – czcionka (lista z wyszukiwarką, kroje o stałej szerokości na górze)
+  i rozmiar, przezroczystość tła (`background_opacity`), margines (`window_padding_width`),
+  kursor (blok / belka / podkreślenie, miganie), pasek kart (Powerline / Skos / Separator /
+  Ukryty).
+- **Znak zachęty** – sześć stylów z podglądem: **Minimalny ❯**, **Strzałka →**, **Lambda λ**,
+  **Powerline** (segmenty), **Dwulinijkowy ╭─╰─**, **Klasyczny user@host:~$**, oraz
+  elementy: użytkownik i host, gałąź git, kolor statusu (symbol na czerwono po błędzie),
+  godzina, ścieżka (`~/skrócona` / pełna / ostatni katalog). Silnik: **Auto** (starship,
+  jeśli jest zainstalowany), **Starship** albo **Skrypt**.
+
+Pliki (kitty):
+
+- `~/.config/kitty/hyprshell.conf` – generowany; `kitty.conf` dostaje na końcu blok
+  `# >>> hyprshell >>>` z `include hyprshell.conf` (brak `kitty.conf` – powstaje; przed
+  pierwszą zmianą kopia `kitty.conf.bak-hyprshell`). Zmiany wczytują się od razu we wszystkich
+  oknach kitty (`SIGUSR1` = przeładowanie konfiguracji). Wyjątek: `background_opacity`
+  zmienia się przy przeładowaniu tylko wtedy, gdy kitty wystartował już z
+  `dynamic_background_opacity yes` (ustawia je ten plik) – czyli po pierwszym ponownym
+  uruchomieniu kitty.
+- foot: `~/.config/foot/hyprshell-colors.ini` i blok z `include=` na początku `foot.ini`
+  (foot nie przeładowuje konfiguracji – działa w nowych oknach).
+
+Pliki (znak zachęty) – w `~/.config/hyprshell/prompt/`: `prompt.bash`, `prompt.zsh`,
+`prompt.fish` i `starship.toml`. Dotykany jest **tylko plik powłoki logowania** (`$SHELL`):
+
+| Powłoka | Co dopisuje „Zastosuj” |
+|---|---|
+| bash | blok `# >>> hyprshell >>>` na końcu `~/.bashrc`: `[ -f '…/prompt.bash' ] && . '…/prompt.bash'` |
+| zsh | to samo w `${ZDOTDIR:-~}/.zshrc` (`prompt.zsh`, hook `precmd`) |
+| fish | plik `~/.config/fish/conf.d/hyprshell-prompt.fish` (bez zmian w `config.fish`) |
+
+Ze starshipem fragment robi `export STARSHIP_CONFIG=…/prompt/starship.toml` i
+`starship init` – **Twój `~/.config/starship.toml` zostaje bez zmian**. Bez starshipa PS1 /
+PROMPT jest budowany przy każdym poleceniu (kolory motywu jako truecolor, gałąź przez
+`git symbolic-ref --short HEAD`; nazwa gałęzi nigdy nie jest wykonywana jako kod). Strzałki
+stylu Powerline i ikona gałęzi wymagają czcionki Nerd Font w terminalu. Otwórz nowe okno
+terminala, aby zobaczyć zmianę.
 
 ## Ustawienia (settings.json)
 
@@ -656,9 +952,10 @@ qs -c hyprshell ipc call settings path
 | `dockEnabled` | `false` | Dock na dole ekranu (`SUPER` + `SHIFT` + `D` przełącza); domyślnie wyłączony – otwarte aplikacje są na pasku |
 | `dockAutoHide` | `true` | Autoukrywanie docka; wyłączone – dock rezerwuje miejsce |
 | `dockPinned` | `["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]` | Przypięte aplikacje – id plików `.desktop` (bez `.desktop`) |
-| `clockWidget` | `{ "enabled": true, "x": 0.72, "y": 0.22 }` | Zegar na pulpicie; `x`/`y` – lewy górny róg jako ułamek ekranu (0–1) |
-| `githubWidget` | `{ "enabled": false, "x": 0.06, "y": 0.56 }` | Karta kontrybucji GitHub na pulpicie |
-| `githubUser` | `""` | Nazwa użytkownika GitHub dla karty |
+| `desktopWidgets` | zegar „ciastko”, przegląd systemu, wizualizer – słupki | Lista widżetów pulpitu: `[{ "id", "type", "x", "y", "scale", "screen", "options" }]` – `x`/`y` to lewy górny róg jako ułamek ekranu (0–1), `scale` 0.5–2.5, `screen` nazwa monitora albo `null` (wszystkie), `options` zależnie od typu (zob. [Edycja pulpitu i widżety](#edycja-pulpitu-i-widżety)). **Migracja:** w plikach z wersji ≤ 0.3 (bez tego klucza) lista powstaje raz z `clockWidget` / `githubWidget` (włączony zegar → `clock-cookie`, włączona karta → `github`, z tymi samymi pozycjami) |
+| `desktopEditButton` | `true` | Przycisk „Dostosuj pulpit” na dole pustego pulpitu (gdy na obszarze roboczym nie ma okien) |
+| `clockWidget`, `githubWidget` | – | Stare klucze (≤ 0.3), czytane tylko do migracji powyżej |
+| `githubUser` | `""` | Nazwa użytkownika GitHub dla widżetu „GitHub” |
 | `pomodoroWork` | `25` | Pomodoro: praca (min) |
 | `pomodoroShortBreak` | `5` | Pomodoro: krótka przerwa (min) |
 | `pomodoroLongBreak` | `15` | Pomodoro: długa przerwa (min) |
@@ -669,8 +966,26 @@ qs -c hyprshell ipc call settings path
 | `uiFont` | `""` | Czcionka interfejsu; pusta = Inter |
 | `monoFont` | `""` | Czcionka o stałej szerokości (ikony, zegar, liczby); pusta = JetBrainsMono Nerd Font – musi to być Nerd Font |
 | `windowRounding` | `10` | Zaokrąglenie rogów okien Hyprlanda w px (0–30), stosowane tylko gdy `windowRoundingManaged` |
-| `windowRoundingManaged` | `false` | `true` – hyprshell ustawia `decoration:rounding`; `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
+| `windowRoundingManaged` | `false` | `true` – hyprshell ustawia `decoration:rounding` (w `hyprshell-settings.conf` / `.lua`); `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
 | `shellRoundingFollow` | `false` | Promienie paneli powłoki rosną razem z `windowRounding` (2,2× / 1,4× / 0,8×; przy 10 px bez zmian) |
+| `windowOpacityManaged` | `false` | `true` – hyprshell ustawia `decoration:active_opacity` / `inactive_opacity` / `fullscreen_opacity` (zob. [Przezroczystość okien](#przezroczystość-okien)) |
+| `windowActiveOpacity`, `windowInactiveOpacity`, `windowFullscreenOpacity` | `1.0` | Przezroczystość okien aktywnych / nieaktywnych / pełnoekranowych (0.1–1) |
+| `windowDimManaged` | `false` | `true` – hyprshell ustawia `decoration:dim_inactive` i `dim_strength` |
+| `windowDimInactive` | `false` | Przyciemnianie nieaktywnych okien |
+| `windowDimStrength` | `0.3` | Siła przyciemnienia (0–1) |
+| `windowAppOpacity` | `[]` | Reguły aplikacji: `[{ "class": "kitty", "active": 0.92, "inactive": 0.82, "opaqueFullscreen": true }]` |
+| `terminalManaged` | `false` | `true` po „Zastosuj” w sekcji Terminal – powłoka utrzymuje `~/.config/kitty/hyprshell.conf` (i kolory foot) |
+| `terminalTheme` | `""` | `""` – kolory terminala jak motyw powłoki; albo id motywu, np. `"gruvbox-dark"` |
+| `terminalFont`, `terminalFontSize` | `""`, `11` | Czcionka kitty (`""` = własna kitty) i rozmiar w pt |
+| `terminalOpacity` | `1.0` | `background_opacity` (0.3–1) |
+| `terminalPadding` | `8` | `window_padding_width` w px |
+| `terminalCursor`, `terminalCursorBlink` | `"beam"`, `true` | Kształt kursora (`"block"` / `"beam"` / `"underline"`) i miganie |
+| `terminalTabBar` | `"powerline"` | Pasek kart: `"powerline"`, `"slant"`, `"separator"`, `"hidden"` |
+| `promptManaged` | `false` | `true` po „Zastosuj” znaku zachęty – rc powłoki wczytuje wygenerowany fragment |
+| `promptPreset` | `"minimal"` | `"minimal"`, `"arrow"`, `"lambda"`, `"powerline"`, `"twoline"`, `"classic"` |
+| `promptEngine` | `"auto"` | `"auto"` (starship, jeśli jest), `"starship"`, `"shell"` (wygenerowany skrypt) |
+| `promptUserHost`, `promptGit`, `promptStatus`, `promptTime` | `false`, `true`, `true`, `false` | Elementy znaku zachęty: user@host, gałąź git, kolor statusu, godzina |
+| `promptPath` | `"short"` | Ścieżka: `"short"` (`~/…`), `"full"`, `"last"` (ostatni katalog) |
 | `wallpaperTransition` | `"zoom"` | Przejście przy zmianie tapety na pulpicie (karuzela, pokaz slajdów, IPC): `"zoom"` – nowa tapeta pojawia się, osiadając z 104 % do 100 %; `"fade"` – zwykłe przenikanie; `"wipe"` – koło rosnące od zastosowanej karty (z terminala / pokazu slajdów – od środka ekranu); `"none"` – bez animacji. Przy `HYPRSHELL_REDUCE_MOTION` zawsze krótkie przenikanie |
 
 ### Pasek u dołu
@@ -748,12 +1063,70 @@ Klawisze: `Esc` – zamknij, `Ctrl` + `1`…`4` – narzędzie, `Tab` / `Shift` 
 Pomodoro, `↑`/`↓` ±1 min i `E` edycja minutnika; w kalendarzu `←`/`→`, `PgUp`/`PgDn`
 – miesiąc, `Home` – dziś; w notatkach pisanie trafia do pola nowej notatki.
 
-## Widżety pulpitu
+## Edycja pulpitu i widżety
 
-Na warstwie pod oknami (nad tapetą): **zegar analogowy** i **kalendarz kontrybucji GitHub**.
-Włącza się je w `settings.json` (`clockWidget.enabled`, `githubWidget.enabled`).
-**Przeciągnij** widżet myszą, żeby go przesunąć – pozycja zapisuje się w `settings.json`
-po puszczeniu. Rozmiar dopasowuje się do monitora (także pionowego).
+![Edycja pulpitu](docs/11-edycja-pulpitu-2560x1440.jpg)
+
+Widżety leżą na warstwie pod oknami (nad tapetą), więc są widoczne zawsze, gdy pulpit jest
+odsłonięty; gdy zwykłe (nie pływające) okna zasłaniają pulpit, widżety wstrzymują odświeżanie
+(statystyki, cava, zegary). Układ zapisuje się w `desktopWidgets` w `settings.json`.
+
+**Jak otworzyć edycję pulpitu**:
+
+- przycisk **„Dostosuj pulpit”** – pojawia się na dole po ok. sekundzie, gdy na bieżącym obszarze
+  roboczym nie ma okien, i znika, gdy otworzysz okno (`desktopEditButton`),
+- **prawy klik** na pustym pulpicie → „Dostosuj pulpit” (w tym menu też tapeta, motywy i ustawienia),
+- `SUPER` + `CTRL` + `E`,
+- panel ustawień → Pulpit → „Dostosuj pulpit”,
+- `qs -c hyprshell ipc call desktop toggleEdit` (`openEdit`, `closeEdit`).
+
+W edycji pulpit przygasa, pojawia się delikatna siatka, a z dołu wysuwa się **galeria** z kartami
+wszystkich widżetów (grupy Zegary / System / Audio / Inne, każda karta to działający podgląd).
+**Klik** w kartę dodaje widżet w wolnym miejscu, **przeciągnięcie** – tam, gdzie go upuścisz.
+Na pulpicie: przeciągnij widżet, żeby go przesunąć (przyciąga się do siatki, środka ekranu
+i krawędzi innych widżetów – widać wtedy prowadnice), **narożnik** zmienia rozmiar, **×** usuwa,
+**koło zębate** (albo prawy klik / dwuklik) otwiera opcje. `Delete` usuwa zaznaczony widżet,
+`Esc` zamyka opcje, a potem edycję (albo „Gotowe”). Każda zmiana zapisuje się od razu.
+Edycja działa na monitorze, na którym ją otwarto; przy kilku monitorach nowy widżet trafia na
+ten monitor, a w opcjach można go pokazać na wszystkich („Monitor: Ten / Wszystkie”).
+
+| Typ (`type`) | Widżet | Opcje (`options`) |
+| --- | --- | --- |
+| `clock-cookie` | Zegar analogowy „ciastko” (falisty, bez cyfr) | `seconds`, `accent` |
+| `clock-digital` | Duży zegar cyfrowy z datą | `seconds`, `h24`, `date`, `accent` |
+| `clock-minimal` | Cienki zegar analogowy | `seconds`, `ticks`, `accent` |
+| `clock-word` | Godzina słownie po polsku („za dziesięć ósma”, co 5 min) | `accent` |
+| `clock-flip` | Zegar klapkowy (animowane klapki) | `seconds`, `h24`, `accent` |
+| `clock-world` | Zegar światowy: tutaj + do 4 miast | `cities` (np. `"Tokio +9, Nowy Jork -5, Delhi +5:30"`), `accent` |
+| `sys-overview` | Przegląd: CPU, RAM, dysk `/`, temperatura, wykres CPU, czas pracy | `accent` |
+| `sys-cpu` / `sys-ram` | Pierścień obciążenia procesora / pamięci + wykres | `sparkline`, `accent` |
+| `sys-disk` | Zajętość dysku | `mount` (domyślnie `/`), `accent` |
+| `sys-net` | Pobieranie / wysyłanie z wykresami | `accent` |
+| `sys-temp` | Temperatura CPU (hwmon / thermal_zone; bez czujnika widżet się chowa) | `accent` (`auto` = kolor wg temperatury) |
+| `sys-battery` | Bateria (bez baterii widżet się chowa) | `accent` (`auto`) |
+| `sys-uptime` | Czas pracy i obciążenie | `accent` |
+| `viz-bars` | Widmo z `cava` – słupki | `mirrored`, `card`, `accent` |
+| `viz-wave` | Widmo – symetryczna fala | `card`, `accent` |
+| `viz-circle` | Widmo w pierścieniu wokół obracającej się okładki | `art`, `accent` |
+| `now-playing` | „Teraz gra”: okładka, tytuł, postęp, przyciski | `accent` |
+| `weather` | Pogoda z prognozą (ta sama usługa co na pasku) | `forecast`, `accent` |
+| `calendar` | Kalendarz miesiąca (‹ › zmienia miesiąc) | `weekNumbers`, `accent` |
+| `note` | Karteczka z własnym tekstem | `text`, `color` (`warn` / `good` / `accent` / `bad`) |
+| `github` | Kalendarz kontrybucji GitHub | – (login: `githubUser`) |
+
+`accent`: `"accent"`, `"alt"`, `"good"`, `"warn"`, `"bad"`, `"fg"` (kolory motywu) albo własny
+`"#rrggbb"`. Statystyki czyta jedna wspólna usługa (`/proc`, `/sys`, `df` – co 1,5 s, temperatura
+co 5 s, dysk i bateria co 30 s) i tylko wtedy, gdy jakiś widżet systemowy jest widoczny;
+wizualizery dzielą jeden proces `cava`, uruchamiany tylko, gdy wizualizer jest widoczny i coś gra
+(`visualizerEnabled`). Zablokowany ekran (hyprlock) nie jest wykrywany – widżety pod nim
+odświeżają się dalej, chyba że okna zasłaniają pulpit.
+
+```bash
+qs -c hyprshell ipc call desktop toggleEdit
+qs -c hyprshell ipc call settings get desktopWidgets
+```
+
+### Widżet GitHub
 
 Karta GitHub pokazuje publiczny kalendarz kontrybucji użytkownika `githubUser` (nazwę można
 też wpisać w samej karcie) – pobierany ze strony
@@ -766,6 +1139,21 @@ qs -c hyprshell ipc call github setUser octocat
 qs -c hyprshell ipc call github setYear 2025
 qs -c hyprshell ipc call github refresh
 ```
+
+## Pierwsze uruchomienie
+
+![Powitanie](docs/12-powitanie-2560x1440.jpg)
+
+Przy pierwszym starcie (brak `~/.local/state/hyprshell/welcome.json` albo `"welcomeShown": false`)
+wyspa na chwilę zmienia się w powitanie „Cześć, &lt;imię&gt;!” (imię z pola GECOS w `getent passwd`,
+zapasowo `$USER`), a potem z wyspy wysuwa się karta z pięcioma krokami: powitanie z logo,
+**motyw**, **pasek i skala** (styl, położenie, sekundy, skala interfejsu), **najważniejsze skróty**
+i zapowiedź **edycji pulpitu** („Dostosuj pulpit teraz” / „Zaczynamy”). `←` / `→` albo kropki –
+kroki, `Enter` – dalej, `Esc` – pomiń. Zakończenie albo pominięcie zapisuje `welcome.json`
+(`{ "welcomeShown": true, "version": "0.4.0" }`), więc powitanie nie wraca.
+
+Ponownie: panel ustawień → Pulpit → O programie → „Pokaż powitanie ponownie” albo
+`qs -c hyprshell ipc call shell showWelcome`. Wersja powłoki pochodzi z pliku `VERSION`.
 
 ## Panel multimediów
 
@@ -1158,6 +1546,11 @@ qs -c hyprshell ipc call github refresh
 qs -c hyprshell ipc call settings get barStyle
 qs -c hyprshell ipc call settings set barStyle '"flat"'
 qs -c hyprshell ipc call settings path
+qs -c hyprshell ipc call settings open terminal    # panel ustawień na sekcji (windows, terminal, bar …)
+
+# windows – okna Hyprlanda
+qs -c hyprshell ipc call windows toggleOpaque      # bieżące okno nieprzezroczyste / z powrotem
+qs -c hyprshell ipc call windows ruleSyntax        # składnia reguł w hyprshell-settings: v3 / v2 / lua
 
 qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ```
@@ -1165,8 +1558,10 @@ qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ## Odinstalowanie
 
 ```bash
-./uninstall.sh                      # usuwa konfigurację (pyta), dołączenie z hyprland.conf/.lua
-                                    # i ~/.config/hypr/hyprshell{.conf,.lua,-settings.lua}
+./uninstall.sh                      # usuwa konfigurację (pyta), dołączenie z hyprland.conf/.lua,
+                                    # ~/.config/hypr/hyprshell{.conf,.lua,-settings.conf,-settings.lua}
+                                    # oraz zmiany z Ustawienia → Terminal (bloki w kitty.conf,
+                                    # foot.ini, ~/.bashrc, ~/.zshrc + wygenerowane pliki)
 ./uninstall.sh --purge-quickshell   # dodatkowo usuwa Quickshell zbudowany przez install.sh
 ```
 
@@ -1177,6 +1572,8 @@ qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 | `--yes`, `-y` | Bez pytań |
 | `--dry-run` | Pokazuje, co zostałoby usunięte, niczego nie zmienia |
 
+Bloki `# >>> hyprshell >>>` … `# <<< hyprshell <<<` są usuwane z kopią zapasową
+(`plik.bak-DATA`); `~/.config/hyprshell/settings.json` i własne motywy zostają.
 Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh` → **Odinstaluj**).
 
 ## Rozwiązywanie problemów
@@ -1184,7 +1581,8 @@ Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh
 - **Logi**: `qs log -c hyprshell` (lub uruchom `qs -c hyprshell` w terminalu).
 - **Restart powłoki**: `SUPER` + `SHIFT` + `R` albo `qs kill -c hyprshell; qs -c hyprshell -n -d`.
 - **Brak ikon w launcherze** (same kafelki z literami): brak motywu ikon. Sprawdź
-  `ls /usr/share/icons`; doinstaluj `sudo apt install adwaita-icon-theme hicolor-icon-theme`
+  `ls /usr/share/icons`; doinstaluj `adwaita-icon-theme hicolor-icon-theme` (np.
+  `sudo apt install …`, `sudo pacman -S …`, `sudo dnf install …`)
   albo zmień `//@ pragma IconTheme …` w `~/.config/quickshell/hyprshell/shell.qml` na
   motyw, który masz (pragma musi być przed pierwszym `import`), i uruchom powłokę od nowa
   (`qs kill -c hyprshell; qs -c hyprshell -n -d`).
@@ -1217,9 +1615,23 @@ Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh
   `systemd-networkd` (np. serwerowe Ubuntu) wskaźnik nie pokaże danych.
 - **Blokada ekranu**: menu wywołuje `loginctl lock-session`, a gdy to nie zadziała –
   `hyprlock`. Na Ubuntu 25.x `hyprlock` nie jest w repo – skonfiguruj `hypridle`/inny locker.
-- **Błąd budowy „Qt … version 6.x”**: Twoje Ubuntu ma za stare Qt – patrz tabela wymagań.
-- **Crash po aktualizacji Qt** (`apt upgrade`): Quickshell używa prywatnego API Qt i
-  musi być przebudowany po każdej zmianie wersji Qt: `./install.sh --rebuild`.
+- **Błąd budowy „Qt … version 6.x”**: Twoja dystrybucja ma za stare Qt – patrz tabela wymagań.
+- **„Ten instalator… nieznana dystrybucja” / „nie jest obsługiwane”**: sprawdź
+  [Obsługiwane dystrybucje](#obsługiwane-dystrybucje). Zainstaluj Hyprlanda i Quickshell
+  samodzielnie i uruchom `./install.sh --no-deps`, albo spróbuj `--force`.
+- **„Brak wymaganych pakietów w repozytoriach”** (inna dystrybucja niż Ubuntu): nazwa pakietu
+  w [`scripts/distros.sh`](scripts/distros.sh) może być nieaktualna – zgłoś to (z wyjściem
+  `./install.sh --dry-run --yes`); do tego czasu zainstaluj odpowiednik ręcznie i użyj `--no-deps`.
+- **Arch: `pacman` pyta o konflikt (np. `pipewire-pulse` ↔ `pulseaudio`)**: instalator używa
+  `--noconfirm`, które przy konflikcie odpowiada „nie”. Rozwiąż konflikt ręcznie
+  (`sudo pacman -S pipewire-pulse`) i uruchom instalator ponownie.
+- **Fedora: Hyprlanda nie ma w repozytoriach**: `./install.sh --with-hyprland` (COPR
+  `lionheartp/Hyprland`, po pytaniu). Bez COPR: `--no-copr` – Quickshell zostanie zbudowany.
+- **Debian 13: „Repozytorium trixie-backports nie jest włączone”**: dodaj backports (polecenie
+  w [Uwagach dla dystrybucji](#uwagi-dla-poszczególnych-dystrybucji)) i `sudo apt update`.
+- **Crash po aktualizacji Qt** (`apt upgrade`, `pacman -Syu`, `dnf upgrade`): Quickshell
+  używa prywatnego API Qt i – gdy był budowany ze źródeł (albo z AUR) – musi być przebudowany
+  po każdej zmianie wersji Qt: `./install.sh --rebuild` (z AUR: `yay -S quickshell` ponownie).
 - **Mało RAM podczas kompilacji**: `HYPRSHELL_JOBS=2 ./install.sh --rebuild`.
 
 ## Licencja

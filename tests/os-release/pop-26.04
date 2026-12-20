@@ -1,0 +1,8 @@
+NAME="Pop!_OS"
+VERSION="26.04 LTS"
+ID=pop
+ID_LIKE="ubuntu debian"
+PRETTY_NAME="Pop!_OS 26.04 LTS"
+VERSION_ID="26.04"
+UBUNTU_CODENAME=resolute
+VERSION_CODENAME=resolute

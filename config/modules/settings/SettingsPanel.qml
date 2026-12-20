@@ -10,12 +10,12 @@ import "../../services"
 //                     qs -c hyprshell ipc call shell openSettings bar
 //
 // A glass sheet that drops out of the Dynamic Island, with a section rail on the left
-// (Wygląd, Pasek, Pulpit, Usługi) and grouped inset rows on the right: labels left,
+// (Wygląd, Pasek, Pulpit, Usługi, Okna, Terminal) and grouped inset rows on the right: labels left,
 // controls right. Everything is stored in ~/.config/hyprshell/settings.json (services/
 // Settings.qml) and applied live; the window rounding goes to Hyprland through
 // services/HyprSettings.qml.
 //
-// Keys: Esc – close (in a text field: leave the field) · Ctrl+1…4 or Ctrl+Tab – sections ·
+// Keys: Esc – close (in a text field: leave the field) · Ctrl+1…6 or Ctrl+Tab – sections ·
 // Tab – next control · arrows on a focused slider / segmented control.
 Scope {
     id: root
@@ -23,24 +23,32 @@ Scope {
     // Referencing the services creates them at startup: HyprSettings applies the stored
     // window rounding, ThemeService restores the palette.
     readonly property bool hyprSettingsReady: HyprSettings.ready
+    // Terminal keeps kitty / prompt colours in step with the theme (once applied).
+    readonly property bool terminalReady: Terminal.detected
     readonly property bool themeServiceReady: ThemeService.ready
 
     readonly property var sections: [
         { id: "appearance", name: "Wygląd", code: 0xF03D8, // palette
-          desc: "Motyw, skala, czcionki i rogi okien" },
+          desc: "Motyw, skala, czcionki i przejście tapet" },
         { id: "bar", name: "Pasek", code: 0xF035C,         // menu
           desc: "Wyspa lub płaski pasek, położenie, zegar, aplikacje" },
         { id: "desktop", name: "Pulpit", code: 0xF0379,    // monitor
-          desc: "Dock i widżety na pulpicie" },
+          desc: "Dock, widżety na pulpicie i informacje o programie" },
         { id: "services", name: "Usługi", code: 0xF0590,   // weather-cloudy
-          desc: "Pogoda, teksty piosenek, wizualizer" }
+          desc: "Pogoda, teksty piosenek, wizualizer" },
+        { id: "windows", name: "Okna", code: 0xF05AD,      // window-maximize
+          desc: "Rogi, przezroczystość wszystkich okien i aplikacji, przyciemnianie" },
+        { id: "terminal", name: "Terminal", code: 0xF018D, // console
+          desc: "Motyw, czcionka i wygląd kitty, znak zachęty powłoki" }
     ]
     // Keys reset by "Przywróć domyślne" in each section (Settings.defaults).
     readonly property var sectionKeys: ({
-        appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "windowRounding", "windowRoundingManaged", "shellRoundingFollow",
-                     "wallpaperTransition"],
+        appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "wallpaperTransition"],
+        windows: ["windowRounding", "windowRoundingManaged", "shellRoundingFollow", "windowOpacityManaged",
+                  "windowActiveOpacity", "windowInactiveOpacity", "windowFullscreenOpacity", "windowDimManaged",
+                  "windowDimInactive", "windowDimStrength", "windowAppOpacity"],
         bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount", "barApps", "barAppsScope", "barAppsGroup"],
-        desktop: ["dockEnabled", "dockAutoHide", "clockWidget", "githubWidget", "githubUser"],
+        desktop: ["dockEnabled", "dockAutoHide", "desktopWidgets", "desktopEditButton", "githubUser"],
         services: ["weatherEnabled", "weatherCity", "weatherUnits", "lyricsEnabled", "visualizerEnabled"]
     })
     readonly property int sectionIndex: Math.max(0, root.sections.findIndex(s => s.id === ShellState.settingsSection))
@@ -51,12 +59,6 @@ Scope {
         ShellState.settingsSection = root.sections[((i % n) + n) % n].id;
     }
     function pct(v: real): string { return Math.round(v * 100) + " %" }
-    // Desktop widget objects are replaced as a whole (JsonAdapter only notices assignments).
-    function setWidget(key: string, enabled: bool): void {
-        const o = Object.assign({}, Settings[key] ?? {});
-        o.enabled = enabled;
-        Settings[key] = o;
-    }
 
     // Keeps the window alive while the exit animation plays (common/Presence.qml).
     Presence {
@@ -116,7 +118,7 @@ Scope {
                 // Swallow clicks so they don't reach the dimmer.
                 MouseArea { anchors.fill: parent; enabled: panel.shown }
 
-                // Focus scope for the panel's own keys (Esc, Ctrl+1…4).
+                // Focus scope for the panel's own keys (Esc, Ctrl+1…6).
                 FocusScope {
                     id: keyRoot
                     anchors.fill: parent
@@ -126,7 +128,7 @@ Scope {
                         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
                         if (event.key === Qt.Key_Escape) {
                             root.close();
-                        } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
+                        } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_6) {
                             root.setSection(event.key - Qt.Key_1);
                         } else if (ctrl && event.key === Qt.Key_Tab) {
                             root.setSection(root.sectionIndex + 1);
@@ -520,72 +522,24 @@ Scope {
                                         }
                                     }
 
-                                    // ── Okna
+                                    // ── Okna (moved to their own section)
                                     SettingsGroup {
                                         title: "Okna"
-                                        footer: HyprSettings.lua
-                                            ? "Hyprland w trybie Lua: wartość trafia do ~/.config/hypr/hyprshell-settings.lua "
-                                              + "(wczytywanego przez hyprshell.lua), po czym Hyprland przeładowuje konfigurację."
-                                            : "Ustawiane przez hyprctl keyword decoration:rounding i ponawiane po każdym przeładowaniu konfiguracji Hyprlanda."
-
                                         SettingsRow {
-                                            label: "Zaokrąglenie rogów okien"
-                                            description: Settings.windowRoundingManaged
-                                                ? "Ustawia hyprshell (decoration:rounding)"
-                                                : "Z konfiguracji Hyprlanda" + (HyprSettings.hyprRounding >= 0 ? " (" + HyprSettings.hyprRounding + " px)" : "")
-                                                  + ". Przesuń suwak, aby hyprshell przejął to ustawienie."
-
-                                            Text {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: Math.round(roundSlider.liveValue) + " px"
-                                                color: roundSlider.dragging ? Theme.accent : Theme.fg
-                                                opacity: Settings.windowRoundingManaged || roundSlider.dragging ? 1 : 0.6
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontSize
-                                            }
+                                            label: "Rogi i przezroczystość okien"
+                                            description: "Zaokrąglenie, przezroczystość wszystkich okien i pojedynczych aplikacji, przyciemnianie nieaktywnych"
                                             PillButton {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                visible: Settings.windowRoundingManaged === true
-                                                text: "Z konfiguracji"
-                                                onClicked: Settings.windowRoundingManaged = false
-                                            }
-
-                                            below: RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: Theme.px(18)
-                                                ValueSlider {
-                                                    id: roundSlider
-                                                    Layout.fillWidth: true
-                                                    Layout.alignment: Qt.AlignVCenter
-                                                    from: 0; to: 30; stepSize: 1
-                                                    ticks: [10]
-                                                    value: Settings.windowRoundingManaged || HyprSettings.hyprRounding < 0
-                                                        ? HyprSettings.rounding : HyprSettings.hyprRounding
-                                                    onMoved: v => HyprSettings.preview(v)
-                                                    onCommitted: v => {
-                                                        Settings.windowRounding = Math.round(v);
-                                                        Settings.windowRoundingManaged = true;
-                                                    }
-                                                }
-                                                RoundingPreview {
-                                                    rounding: roundSlider.liveValue
-                                                }
-                                            }
-                                        }
-
-                                        SettingsRow {
-                                            label: "Zaokrąglaj też panele powłoki"
-                                            description: "Promienie paneli, kart i przycisków rosną razem z rogami okien (przy 10 px bez zmian)"
-                                            Toggle {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                checked: Settings.shellRoundingFollow === true
-                                                onToggled: v => Settings.shellRoundingFollow = v
+                                                text: "Otwórz Okna"
+                                                icon: 0xF05AD // window-maximize
+                                                variant: "accent"
+                                                onClicked: ShellState.settingsSection = "windows"
                                             }
                                         }
                                     }
 
                                     SectionReset {
-                                        note: "Skala, czcionki, zaokrąglenie i przejście tapet. Motyw i tapeta zostają bez zmian."
+                                        note: "Skala, czcionki i przejście tapet. Motyw i tapeta zostają bez zmian."
                                         onConfirmed: Settings.reset(root.sectionKeys.appearance)
                                     }
                                 }
@@ -725,28 +679,37 @@ Scope {
 
                                     SettingsGroup {
                                         title: "Widżety pulpitu"
-                                        footer: "Widżety przesuwa się, przeciągając je myszą – położenie zapisuje się samo."
+                                        footer: "Zegary, statystyki systemu, wizualizer, pogoda, kalendarz, karteczki i GitHub. "
+                                              + "Edycja: SUPER + CTRL + E, przycisk na pustym pulpicie albo prawy klik na pulpicie."
                                         SettingsRow {
-                                            label: "Zegar analogowy"
-                                            Toggle {
+                                            label: "Widżety pulpitu"
+                                            description: {
+                                                const n = Settings.widgets.length;
+                                                return n === 0 ? "Brak widżetów"
+                                                     : n + " " + (n === 1 ? "widżet" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "widżety" : "widżetów")
+                                                       + " · przeciągnij, zmień rozmiar i opcje w edycji pulpitu";
+                                            }
+                                            PillButton {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                checked: Settings.clockWidget?.enabled ?? true
-                                                onToggled: v => root.setWidget("clockWidget", v)
+                                                text: "Dostosuj pulpit"
+                                                icon: 0xF03EB // pencil
+                                                variant: "accent"
+                                                onClicked: ShellState.toggleDesktopEdit()
                                             }
                                         }
                                         SettingsRow {
-                                            label: "Aktywność na GitHubie"
-                                            description: "Siatka kontrybucji z ostatniego roku (publiczne API GitHuba)"
+                                            label: "Przycisk „Dostosuj pulpit”"
+                                            description: "Pokazuje się na dole, gdy na obszarze roboczym nie ma okien"
                                             Toggle {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                checked: Settings.githubWidget?.enabled ?? false
-                                                onToggled: v => root.setWidget("githubWidget", v)
+                                                checked: Settings.desktopEditButton !== false
+                                                onToggled: v => Settings.desktopEditButton = v
                                             }
                                         }
                                         SettingsRow {
-                                            enabled: Settings.githubWidget?.enabled ?? false
-                                            opacity: enabled ? 1 : 0.5
+                                            visible: Settings.widgets.some(w => w.type === "github")
                                             label: "Użytkownik GitHuba"
+                                            description: "Dla widżetu „GitHub”"
                                             SettingsField {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: Settings.githubUser ?? ""
@@ -757,8 +720,23 @@ Scope {
                                         }
                                     }
 
+                                    // ── O programie
+                                    SettingsGroup {
+                                        title: "O programie"
+                                        SettingsRow {
+                                            label: Theme.shellName
+                                            description: "Wersja " + (Welcome.version || "?") + " · powłoka Quickshell dla Hyprlanda"
+                                            PillButton {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "Pokaż powitanie ponownie"
+                                                icon: 0xF1821 // hand-wave
+                                                onClicked: ShellState.showWelcome()
+                                            }
+                                        }
+                                    }
+
                                     SectionReset {
-                                        note: "Dock i widżety (także ich położenie na ekranie)."
+                                        note: "Dock i widżety (wraca domyślny zestaw: zegar, przegląd systemu, wizualizer)."
                                         onConfirmed: Settings.reset(root.sectionKeys.desktop)
                                     }
                                 }
@@ -833,6 +811,21 @@ Scope {
                                         note: "Pogoda, teksty piosenek i wizualizer."
                                         onConfirmed: Settings.reset(root.sectionKeys.services)
                                     }
+                                }
+
+                                // ════════════════════════ Okna ════════════════════════
+                                WindowsPage {
+                                    visible: root.sections[root.sectionIndex].id === "windows"
+                                    Layout.fillWidth: true
+                                    escapeTarget: keyRoot
+                                    onResetRequested: Settings.reset(root.sectionKeys.windows)
+                                }
+
+                                // ════════════════════════ Terminal ════════════════════════
+                                TerminalPage {
+                                    visible: root.sections[root.sectionIndex].id === "terminal"
+                                    Layout.fillWidth: true
+                                    escapeTarget: keyRoot
                                 }
                             }
                         }

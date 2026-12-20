@@ -1,0 +1,7 @@
+NAME="Linux Mint"
+ID=linuxmint
+ID_LIKE="ubuntu debian"
+PRETTY_NAME="Linux Mint 23"
+VERSION_ID="23"
+VERSION_CODENAME=xenia
+UBUNTU_CODENAME=resolute

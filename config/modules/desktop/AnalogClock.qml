@@ -11,6 +11,11 @@ Item {
     id: root
 
     property real size: Theme.px(240)
+    // Seconds dot walking the rim (fixed at 12 when off), timer switch, hand colours.
+    property bool seconds: Settings.showSeconds
+    property bool running: true
+    property color minuteColor: Theme.accent
+    property color hourColor: Theme.accentAlt
     implicitWidth: root.size
     implicitHeight: root.size
 
@@ -34,7 +39,7 @@ Item {
         const m = d.getMinutes(), h = d.getHours() % 12, s = d.getSeconds();
         root.minuteAngle = root.step(root.minuteAngle, m * 6);
         root.hourAngle = root.step(root.hourAngle, h * 30 + m * 0.5);
-        root.secondAngle = Settings.showSeconds ? root.step(root.secondAngle, s * 6) : root.step(root.secondAngle, 0);
+        root.secondAngle = root.seconds ? root.step(root.secondAngle, s * 6) : root.step(root.secondAngle, 0);
         root.primed = true;
     }
     Component.onCompleted: root.tick()
@@ -42,7 +47,8 @@ Item {
     Timer {
         interval: 1000
         repeat: true
-        running: true
+        running: root.running
+        triggeredOnStart: true
         onTriggered: root.tick()
     }
 
@@ -111,7 +117,7 @@ Item {
             radius: width / 2
             x: root.c - width / 2
             y: root.c - length
-            color: Theme.accentAlt
+            color: root.hourColor
             antialiasing: true
         }
     }
@@ -126,7 +132,7 @@ Item {
             radius: width / 2
             x: root.c - width / 2
             y: root.c - length
-            color: Theme.accent
+            color: root.minuteColor
             antialiasing: true
         }
     }

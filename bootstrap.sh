@@ -23,6 +23,7 @@ set -euo pipefail
 hs_main() {
     local repo="${HYPRSHELL_REPO:-https://github.com/maciejmleczko-ux/quickshell-hyprland.git}"
     local ref="${HYPRSHELL_REF:-main}"
+    local name="hyprshell"    # project name for messages
     local dest="${HYPRSHELL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell/src}"
     local bold="" dim="" red="" green="" blue="" reset=""
     if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
@@ -42,22 +43,49 @@ hs_main() {
 
     [[ $EUID -ne 0 ]] || fail "Nie uruchamiaj jako root – instalator sam poprosi o sudo."
 
-    printf '%shyprshell%s %s– instalacja z %s (%s)%s\n' "$bold" "$reset" "$dim" "${repo%.git}" "$ref" "$reset"
+    printf '%s%s%s %s– instalacja z %s (%s)%s\n' "$bold" "$name" "$reset" "$dim" "${repo%.git}" "$ref" "$reset"
 
-    if ! command -v git >/dev/null 2>&1; then
-        command -v apt-get >/dev/null 2>&1 || fail "Brak git. Zainstaluj go i uruchom polecenie ponownie."
-        say "Do pobrania repozytorium potrzebny jest git."
+    # Missing git (or curl, needed later for the fonts): install with the distribution's
+    # package manager, after asking. Detection mirrors scripts/distros.sh (not cloned yet).
+    local -a need=()
+    command -v git >/dev/null 2>&1 || need+=(git)
+    command -v curl >/dev/null 2>&1 || need+=(curl)
+    if [[ ${#need[@]} -gt 0 ]]; then
+        local osid="" oslike="" pm_cmd="" manual=""
+        if [[ -r /etc/os-release ]]; then
+            # shellcheck source=/dev/null
+            osid="$(. /etc/os-release; printf '%s' "${ID:-}")"
+            # shellcheck source=/dev/null
+            oslike="$(. /etc/os-release; printf '%s' "${ID_LIKE:-}")"
+        fi
+        case " $osid $oslike " in
+            *" nixos "*) manual="nix-shell -p ${need[*]} --run 'bash <(curl -fsSL …/bootstrap.sh)'" ;;
+            *" gentoo "*) manual="sudo emerge --ask dev-vcs/git net-misc/curl" ;;
+            *" ubuntu "*|*" debian "*) command -v apt-get >/dev/null 2>&1 && pm_cmd="apt-get install -y" ;;
+            *" arch "*|*" archlinux "*) command -v pacman >/dev/null 2>&1 && pm_cmd="pacman -S --needed --noconfirm" ;;
+            *" fedora "*) command -v dnf >/dev/null 2>&1 && pm_cmd="dnf install -y" ;;
+            *suse*) command -v zypper >/dev/null 2>&1 && pm_cmd="zypper --non-interactive install" ;;
+            *" void "*) command -v xbps-install >/dev/null 2>&1 && pm_cmd="xbps-install -Sy" ;;
+        esac
+        if [[ -z "$pm_cmd" ]]; then
+            [[ -z "$manual" ]] || fail "Brak: ${need[*]}. Zainstaluj, np.: $manual"
+            fail "Brak: ${need[*]}. Zainstaluj je i uruchom polecenie ponownie."
+        fi
+        say "Do pobrania repozytorium potrzebne są: ${need[*]}."
         local reply="t"
         if [[ -n "$tty_in" ]]; then
-            read -r -p "   Zainstalować go teraz (sudo apt install git)? [T/n] " reply <"$tty_in" || reply=""
+            read -r -p "   Zainstalować teraz (sudo $pm_cmd ${need[*]})? [T/n] " reply <"$tty_in" || reply=""
         fi
-        [[ "${reply:-t}" =~ ^[TtYy] ]] || fail "Przerwano – bez git nie da się pobrać hyprshell."
+        [[ "${reply:-t}" =~ ^[TtYy] ]] || fail "Przerwano – bez ${need[*]} nie da się pobrać $name."
+        local -a cmd
+        read -r -a cmd <<<"$pm_cmd"
         if [[ -n "$tty_in" ]]; then
             # shellcheck disable=SC2024  # the redirect is only stdin for the sudo password prompt
-            sudo apt-get install -y git <"$tty_in" || fail "Nie udało się zainstalować git."
+            sudo "${cmd[@]}" "${need[@]}" <"$tty_in" || fail "Nie udało się zainstalować: ${need[*]}."
         else
-            sudo -n apt-get install -y git || fail "Nie udało się zainstalować git (brak terminala na hasło sudo)."
+            sudo -n "${cmd[@]}" "${need[@]}" || fail "Nie udało się zainstalować ${need[*]} (brak terminala na hasło sudo)."
         fi
+        command -v git >/dev/null 2>&1 || fail "Nadal brak git."
     fi
 
     if [[ -d "$dest/.git" ]]; then
@@ -76,7 +104,7 @@ hs_main() {
     elif [[ -e "$dest" && -n "$(ls -A "$dest" 2>/dev/null)" ]]; then
         fail "$dest istnieje i nie jest repozytorium git – usuń go albo ustaw HYPRSHELL_DIR."
     else
-        say "Pobieram hyprshell do $dest"
+        say "Pobieram $name do $dest"
         mkdir -p "$(dirname -- "$dest")"
         git clone --depth 1 --branch "$ref" "$repo" "$dest" || fail "git clone nie powiódł się (sieć? gałąź '$ref'?)."
     fi

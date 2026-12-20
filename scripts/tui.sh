@@ -35,12 +35,18 @@ OS_RELEASE="${HYPRSHELL_OS_RELEASE:-/etc/os-release}"
 DEMO=0
 [[ "${HYPRSHELL_TUI_DEMO:-0}" == 1 || "${HYPRSHELL_DRY_RUN:-0}" == 1 ]] && DEMO=1
 
+# Distribution detection and package data (family, package manager, support level).
+# shellcheck source=scripts/distros.sh
+source "$TUI_DIR/distros.sh"
+distro_detect "$OS_RELEASE"
+distro_pm_label; PM="$REPLY"
+
 # ═══════════════════════════════════════════════════════════════════ dane ══
 
-COMP_LABEL=("Zależności (apt)" "Quickshell" "Czcionki" "Konfiguracja powłoki" "Tapety" "Integracja z Hyprlandem")
+COMP_LABEL=("Zależności ($PM)" "Quickshell" "Czcionki" "Konfiguracja powłoki" "Tapety" "Integracja z Hyprlandem")
 COMP_DESC=(
-    "pakiety Qt 6, PipeWire, UPower, Hyprland"
-    "silnik powłoki: pakiet apt lub build"
+    "pakiety Qt 6, PipeWire, UPower, czcionki"
+    "silnik powłoki: pakiet lub build"
     "Inter + JetBrainsMono Nerd Font (ikony)"
     "~/.config/quickshell/hyprshell + skróty"
     "domyślne tapety → ~/Pictures/Wallpapers"
@@ -48,6 +54,8 @@ COMP_DESC=(
 )
 COMP_ON=(1 1 1 1 1 1)
 C_DEPS=0 C_QS=1 C_FONTS=2 C_CONFIG=3 C_WALLS=4 C_HYPR=5
+C_HYPRPKG=-1        # "Hyprland" (the compositor package) – added by detect_system when missing
+MANUAL=0            # 1 = no automatic packages on this distribution (NixOS, Gentoo, unknown, too old)
 
 QS_SRC=0            # 0 = auto (pakiet, jeśli jest), 1 = zawsze ze źródeł
 BAR=0 BAR0=0        # 0 = wyspa, 1 = płaski   (BAR0 = stan początkowy)
@@ -88,9 +96,8 @@ load_current_prefs() {
 
 SYS_OS="" SYS_HYPR="" SYS_QS="" QS_APT=0 IS_GIT=0 INSTALLED=0
 detect_system() {
-    # shellcheck source=/dev/null
-    [[ -r "$OS_RELEASE" ]] && SYS_OS="$(. "$OS_RELEASE"; printf '%s' "${PRETTY_NAME:-${NAME:-Linux}}")"
-    [[ -n "$SYS_OS" ]] || SYS_OS="$(uname -s)"
+    SYS_OS="$DISTRO_NAME"
+    [[ -n "$SYS_OS" && "$SYS_OS" != unknown ]] || SYS_OS="$(uname -s)"
     if command -v Hyprland >/dev/null 2>&1; then
         SYS_HYPR="$(Hyprland --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
     fi
@@ -102,8 +109,41 @@ detect_system() {
         SYS_QS="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
         [[ -n "$SYS_QS" ]] || SYS_QS="?"
     fi
-    if command -v apt-cache >/dev/null 2>&1 \
-        && apt-cache policy quickshell 2>/dev/null | grep -q 'Candidate: [0-9]'; then QS_APT=1; fi
+    # QS_APT = Quickshell comes from a package (repo / COPR / backports) – not a source build.
+    QS_APT=0
+    if (( DEMO )) || [[ -n "${HYPRSHELL_OS_RELEASE:-}" ]] || ! pm_present; then
+        [[ $DISTRO_QS_EXPECT == pkg || $DISTRO_QS_EXPECT == copr ]] && QS_APT=1
+    else
+        local cand
+        cand="$(pm_candidate quickshell)"
+        if [[ -n "$cand" ]] && ver_ge "$(upstream_ver "$cand")" "$QS_PKG_MIN"; then QS_APT=1
+        elif [[ $DISTRO_QS_EXPECT == copr ]]; then QS_APT=1
+        fi
+    fi
+    case "$DISTRO_QS_EXPECT" in
+        pkg) COMP_DESC[C_QS]="silnik powłoki: pakiet $PM" ;;
+        copr) COMP_DESC[C_QS]="silnik powłoki: z COPR (Fedora)" ;;
+        auto) COMP_DESC[C_QS]="silnik powłoki: pakiet z repo albo build" ;;
+        *) COMP_DESC[C_QS]="silnik powłoki: build ze źródeł (~10–15 min)" ;;
+    esac
+    (( QS_APT )) && [[ $DISTRO_QS_EXPECT == auto ]] && COMP_DESC[C_QS]="silnik powłoki: pakiet $PM"
+    # No automatic packages: NixOS, Gentoo, unknown or too old distributions.
+    if [[ $DISTRO_SUPPORT == none ]]; then
+        MANUAL=1; COMP_ON[C_DEPS]=0; COMP_ON[C_QS]=0
+        COMP_DESC[C_DEPS]="ręcznie – zob. README (Obsługiwane dystrybucje)"
+        COMP_DESC[C_QS]="ręcznie – zob. README"
+    fi
+    # The Hyprland compositor itself, when it is not installed yet.
+    if [[ -z "$SYS_HYPR" && $C_HYPRPKG -lt 0 && $MANUAL == 0 ]]; then
+        C_HYPRPKG=${#COMP_LABEL[@]}
+        COMP_LABEL+=("Hyprland")
+        case "$DISTRO_HYPR_SRC" in
+            official) COMP_DESC+=("kompozytor – pakiet hyprland ($PM)"); COMP_ON+=(1) ;;
+            backports) COMP_DESC+=("pakiet hyprland z $DISTRO_APT_TARGET"); COMP_ON+=(1) ;;
+            copr) COMP_DESC+=("z COPR $HYPR_COPR (pytanie o zgodę)"); COMP_ON+=(0) ;;
+            *) COMP_DESC+=("brak w repozytoriach – instrukcja w README"); COMP_ON+=(0) ;;
+        esac
+    fi
     git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 && IS_GIT=1
     [[ -d "$XDG_CONFIG_HOME/quickshell/hyprshell" ]] && INSTALLED=1
     return 0
@@ -340,15 +380,26 @@ draw_header() {
     for r in "${!LOGO_CACHE[@]}"; do
         OUT+=$'\e['"$(( TOP + r ));${col}H${LOGO_CACHE[$r]}"
     done
-    local sub="Dynamic Island shell dla Hyprlanda" sub2="Ubuntu 26.04 / 26.10"
-    local row=$(( TOP + 6 + GAP ))
-    center_col $(( ${#sub} + 3 + ${#sub2} )); col=$REPLY
+    # Dynamic Island shell dla Hyprlanda · arch/pacman · wsparcie: Eksperymentalne
+    local sub="Dynamic Island shell dla Hyprlanda" sub2 badge="$DISTRO_SUPPORT_LABEL" bst
+    sub2="$DISTRO_FAMILY${DISTRO_PM:+/$DISTRO_PM}"; [[ $DISTRO_FAMILY == unknown ]] && sub2="nieznana dystrybucja"
+    case "$DISTRO_SUPPORT" in
+        full) bst="$BOLD${FG[green]}" ;; experimental) bst="$BOLD${FG[yellow]}" ;; *) bst="$BOLD${FG[red]}" ;;
+    esac
+    local row=$(( TOP + 6 + GAP )) w3="wsparcie: "
+    center_col $(( ${#sub} + 3 + ${#sub2} + 3 + ${#w3} + ${#badge} )); col=$REPLY
     put "$row" "$col" "${FG[text]}" "$sub"
     put "$row" $(( col + ${#sub} )) "${FG[faint]}" " · "
-    put "$row" $(( col + ${#sub} + 3 )) "${FG[sub]}" "$sub2"
+    col=$(( col + ${#sub} + 3 ))
+    put "$row" "$col" "${FG[sub]}" "$sub2"
+    put "$row" $(( col + ${#sub2} )) "${FG[faint]}" " · "
+    col=$(( col + ${#sub2} + 3 ))
+    put "$row" "$col" "${FG[dim]}" "$w3"
+    put "$row" $(( col + ${#w3} )) "$bst" "$badge"
     # system info: ● Ubuntu 26.04 LTS   ● Hyprland 0.53.3   ○ Quickshell: brak
     local -a txt=() sty=()
-    txt+=("$SYS_OS"); sty+=("${FG[blue]}")
+    local os="$SYS_OS"; (( ${#os} > 34 )) && os="${os:0:33}…"
+    txt+=("$os"); sty+=("${FG[blue]}")
     if [[ -n "$SYS_HYPR" ]]; then txt+=("Hyprland $SYS_HYPR"); sty+=("${FG[green]}")
     else txt+=("Hyprland: brak"); sty+=("${FG[yellow]}"); fi
     if [[ -n "$SYS_QS" ]]; then txt+=("Quickshell $SYS_QS"); sty+=("${FG[green]}")
@@ -530,11 +581,22 @@ key_menu() {
 
 comp_toggle() {
     local i=$1
+    if (( MANUAL && (i == C_DEPS || i == C_QS) )); then
+        flash "Na tej dystrybucji pakiety instalujesz ręcznie – zob. README."
+        return 0
+    fi
+    if (( i == C_HYPRPKG && COMP_ON[i] == 0 )) && [[ $DISTRO_HYPR_SRC != official && $DISTRO_HYPR_SRC != backports && $DISTRO_HYPR_SRC != copr ]]; then
+        flash "Hyprlanda nie ma w repozytoriach $DISTRO_NAME – instrukcja w README."
+        return 0
+    fi
     COMP_ON[i]=$(( 1 - COMP_ON[i] ))
-    if (( i == C_QS && COMP_ON[C_QS] == 1 && COMP_ON[C_DEPS] == 0 )); then
-        COMP_ON[C_DEPS]=1; flash "Quickshell wymaga zależności z apt – zaznaczono też \"Zależności\"."
-    elif (( i == C_DEPS && COMP_ON[C_DEPS] == 0 && COMP_ON[C_QS] == 1 )); then
-        COMP_ON[C_QS]=0; flash "Bez zależności z apt nie da się zainstalować Quickshell – odznaczono go."
+    if (( (i == C_QS || i == C_HYPRPKG) && COMP_ON[i] == 1 && COMP_ON[C_DEPS] == 0 )); then
+        COMP_ON[C_DEPS]=1; flash "${COMP_LABEL[$i]} wymaga zależności ($PM) – zaznaczono też \"Zależności\"."
+    elif (( i == C_DEPS && COMP_ON[C_DEPS] == 0 )); then
+        local off=""
+        (( COMP_ON[C_QS] )) && COMP_ON[C_QS]=0 && off="Quickshell"
+        if (( C_HYPRPKG >= 0 && COMP_ON[C_HYPRPKG] )); then COMP_ON[C_HYPRPKG]=0; off="${off:+$off i }Hyprland"; fi
+        [[ -z "$off" ]] || flash "Bez zależności ($PM) nie da się zainstalować: $off – odznaczono."
     fi
 }
 
@@ -542,7 +604,6 @@ comp_desc() {
     local i=$1
     REPLY="${COMP_DESC[$i]}"
     if (( i == C_QS )) && [[ -n "$SYS_QS" ]]; then REPLY="już zainstalowany ($SYS_QS) – zostanie pominięty"; fi
-    if (( i == C_DEPS )) && [[ -n "$SYS_HYPR" ]]; then REPLY="Qt 6, PipeWire, UPower, NetworkManager"; fi
 }
 
 draw_components() {
@@ -571,7 +632,7 @@ draw_components() {
         put "$REPLY" "$PI" "$FLASH_ST" "${FLASH:0:IW}"
     else
         put "$REPLY" "$PI" "${FG[dim]}" "Zaznaczono $n z ${#COMP_LABEL[@]}"
-        local hint="sudo będzie potrzebne dla apt"
+        local hint="sudo będzie potrzebne dla $PM"
         (( COMP_ON[C_DEPS] )) || hint="bez sudo – tylko pliki w katalogu domowym"
         put "$REPLY" $(( PI + 17 )) "${FG[faint]}" "· $hint"
     fi
@@ -588,7 +649,11 @@ key_components() {
         space|x) comp_toggle "$COMP_I" ;;
         a|A)
             for i in "${!COMP_ON[@]}"; do (( COMP_ON[i] )) || any=1; done
-            for i in "${!COMP_ON[@]}"; do COMP_ON[i]=$any; done ;;
+            for i in "${!COMP_ON[@]}"; do COMP_ON[i]=$any; done
+            if (( MANUAL )); then COMP_ON[C_DEPS]=0; COMP_ON[C_QS]=0; fi
+            if (( C_HYPRPKG >= 0 )) && [[ $DISTRO_HYPR_SRC != official && $DISTRO_HYPR_SRC != backports && $DISTRO_HYPR_SRC != copr ]]; then
+                COMP_ON[C_HYPRPKG]=0
+            fi ;;
         enter|right)
             for i in "${!COMP_ON[@]}"; do (( COMP_ON[i] )) && any=1; done
             if (( any )); then SCREEN=options; else flash "Zaznacz co najmniej jeden element." "${FG[red]}"; fi ;;
@@ -719,6 +784,9 @@ build_args() {
     (( COMP_ON[C_CONFIG] )) || ARGS+=(--no-config)
     (( COMP_ON[C_WALLS] )) || ARGS+=(--no-wallpapers)
     (( COMP_ON[C_HYPR] )) && ARGS+=(--hypr-config)
+    if (( C_HYPRPKG >= 0 && COMP_ON[C_DEPS] )); then
+        if (( COMP_ON[C_HYPRPKG] )); then ARGS+=(--with-hyprland); else ARGS+=(--without-hyprland); fi
+    fi
     (( BAR != BAR0 )) && ARGS+=(--bar-style "$( (( BAR )) && echo flat || echo island)")
     (( THEME != THEME0 )) && ARGS+=(--theme "${THEME_IDS[$THEME]}")
     return 0
@@ -728,11 +796,26 @@ STEPS=() STEPS_SHORT=() TAGS=()
 build_steps() {
     STEPS=() STEPS_SHORT=() TAGS=()
     local a b c
-    (( COMP_ON[C_DEPS] )) && STEPS_SHORT+=("Zależności (apt, sudo)") && TAGS+=("Zależności")
+    if (( COMP_ON[C_DEPS] )); then
+        # the per-distribution command, short enough for the two-column layout (80×24)
+        case "$DISTRO_PM" in
+            apt) a="sudo apt-get install -y …" ;;
+            pacman) a="sudo pacman -Syu --needed …" ;;
+            dnf) a="sudo dnf install -y …" ;;
+            zypper) a="sudo zypper -n install …" ;;
+            xbps) a="sudo xbps-install -Sy …" ;;
+            *) a="Zależności ($PM, sudo)" ;;
+        esac
+        STEPS_SHORT+=("$a"); TAGS+=("Zależności")
+    fi
+    if (( C_HYPRPKG >= 0 && COMP_ON[C_HYPRPKG] )); then
+        STEPS_SHORT+=("Hyprland ($( [[ $DISTRO_HYPR_SRC == copr ]] && echo COPR || echo "$PM"))"); TAGS+=("Pakiet Hyprland")
+    fi
     if (( COMP_ON[C_QS] )); then
         if [[ -n "$SYS_QS" ]]; then a="Quickshell: już jest"
         elif (( QS_SRC == 1 || ! QS_APT )); then a="Quickshell: build ze źródeł"
-        else a="Quickshell: pakiet apt"; fi
+        elif [[ $DISTRO_QS_EXPECT == copr ]]; then a="Quickshell: COPR"
+        else a="Quickshell: pakiet $PM"; fi
         STEPS_SHORT+=("$a"); TAGS+=("Quickshell")
     fi
     (( COMP_ON[C_FONTS] )) && STEPS_SHORT+=("JetBrainsMono Nerd Font") && TAGS+=("Czcionki")
@@ -745,11 +828,23 @@ build_steps() {
         a="$b${b:+${c:+, }}$c"; STEPS_SHORT+=("${a^}"); TAGS+=("Ustawienia")
     fi
     (( COMP_ON[C_HYPR] )) && STEPS_SHORT+=("Dołączenie do hyprland.conf") && TAGS+=("Hyprland")
-    if (( COMP_ON[C_DEPS] )); then STEPS+=("Zależności systemowe przez apt (sudo)"); fi
+    if (( COMP_ON[C_DEPS] )); then
+        distro_install_cmdline
+        STEPS+=("Zależności: $REPLY …")
+    fi
+    if (( C_HYPRPKG >= 0 && COMP_ON[C_HYPRPKG] )); then
+        case "$DISTRO_HYPR_SRC" in
+            copr) STEPS+=("Hyprland: sudo dnf copr enable $HYPR_COPR + pakiet") ;;
+            backports) STEPS+=("Hyprland: pakiet z $DISTRO_APT_TARGET") ;;
+            *) STEPS+=("Hyprland: pakiet hyprland ($PM)") ;;
+        esac
+    fi
     if (( COMP_ON[C_QS] )); then
         if [[ -n "$SYS_QS" ]]; then STEPS+=("Quickshell: już jest ($SYS_QS) – pominięty")
         elif (( QS_SRC == 1 || ! QS_APT )); then STEPS+=("Quickshell: build ze źródeł (~10–15 min)")
-        else STEPS+=("Quickshell: pakiet z apt"); fi
+        elif [[ $DISTRO_QS_EXPECT == copr ]]; then STEPS+=("Quickshell: COPR $QS_COPR (pytanie o zgodę)")
+        elif [[ -n "$DISTRO_APT_TARGET" ]]; then STEPS+=("Quickshell: pakiet z $DISTRO_APT_TARGET")
+        else STEPS+=("Quickshell: pakiet quickshell ($PM)"); fi
     fi
     (( COMP_ON[C_FONTS] )) && STEPS+=("Pobranie JetBrainsMono Nerd Font")
     (( COMP_ON[C_CONFIG] )) && STEPS+=("Konfiguracja → ~/.config/quickshell/hyprshell")
@@ -836,7 +931,8 @@ draw_uninstall() {
     brow $r; put "$REPLY" "$PI" "$BOLD${FG[text]}" "Zostanie usunięte:"; r=$(( r + 1 ))
     local -a items=("~/.config/quickshell/hyprshell (konfiguracja powłoki)"
         "dołączenie hyprshell z hyprland.conf / hyprland.lua (z kopią)"
-        "~/.config/hypr/hyprshell.conf, hyprshell.lua, hyprshell-settings.lua")
+        "~/.config/hypr/hyprshell.conf, .lua, hyprshell-settings.conf/.lua"
+        "dopiski hyprshell w kitty.conf / foot.ini / .bashrc / .zshrc")
     local it
     for it in "${items[@]}"; do brow $r; put "$REPLY" "$PI" "${FG[red]}" "−"; put "$REPLY" $(( PI + 2 )) "${FG[sub]}" "$it"; r=$(( r + 1 )); done
     r=$(( r + 1 ))
@@ -845,9 +941,9 @@ draw_uninstall() {
     local lst="${FG[text]}"
     if (( UN_I == 0 )); then sel_bar "$r"; bst="${BG[sel]}$bst"; lst="${BG[sel]}$BOLD${FG[text]}"; put "$y" "$PI" "${BG[sel]}$BOLD${FG[blue]}" "❯"; fi
     put "$y" $(( PI + 2 )) "$bst" "$box"
-    put "$y" $(( PI + 6 )) "$lst" "Usuń też Quickshell (build z install.sh lub pakiet apt)"
+    put "$y" $(( PI + 6 )) "$lst" "Usuń też Quickshell (build z install.sh lub pakiet)"
     r=$(( r + 1 ))
-    brow $r; put "$REPLY" $(( PI + 6 )) "${FG[dim]}" "Zależności apt, czcionki i tapety zostaną."
+    brow $r; put "$REPLY" $(( PI + 6 )) "${FG[dim]}" "Pakiety systemowe, czcionki i tapety zostaną."
     buttons $(( UB - 1 )) $(( UN_I - 1 )) 0 "Odinstaluj" "Anuluj"
     draw_help "↑↓/tab" "ruch" "spacja" "zaznacz" "enter" "wybierz" "esc" "wstecz"
 }
@@ -883,7 +979,7 @@ ensure_sudo() {
     if sudo -n true 2>/dev/null; then sudo_keepalive; return 0; fi
     frame_begin; draw_header
     draw_panel "Uprawnienia administratora"
-    brow 0; put "$REPLY" "$PI" "${FG[text]}" "Instalator użyje sudo do apt (i instalacji Quickshell)."
+    brow 0; put "$REPLY" "$PI" "${FG[text]}" "Instalator użyje sudo do $PM (i instalacji Quickshell)."
     brow 1; put "$REPLY" "$PI" "${FG[dim]}" "Hasło trafia bezpośrednio do sudo – TUI go nie widzi ani nie zapisuje."
     draw_help "enter" "zatwierdź" "ctrl+c" "anuluj"
     frame_end
@@ -1076,7 +1172,7 @@ draw_done() {
         if [[ $JOB_KIND == uninstall ]]; then
             brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "hyprshell został usunięty (czas: $took)."
             brow 2; put "$REPLY" "$PI" "${FG[sub]}" "Przeładuj Hyprlanda:"; put "$REPLY" $(( PI + 21 )) "${FG[green]}" "hyprctl reload"
-            brow 3; put "$REPLY" "$PI" "${FG[sub]}" "Zależności apt i czcionki nie zostały usunięte."
+            brow 3; put "$REPLY" "$PI" "${FG[sub]}" "Pakiety systemowe i czcionki nie zostały usunięte."
         else
             brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "hyprshell jest gotowy"
             put "$REPLY" $(( PI + 21 )) "${FG[dim]}" " · czas: $took"
@@ -1238,8 +1334,9 @@ plain_main() {
     CMODE=0
     printf '\n'
     printf '%s\n' "${LOGO[@]}"
-    printf '\nDynamic Island shell dla Hyprlanda · Ubuntu 26.04 / 26.10\n'
-    printf '%s · Hyprland %s · Quickshell %s\n\n' "$SYS_OS" "${SYS_HYPR:-brak}" "${SYS_QS:-brak}"
+    printf '\nDynamic Island shell dla Hyprlanda\n'
+    printf '%s · %s%s · wsparcie: %s\n' "$SYS_OS" "$DISTRO_FAMILY" "${DISTRO_PM:+/$DISTRO_PM}" "$DISTRO_SUPPORT_LABEL"
+    printf 'Hyprland %s · Quickshell %s\n\n' "${SYS_HYPR:-brak}" "${SYS_QS:-brak}"
     printf '  1) Zainstaluj\n  2) Zaktualizuj\n  3) Odinstaluj\n  4) Wyjdź\n'
     local choice i
     read -r -p "Wybór [1]: " choice <&"$TTY_FD" || choice=4
@@ -1247,9 +1344,14 @@ plain_main() {
         1)
             printf '\nCo zainstalować?\n'
             for i in "${!COMP_LABEL[@]}"; do
-                if ask_yn "${COMP_LABEL[$i]} – ${COMP_DESC[$i]}?" y; then COMP_ON[i]=1; else COMP_ON[i]=0; fi
+                if (( MANUAL && (i == C_DEPS || i == C_QS) )); then
+                    printf '  %s – %s\n' "${COMP_LABEL[$i]}" "${COMP_DESC[$i]}"; continue
+                fi
+                local def=n; (( COMP_ON[i] )) && def=y
+                if ask_yn "${COMP_LABEL[$i]} – ${COMP_DESC[$i]}?" "$def"; then COMP_ON[i]=1; else COMP_ON[i]=0; fi
             done
             (( COMP_ON[C_QS] )) && COMP_ON[C_DEPS]=1
+            (( C_HYPRPKG >= 0 && COMP_ON[C_HYPRPKG] )) && COMP_ON[C_DEPS]=1
             if (( COMP_ON[C_QS] )) && ask_yn "Budować Quickshell zawsze ze źródeł?" n; then QS_SRC=1; fi
             if ask_yn "Płaski pasek zamiast wyspy?" n; then BAR=1; fi
             printf '\nMotywy:\n'

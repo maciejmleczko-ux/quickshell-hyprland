@@ -31,7 +31,7 @@ local reploc = { repeating = true, locked = true }
 -- sama (wyrasta z wyspy). Wyspa (hyprshell-island) jest nieprzezroczysta.
 hl.layer_rule({
     name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$" },
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings|desktop-edit|welcome)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
@@ -104,6 +104,10 @@ hl.bind("SUPER + CTRL + A", hl.dsp.exec_cmd(ipc .. "shell openSidebarTab calenda
 hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd(ipc .. "timers togglePomodoro"))
 hl.bind("SUPER + ALT + S", hl.dsp.exec_cmd(ipc .. "timers toggleStopwatch"))
 hl.bind("SUPER + CTRL + P", hl.dsp.exec_cmd(ipc .. "timers startTimer 25"))
+-- Edycja pulpitu: widżety (zegary, statystyki, wizualizer …) na pustym pulpicie.
+hl.bind("SUPER + CTRL + E", hl.dsp.exec_cmd(ipc .. "desktop toggleEdit"))
+-- Bieżące okno w pełni nieprzezroczyste / z powrotem (w trybie Lua niedostępne – brak `hyprctl dispatch setprop`).
+hl.bind("SUPER + CTRL + O", hl.dsp.exec_cmd(ipc .. "windows toggleOpaque"))
 
 -- ── Dock ──
 hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
@@ -113,7 +117,7 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c hyprshell -n -d"))
 hl.bind("SUPER + slash", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
--- Panel ustawień (skala, czcionki, zaokrąglenie rogów okien, motyw, pasek, dock …).
+-- Panel ustawień (skala, czcionki, motyw, pasek, dock, okna: rogi i przezroczystość, terminal …).
 hl.bind("SUPER + comma", hl.dsp.exec_cmd(ipc .. "shell toggleSettings"))
 
 -- ── Zasilanie ──
@@ -123,11 +127,11 @@ hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd(ipc .. "power lock"))
 hl.bind("SUPER + CTRL + S", hl.dsp.exec_cmd(ipc .. "power suspend"))
 
 -- ── Ustawienia z panelu powłoki ──
--- Panel ustawień (SUPER + ,) zapisuje tu zaokrąglenie rogów okien
--- (hl.config({ decoration = { rounding = N } })) i przeładowuje Hyprlanda – w trybie Lua
--- `hyprctl keyword` nie działa. Plik jest generowany; gdy go nie ma (albo nie da się go
--- wczytać), nic się nie dzieje. Wolisz ustawiać to sam? Usuń ten blok i ustaw
--- decoration.rounding w hyprland.lua.
+-- Panel ustawień (SUPER + , → Okna) zapisuje tu zaokrąglenie rogów, przezroczystość
+-- i przyciemnianie okien (hl.config({ decoration = { … } })) oraz reguły przezroczystości
+-- aplikacji (hl.window_rule) i przeładowuje Hyprlanda – w trybie Lua `hyprctl keyword` nie
+-- działa. Plik jest generowany; gdy go nie ma (albo nie da się go wczytać), nic się nie
+-- dzieje. Wolisz ustawiać to sam? Usuń ten blok i ustaw decoration.* w hyprland.lua.
 pcall(function()
     local base = os.getenv("XDG_CONFIG_HOME")
     if base == nil or base == "" then base = os.getenv("HOME") .. "/.config" end

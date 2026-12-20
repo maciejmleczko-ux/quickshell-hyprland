@@ -12,6 +12,9 @@ import "../services"
 Singleton {
     id: root
 
+    // Name shown by the welcome, the logo (common/Logo.qml) and "O programie".
+    readonly property string shellName: "hyprshell"
+
     // Active palette: { bg, bgAlt, surface, surfaceHi, fg, fgDim, accent, accentAlt,
     // good, warn, bad, islandBg?, scrim? } plus `dark` (bool). Set by ThemeService.
     property var colors: ({
