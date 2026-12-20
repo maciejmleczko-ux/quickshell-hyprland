@@ -3,7 +3,7 @@
     "name": "Solarized Dark",
     "dark": true,
     "order": 110,
-    "wallpaper": "../assets/wallpapers/hyprshell-solarized.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-solarized.jpg",
     "colors": {
         "bg": "#002b36",
         "bgAlt": "#00232c",

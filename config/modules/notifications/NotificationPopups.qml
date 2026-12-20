@@ -99,7 +99,7 @@ Scope {
         // at the bottom (Settings.barPosition) they sit 12 px from the top edge instead.
         margins.top: Theme.barAtBottom ? 0 : Math.max(0, Theme.islandBottom + Theme.gap - root.pad)
 
-        WlrLayershell.namespace: "hyprshell-notifications"
+        WlrLayershell.namespace: "luashell-notifications"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore

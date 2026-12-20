@@ -7,7 +7,7 @@ import Qt5Compat.GraphicalEffects
 import "../../common"
 
 // Application launcher overlay. Open/close via ShellState.launcherOpen
-// (qs -c hyprshell ipc call shell toggleLauncher).
+// (qs -c luashell ipc call shell toggleLauncher).
 //
 // A glass sheet that drops out of the Dynamic Island: top-centre, just below the island,
 // scaling / fading from the island's bottom edge and retreating into it on close. Its
@@ -83,7 +83,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-launcher"
+            WlrLayershell.namespace: "luashell-launcher"
             WlrLayershell.layer: WlrLayer.Overlay
             // While closing: no keyboard grab and clicks go through (never block input
             // during the exit animation).

@@ -64,7 +64,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-media"
+            WlrLayershell.namespace: "luashell-media"
             WlrLayershell.layer: WlrLayer.Overlay
             // Keyboard while open; released while a file dialog is up and during the exit.
             WlrLayershell.keyboardFocus: win.shown && !win.picking ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

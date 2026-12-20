@@ -3,7 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Quick notes of the sidebar, persisted in ~/.local/state/hyprshell/notes.json:
+// Quick notes of the sidebar, persisted in ~/.local/state/luashell/notes.json:
 //   { "notes": [ { "id": "…", "text": "…", "done": false, "created": 1766150000000 } ] }
 // Newest first. The file is watched, so edits made by hand show up immediately.
 Singleton {
@@ -11,7 +11,7 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")
-    readonly property string stateFile: root.stateHome + "/hyprshell/notes.json"
+    readonly property string stateFile: root.stateHome + "/luashell/notes.json"
 
     property bool ready: false
     readonly property var notes: store.notes

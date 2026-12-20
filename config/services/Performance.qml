@@ -8,7 +8,7 @@ import "perf.js" as Perf
 // "auto" switches to the low profile while the computer runs on battery (UPower).
 //
 // Consumers read the knobs here or through Theme:
-//   Theme.reduceMotion / reduceTransparency  (also forced by the HYPRSHELL_REDUCE_* env flags)
+//   Theme.reduceMotion / reduceTransparency  (also forced by the LUASHELL_REDUCE_* env flags)
 //   Theme.shadows                            GlassPanel knock-out shadows
 //   Theme.thumbHeight                        wallpaper carousel thumbnail decode height
 //   Cava (cavaFps), SystemStats (statsMs), HyprSettings (Hyprland effects, opt-in)

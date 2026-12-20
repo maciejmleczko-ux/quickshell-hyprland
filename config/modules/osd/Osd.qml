@@ -7,7 +7,7 @@ import "../../common"
 import "../../services"
 
 // Volume / brightness on-screen display (bottom-centre pill).
-// Hyprland binds:  qs -c hyprshell ipc call media volumeUp   (etc.)
+// Hyprland binds:  qs -c luashell ipc call media volumeUp    (etc.)
 Scope {
     id: root
 
@@ -122,7 +122,7 @@ Scope {
             margins.bottom: Math.max(0, Math.round(osdWin.screenH * 0.075) - osdWin.pad)
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-osd"
+            WlrLayershell.namespace: "luashell-osd"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 

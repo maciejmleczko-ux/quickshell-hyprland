@@ -6,12 +6,12 @@ import "../../common"
 import "../../services"
 
 // Settings panel ("Ustawienia"): SUPER + , · right click on the cog in the bar · the cog in
-// the sidebar rail · qs -c hyprshell ipc call shell toggleSettings
-//                     qs -c hyprshell ipc call shell openSettings bar
+// the sidebar rail · qs -c luashell ipc call shell toggleSettings
+//                     qs -c luashell ipc call shell openSettings bar
 //
 // A glass sheet that drops out of the Dynamic Island, with a section rail on the left
 // (Wygląd, Pasek, Pulpit, Usługi, Okna, Terminal) and grouped inset rows on the right: labels left,
-// controls right. Everything is stored in ~/.config/hyprshell/settings.json (services/
+// controls right. Everything is stored in ~/.config/luashell/settings.json (services/
 // Settings.qml) and applied live; the window rounding goes to Hyprland through
 // services/HyprSettings.qml.
 //
@@ -77,7 +77,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-settings"
+            WlrLayershell.namespace: "luashell-settings"
             WlrLayershell.layer: WlrLayer.Overlay
             // While closing: no keyboard grab, clicks go through.
             WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -398,7 +398,7 @@ Scope {
                                         SettingsRow {
                                             label: "Przejście tapet"
                                             description: Theme.reduceMotion
-                                                ? (Theme.envReduceMotion ? "HYPRSHELL_REDUCE_MOTION jest włączone" : "Tryb oszczędny (Pulpit → Wydajność)")
+                                                ? (Theme.envReduceMotion ? "LUASHELL_REDUCE_MOTION jest włączone" : "Tryb oszczędny (Pulpit → Wydajność)")
                                                   + " – zawsze krótkie przenikanie"
                                                 : "Zmiana tapety na pulpicie: z karuzeli, pokazu slajdów i z terminala. "
                                                   + "„Koło” rośnie od zastosowanej karty"
@@ -422,7 +422,7 @@ Scope {
                                             id: uiScaleRow
                                             label: "Skala interfejsu"
                                             description: Theme.uiScaleFromEnv
-                                                ? "Ustawiona zmienną HYPRSHELL_UI_SCALE=" + Theme.envUiScale
+                                                ? "Ustawiona zmienną LUASHELL_UI_SCALE=" + Theme.envUiScale
                                                   + " – ma pierwszeństwo przed suwakiem. Usuń ją z konfiguracji Hyprlanda, aby skalować tutaj."
                                                 : "Pasek, panele, odstępy i tekst"
                                             descriptionColor: Theme.uiScaleFromEnv ? Theme.warn : Theme.fgDim
@@ -750,7 +750,7 @@ Scope {
                                         SettingsRow {
                                             label: "Oszczędzaj efekty Hyprlanda"
                                             description: "Gdy tryb oszczędny działa: 1 przebieg rozmycia i bez cieni okien "
-                                                       + "(plik hyprshell-settings, jak w sekcji Okna); wyłączone – Twoja konfiguracja"
+                                                       + "(plik luashell-settings, jak w sekcji Okna); wyłączone – Twoja konfiguracja"
                                             Toggle {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 checked: Settings.hyprEcoManaged === true
@@ -762,6 +762,15 @@ Scope {
                                     // ── O programie
                                     SettingsGroup {
                                         title: "O programie"
+                                        Item {
+                                            Layout.fillWidth: true
+                                            implicitHeight: aboutLogo.implicitHeight + Theme.px(32)
+                                            Logo {
+                                                id: aboutLogo
+                                                anchors.centerIn: parent
+                                                size: Theme.px(56)
+                                            }
+                                        }
                                         SettingsRow {
                                             label: Theme.shellName
                                             description: "Wersja " + (Welcome.version || "?") + " · powłoka Quickshell dla Hyprlanda"

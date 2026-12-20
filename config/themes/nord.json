@@ -3,7 +3,7 @@
     "name": "Nord",
     "dark": true,
     "order": 50,
-    "wallpaper": "../assets/wallpapers/hyprshell-nord.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-nord.jpg",
     "colors": {
         "bg": "#2e3440",
         "bgAlt": "#272c36",

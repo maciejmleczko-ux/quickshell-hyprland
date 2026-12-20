@@ -7,8 +7,8 @@ import "../../services"
 import "../settings" as S
 
 // First-run welcome. Opens by itself on the first start (services/Welcome.qml – no
-// ~/.local/state/hyprshell/welcome.json yet) and again with
-//     qs -c hyprshell ipc call shell showWelcome     or  settings → Pulpit → O programie.
+// ~/.local/state/luashell/welcome.json yet) and again with
+//     qs -c luashell ipc call shell showWelcome      or  settings → Pulpit → O programie.
 //
 // The island first morphs into a greeting ("Cześć, <imię>!", ShellState.welcomeGreeting,
 // IslandWindow "greet"), then the screen dims and a glass card drops out of the island with
@@ -70,7 +70,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-welcome"
+            WlrLayershell.namespace: "luashell-welcome"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: win.presented ? null : passThrough
@@ -387,7 +387,7 @@ Scope {
         id: stepKeys
         Item {
             id: keysPage
-            // Mirrors hypr/hyprshell.conf (and the cheat sheet).
+            // Mirrors hypr/luashell.conf (and the cheat sheet).
             readonly property var binds: [
                 [["SUPER", "D"], "Launcher aplikacji (też SUPER + Spacja)"],
                 [["SUPER", ","], "Ustawienia"],

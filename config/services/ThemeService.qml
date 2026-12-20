@@ -7,7 +7,7 @@ import "../common"
 
 // Colour themes. A theme = palette + paired wallpaper, defined in a JSON file:
 //   built-in:  <shell>/themes/*.json
-//   your own:  ~/.config/hyprshell/themes/*.json   (same "id" as a built-in one overrides it)
+//   your own:  ~/.config/luashell/themes/*.json    (same "id" as a built-in one overrides it)
 //
 //   {
 //     "id": "my-theme", "name": "My theme", "dark": true, "order": 100,
@@ -21,19 +21,19 @@ import "../common"
 //   "preset"    – colours from the selected theme; picking another wallpaper keeps the colours.
 //   "wallpaper" – colours are derived from the current wallpaper (ColorQuantizer) and follow it.
 //
-// State: ~/.local/state/hyprshell/theme.json  { "theme": "<id>", "mode": "preset", "colors": {…} }
+// State: ~/.local/state/luashell/theme.json   { "theme": "<id>", "mode": "preset", "colors": {…} }
 // ("colors" caches the last palette so the shell starts with the right colours immediately.)
 //
-// From the terminal / Hyprland binds:  qs -c hyprshell ipc call theme <function>
+// From the terminal / Hyprland binds:  qs -c luashell ipc call theme <function>
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string configHome: Quickshell.env("XDG_CONFIG_HOME") || (root.home + "/.config")
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")
-    readonly property string stateFile: root.stateHome + "/hyprshell/theme.json"
+    readonly property string stateFile: root.stateHome + "/luashell/theme.json"
     readonly property string builtinDir: Quickshell.shellPath("themes")
-    readonly property string userDir: root.configHome + "/hyprshell/themes"
+    readonly property string userDir: root.configHome + "/luashell/themes"
 
     readonly property string defaultTheme: "catppuccin-mocha"
 
@@ -107,7 +107,7 @@ Singleton {
         if (id === "wallpaper" || id === "auto") { root.fromWallpaper(); return; }
         const t = root.find(id);
         if (!t) {
-            console.warn("hyprshell: unknown theme", id, "- available:", root.themeIds.join(", "));
+            console.warn("luashell: unknown theme", id, "- available:", root.themeIds.join(", "));
             return;
         }
         store.theme = t.id;
@@ -168,7 +168,7 @@ Singleton {
             // in hyprland.lua instead (README → "Motywy").
             if (!root._luaNoticeShown) {
                 root._luaNoticeShown = true;
-                console.info("hyprshell: Hyprland uses a Lua config - window border colours are not synced with the theme");
+                console.info("luashell: Hyprland uses a Lua config - window border colours are not synced with the theme");
             }
             return;
         }
@@ -240,14 +240,14 @@ Singleton {
         try {
             obj = JSON.parse(text);
         } catch (e) {
-            console.warn("hyprshell: invalid theme file", file, "-", e);
+            console.warn("luashell: invalid theme file", file, "-", e);
             return;
         }
         const dir = file.slice(0, file.lastIndexOf("/"));
         const builtin = file.startsWith(root.builtinDir + "/");
         const fname = file.slice(file.lastIndexOf("/") + 1).replace(/\.json$/i, "");
         if (!obj || typeof obj !== "object" || !obj.colors || typeof obj.colors !== "object") {
-            console.warn("hyprshell: theme file", file, "has no \"colors\" object");
+            console.warn("luashell: theme file", file, "has no \"colors\" object");
             return;
         }
         const colors = {};
@@ -257,7 +257,7 @@ Singleton {
             if (typeof v === "string" && v.trim() !== "") colors[k] = v.trim();
         }
         if (!colors.bg || !colors.fg || !colors.accent) {
-            console.warn("hyprshell: theme file", file, "needs at least bg, fg and accent");
+            console.warn("luashell: theme file", file, "needs at least bg, fg and accent");
             return;
         }
         const p = Object.assign({}, root._parsed);

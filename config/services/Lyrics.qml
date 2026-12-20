@@ -10,7 +10,7 @@ import "../modules/media/parse.js" as Parse
 //   1. a file picked by hand for this track (loadFile(), also saved to the cache),
 //   2. local .lrc files: ~/Music/Lyrics/ (and ~/Muzyka/Lyrics/) "<artist> - <title>.lrc"
 //      or "<title>.lrc", and next to a local track ("song.flac" → "song.lrc"),
-//   3. the cache: ~/.cache/hyprshell/lyrics/<artist> - <title>.lrc,
+//   3. the cache: ~/.cache/luashell/lyrics/<artist> - <title>.lrc,
 //   4. LRCLIB (https://lrclib.net, no API key) – only when Settings.lyricsEnabled, because
 //      it sends the artist, title, album and duration to lrclib.net. Results are cached.
 //
@@ -39,7 +39,7 @@ Singleton {
     readonly property int currentIndex: root.synced ? Parse.lineIndexAt(root.lines, Media.position - root.offset) : -1
 
     readonly property string home: Quickshell.env("HOME") ?? ""
-    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache")) + "/hyprshell/lyrics"
+    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache")) + "/luashell/lyrics"
     readonly property var lyricsDirs: [root.home + "/Music/Lyrics", root.home + "/Muzyka/Lyrics"]
     readonly property string api: "https://lrclib.net/api"
 
@@ -190,7 +190,7 @@ Singleton {
             done(xhr.status, body);
         };
         xhr.open("GET", url);
-        xhr.setRequestHeader("Lrclib-Client", "hyprshell (Quickshell)");
+        xhr.setRequestHeader("Lrclib-Client", "luashell (Quickshell)");
         xhr.send();
         timer.start();
     }

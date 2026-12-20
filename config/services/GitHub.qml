@@ -12,7 +12,7 @@ import Quickshell.Io
 // (older markup with <span class="sr-only"> inside the <td> is understood too). If GitHub
 // stops sending counts, levels (0–4) are still shown and `total` sums what is known.
 //
-// Cached per user and year in ~/.local/state/hyprshell/github-<user>-<year>.json; the
+// Cached per user and year in ~/.local/state/luashell/github-<user>-<year>.json; the
 // current year is refreshed every 6 h (and on demand), past years only when asked.
 Singleton {
     id: root
@@ -46,7 +46,7 @@ Singleton {
     readonly property int displayTotal: root.total >= 0 ? root.total : root.sum
 
     function cacheFile(user: string, year: int): string {
-        return root.stateHome + "/hyprshell/github-" + user.replace(/[^A-Za-z0-9_.-]/g, "_") + "-" + year + ".json";
+        return root.stateHome + "/luashell/github-" + user.replace(/[^A-Za-z0-9_.-]/g, "_") + "-" + year + ".json";
     }
 
     function pad2(n: int): string { return n < 10 ? "0" + n : "" + n }

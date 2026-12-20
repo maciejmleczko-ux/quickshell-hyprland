@@ -3,7 +3,7 @@
     "name": "Kanagawa",
     "dark": true,
     "order": 90,
-    "wallpaper": "../assets/wallpapers/hyprshell-kanagawa.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-kanagawa.jpg",
     "colors": {
         "bg": "#1f1f28",
         "bgAlt": "#16161d",

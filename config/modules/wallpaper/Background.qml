@@ -29,7 +29,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     WlrLayershell.layer: WlrLayer.Background
-    WlrLayershell.namespace: "hyprshell-wallpaper"
+    WlrLayershell.namespace: "luashell-wallpaper"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     readonly property string mode: {
@@ -116,7 +116,7 @@ PanelWindow {
             anim.from = 0;
             anim.start();
         } else if (b.status === Image.Error) {
-            console.warn("hyprshell: cannot load wallpaper", win.backUrl, "- using the default one");
+            console.warn("luashell: cannot load wallpaper", win.backUrl, "- using the default one");
             if (win.backUrl !== win.fallback) {
                 win.backUrl = win.fallback;
                 b.source = win.fallback;

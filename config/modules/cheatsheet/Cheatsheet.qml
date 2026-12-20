@@ -5,9 +5,9 @@ import Quickshell.Wayland
 import "../../common"
 
 // Keyboard shortcut cheat sheet (SUPER + / or SUPER + F1).
-// Open/close via ShellState.cheatsheetOpen (qs -c hyprshell ipc call shell toggleCheatsheet).
+// Open/close via ShellState.cheatsheetOpen (qs -c luashell ipc call shell toggleCheatsheet).
 //
-// `groups` below MUST mirror the binds in hypr/hyprshell.conf and hypr/hyprshell.lua
+// `groups` below MUST mirror the binds in hypr/luashell.conf and hypr/luashell.lua
 // (same combos, Hyprland key names). `keys` = alternative combos for one action,
 // `then` = a key pressed afterwards inside a shell menu (not a Hyprland bind).
 Scope {
@@ -172,7 +172,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-cheatsheet"
+            WlrLayershell.namespace: "luashell-cheatsheet"
             WlrLayershell.layer: WlrLayer.Overlay
             // While closing: no keyboard grab, clicks go through.
             WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

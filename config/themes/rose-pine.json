@@ -3,7 +3,7 @@
     "name": "Rosé Pine",
     "dark": true,
     "order": 60,
-    "wallpaper": "../assets/wallpapers/hyprshell-rose-pine.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-rose-pine.jpg",
     "colors": {
         "bg": "#1f1d2e",
         "bgAlt": "#191724",

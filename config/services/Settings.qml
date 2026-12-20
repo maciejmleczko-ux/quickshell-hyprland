@@ -5,13 +5,13 @@ import Quickshell.Io
 import "../common"
 import "../modules/desktop/desktop.js" as Desk
 
-// User settings, persisted in ~/.config/hyprshell/settings.json ($XDG_CONFIG_HOME respected).
+// User settings, persisted in ~/.config/luashell/settings.json ($XDG_CONFIG_HOME respected).
 // The file is created with defaults on first write and watched for edits made by hand.
 // Every module reads its options from here; change them in the file or via IPC `settings`.
 Singleton {
     id: root
 
-    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/hyprshell"
+    readonly property string dir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/luashell"
     readonly property string path: root.dir + "/settings.json"
     property bool ready: false
 
@@ -62,7 +62,7 @@ Singleton {
     property alias visualizerEnabled: adapter.visualizerEnabled // cava
 
     // ── Appearance (settings panel, SUPER + ,) ───────────────────
-    // Theme.qml reads these; HYPRSHELL_UI_SCALE in the environment overrides uiScale.
+    // Theme.qml reads these; LUASHELL_UI_SCALE in the environment overrides uiScale.
     property alias uiScale: adapter.uiScale                // 0.75 … 1.75, every size
     property alias fontScale: adapter.fontScale            // 0.8 … 1.5, font sizes only
     property alias uiFont: adapter.uiFont                  // "" = Inter

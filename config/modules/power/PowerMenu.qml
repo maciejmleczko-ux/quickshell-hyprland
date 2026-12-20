@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import "../../common"
 
 // Fullscreen power menu. Open/close via ShellState.powerMenuOpen
-// (qs -c hyprshell ipc call shell togglePowerMenu).
+// (qs -c luashell ipc call shell togglePowerMenu).
 //
 // A row of glass tiles (wraps on narrow / portrait screens) that scales and fades out of
 // the Dynamic Island and back into it. Destructive actions (Uruchom ponownie, Wyłącz) are
@@ -39,7 +39,7 @@ Scope {
 
     function runKey(key: string): void { root.run(root.actions.findIndex(a => a.key === key)) }
 
-    // Direct actions without the menu: qs -c hyprshell ipc call power <function>
+    // Direct actions without the menu: qs -c luashell ipc call power <function>
     // (bound: lock SUPER+CTRL+L, suspend SUPER+CTRL+S; the rest via SUPER+Escape).
     IpcHandler {
         target: "power"
@@ -68,7 +68,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-power"
+            WlrLayershell.namespace: "luashell-power"
             WlrLayershell.layer: WlrLayer.Overlay
             // While closing: no keyboard grab, clicks go through.
             WlrLayershell.keyboardFocus: win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

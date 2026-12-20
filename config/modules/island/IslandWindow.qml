@@ -172,12 +172,12 @@ PanelWindow {
         if ((page === "media" && win.mode === "mediaFull") || (page === "weather" && win.mode === "weather")) win.collapse();
         else win.expand(page);
     }
-    // SUPER+I (qs -c hyprshell ipc call island toggle): only the focused monitor reacts.
+    // SUPER+I (qs -c luashell ipc call island toggle): only the focused monitor reacts.
     Connections {
         target: ShellState
         function onIslandToggleRequested(): void { if (win.peeksHere) win.toggle("media") }
     }
-    // qs -c hyprshell ipc call weather toggle
+    // qs -c luashell ipc call weather toggle
     Connections {
         target: Weather
         function onCardToggleRequested(): void { if (win.peeksHere) win.toggle("weather") }
@@ -224,7 +224,7 @@ PanelWindow {
     // Hide over fullscreen windows.
     visible: !(win.monitor?.activeWorkspace?.hasFullscreen ?? false)
 
-    WlrLayershell.namespace: "hyprshell-island"
+    WlrLayershell.namespace: "luashell-island"
     // Top: above normal windows; launcher / power menu / pickers / popups are Overlay, so they stay above.
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

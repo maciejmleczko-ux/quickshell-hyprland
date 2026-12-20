@@ -13,7 +13,7 @@ Singleton {
     id: root
 
     // Name shown by the welcome, the logo (common/Logo.qml) and "O programie".
-    readonly property string shellName: "hyprshell"
+    readonly property string shellName: "luashell"
 
     // Active palette: { bg, bgAlt, surface, surfaceHi, fg, fgDim, accent, accentAlt,
     // good, warn, bad, islandBg?, scrim? } plus `dark` (bool). Set by ThemeService.
@@ -67,10 +67,16 @@ Singleton {
     // HiDPI is Hyprland's job (`scale` in the monitor rule); uiScale is only for fine-tuning,
     // e.g. 1.15 for slightly bigger text. Set it in the settings panel (SUPER + ,), which
     // stores Settings.uiScale, or force it from the environment (wins over the panel):
-    //   env = HYPRSHELL_UI_SCALE,1.15   (hyprland.conf; restart qs)  – see README.
+    //   env = LUASHELL_UI_SCALE,1.15    (hyprland.conf; restart qs)  – see README.
     // Every size is a binding over px(), which reads uiScale, so a change rescales live.
+    // env("LUASHELL_X") – falls back to the deprecated HYPRSHELL_X (name before 0.5.0).
+    function env(name: string): var {
+        const v = Quickshell.env(name);
+        if (v !== undefined && v !== null && String(v) !== "") return v;
+        return Quickshell.env(name.replace(/^LUASHELL_/, "HYPRSHELL_"));
+    }
     readonly property real envUiScale: {
-        const v = parseFloat(Quickshell.env("HYPRSHELL_UI_SCALE") ?? "");
+        const v = parseFloat(root.env("LUASHELL_UI_SCALE") ?? "");
         return isNaN(v) ? 0 : Math.max(0.5, Math.min(3.0, v));
     }
     readonly property bool uiScaleFromEnv: root.envUiScale > 0
@@ -90,16 +96,16 @@ Singleton {
     function fontPx(v: real): int { return Math.round(v * root.uiScale * root.fontScale) }
 
     // ── Accessibility switches (environment, read at startup; restart qs) ──────────
-    //   env = HYPRSHELL_REDUCE_MOTION,1        springs → short cross-fades, no scale / slide
-    //   env = HYPRSHELL_REDUCE_TRANSPARENCY,1  glass panels almost opaque (alpha 0.97)
+    //   env = LUASHELL_REDUCE_MOTION,1         springs → short cross-fades, no scale / slide
+    //   env = LUASHELL_REDUCE_TRANSPARENCY,1   glass panels almost opaque (alpha 0.97)
     // The low performance mode (Settings.performanceMode, services/Performance.qml) turns
     // both on as well, live.
     function envFlag(name: string): bool {
-        const v = (Quickshell.env(name) ?? "").toString().trim().toLowerCase();
+        const v = (root.env(name) ?? "").toString().trim().toLowerCase();
         return v !== "" && v !== "0" && v !== "false" && v !== "no" && v !== "off";
     }
-    readonly property bool envReduceMotion: root.envFlag("HYPRSHELL_REDUCE_MOTION")
-    readonly property bool envReduceTransparency: root.envFlag("HYPRSHELL_REDUCE_TRANSPARENCY")
+    readonly property bool envReduceMotion: root.envFlag("LUASHELL_REDUCE_MOTION")
+    readonly property bool envReduceTransparency: root.envFlag("LUASHELL_REDUCE_TRANSPARENCY")
     readonly property bool reduceMotion: root.envReduceMotion || Performance.reduceMotion
     readonly property bool reduceTransparency: root.envReduceTransparency || Performance.reduceTransparency
     // Performance knobs (services/Performance.qml): glass shadows (GlassPanel) and the decode
@@ -146,7 +152,7 @@ Singleton {
 
     // ── Materials ───────────────────────────────────────────
     // Glass: the big surfaces are Theme.bg at ~78 % alpha. Hyprland blurs what is behind
-    // them (layer rules in hypr/hyprshell.conf / .lua, blur + ignore_alpha), a 1 px highlight
+    // them (layer rules in hypr/luashell.conf / .lua, blur + ignore_alpha), a 1 px highlight
     // reads as light on the edge of the material and a large soft shadow lifts it.
     // The island stays solid (islandBg): it is the "hardware".
     readonly property real glassAlpha: root.reduceTransparency ? 0.97 : 0.78

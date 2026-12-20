@@ -21,7 +21,7 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     exclusionMode: ExclusionMode.Ignore
 
-    WlrLayershell.namespace: "hyprshell-widgets"
+    WlrLayershell.namespace: "luashell-widgets"
     WlrLayershell.layer: WlrLayer.Bottom
     // Keyboard only while a widget has a text field open (GitHub name).
     WlrLayershell.keyboardFocus: win.wantsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None

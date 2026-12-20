@@ -1,24 +1,24 @@
 -- ---------------------------------------------------------------------------
---  hyprshell – integracja z Hyprlandem 0.55+ (konfiguracja w Lua)
---  Instalowany do: ~/.config/hypr/hyprshell.lua
+--  luashell – integracja z Hyprlandem 0.55+ (konfiguracja w Lua)
+--  Instalowany do: ~/.config/hypr/luashell.lua
 --  Dołącz w ~/.config/hypr/hyprland.lua linią:
---      require("hyprshell")
+--      require("luashell")
 --  (robi to `./install.sh --hypr-config`). Plik jest nadpisywany przy
 --  ponownej instalacji – własne zmiany trzymaj w hyprland.lua.
 --
---  Dla starszego Hyprlanda (hyprland.conf / hyprlang) użyj hyprshell.conf.
+--  Dla starszego Hyprlanda (hyprland.conf / hyprlang) użyj luashell.conf.
 -- ---------------------------------------------------------------------------
 
-local ipc = "qs -c hyprshell ipc call "
+local ipc = "qs -c luashell ipc call "
 
--- Start powłoki. hyprshell jest demonem powiadomień i sam rysuje tapetę –
+-- Start powłoki. luashell jest demonem powiadomień i sam rysuje tapetę –
 -- nie uruchamiaj równolegle mako / dunst / swaync ani hyprpaper / swww / swaybg.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -c hyprshell")
+    hl.exec_cmd("qs -c luashell")
 end)
 
 -- Pełna lista skrótów: SUPER + / (albo SUPER + F1) pokazuje ściągę w powłoce.
--- Utrzymuj ten plik zgodny z hyprshell.conf i ze ściągą (modules/cheatsheet/Cheatsheet.qml).
+-- Utrzymuj ten plik zgodny z luashell.conf i ze ściągą (modules/cheatsheet/Cheatsheet.qml).
 local rep = { repeating = true }
 local locked = { locked = true }
 local reploc = { repeating = true, locked = true }
@@ -28,18 +28,18 @@ local reploc = { repeating = true, locked = true }
 -- panel multimediów, panel ustawień i dock są półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
 -- ignore_alpha = 0.5 – rozmywa tylko piksele o alfie > 0.5 (same panele, nie
 -- przezroczystą resztę okna, przyciemnienie ani cień), no_anim – powłoka animuje się
--- sama (wyrasta z wyspy). Wyspa (hyprshell-island) jest nieprzezroczysta.
+-- sama (wyrasta z wyspy). Wyspa (luashell-island) jest nieprzezroczysta.
 hl.layer_rule({
-    name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings|desktop-edit|welcome)$" },
+    name = "luashell-glass",
+    match = { namespace = "^luashell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings|desktop-edit|welcome)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
 })
 -- Widżety pulpitu (zegar, GitHub) – bez animacji Hyprlanda, bez rozmycia.
 hl.layer_rule({
-    name = "hyprshell-widgets",
-    match = { namespace = "^hyprshell-widgets$" },
+    name = "luashell-widgets",
+    match = { namespace = "^luashell-widgets$" },
     no_anim = true,
 })
 
@@ -48,7 +48,7 @@ hl.bind("SUPER + D", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(ipc .. "shell toggleLauncher"))
 
 -- ── Wygląd: motywy (paleta + tapeta) i tapety ──
--- Uwaga: w trybie Lua hyprshell nie zmienia kolorów ramek okien (`hyprctl keyword`
+-- Uwaga: w trybie Lua luashell nie zmienia kolorów ramek okien (`hyprctl keyword`
 -- ma tam inną składnię lub nie działa) – ustaw je ręcznie w hyprland.lua.
 hl.bind("SUPER + T", hl.dsp.exec_cmd(ipc .. "theme togglePicker"))
 hl.bind("SUPER + SHIFT + T", hl.dsp.exec_cmd(ipc .. "theme next"))
@@ -114,7 +114,7 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
 
 -- ── Powłoka ──
 -- Przeładowanie; gdy powłoka nie działa (ipc zwraca błąd) – uruchamia ją.
-hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c hyprshell -n -d"))
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c luashell -n -d"))
 hl.bind("SUPER + slash", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 -- Panel ustawień (skala, czcionki, motyw, pasek, dock, okna: rogi i przezroczystość, terminal …).
@@ -135,5 +135,5 @@ hl.bind("SUPER + CTRL + S", hl.dsp.exec_cmd(ipc .. "power suspend"))
 pcall(function()
     local base = os.getenv("XDG_CONFIG_HOME")
     if base == nil or base == "" then base = os.getenv("HOME") .. "/.config" end
-    dofile(base .. "/hypr/hyprshell-settings.lua")
+    dofile(base .. "/hypr/luashell-settings.lua")
 end)

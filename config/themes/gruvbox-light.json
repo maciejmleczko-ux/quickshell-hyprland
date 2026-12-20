@@ -3,7 +3,7 @@
     "name": "Gruvbox Light",
     "dark": false,
     "order": 120,
-    "wallpaper": "../assets/wallpapers/hyprshell-gruvbox-light.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-gruvbox-light.jpg",
     "colors": {
         "bg": "#fbf1c7",
         "bgAlt": "#f2e5bc",

@@ -12,7 +12,7 @@ import Quickshell.Io
 //                                fallback ipapi.co (https://ipapi.co/json/, HTTPS, no key, rate limited).
 //                                Both services see your IP address; set weatherCity to avoid that.
 // Refreshed every 15 min (sooner after an error); the last good result is cached in
-// $XDG_STATE_HOME/hyprshell/weather.json and shown at startup until the first refresh.
+// $XDG_STATE_HOME/luashell/weather.json and shown at startup until the first refresh.
 // Requests use QML's XMLHttpRequest (Qt's network stack, HTTPS via Qt's TLS backend).
 Singleton {
     id: root
@@ -288,7 +288,7 @@ Singleton {
     }
     Component.onCompleted: if (Settings.ready) settle.restart()
 
-    // qs -c hyprshell ipc call weather <refresh|toggle|status>
+    // qs -c luashell ipc call weather <refresh|toggle|status>
     IpcHandler {
         target: "weather"
         function refresh(): void { root.loading = false; root.refresh() }
@@ -302,7 +302,7 @@ Singleton {
     // ── Cache ───────────────────────────────────────────────
     FileView {
         id: cache
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/hyprshell/weather.json"
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/luashell/weather.json"
         printErrors: false
         onLoaded: {
             if (root.ok) return;

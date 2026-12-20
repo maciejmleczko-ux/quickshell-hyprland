@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# hyprshell – instalacja jednym poleceniem:
+# luashell – instalacja jednym poleceniem:
 #
 #   bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh)
 #
-# Klonuje (albo aktualizuje) repozytorium do ~/.local/share/hyprshell/src i uruchamia
+# Klonuje (albo aktualizuje) repozytorium do ~/.local/share/luashell/src i uruchamia
 # interaktywny instalator (TUI). Opcje po "--" trafiają prosto do install.sh, bez TUI:
 #
 #   bash <(curl -fsSL …/bootstrap.sh) -- --yes --hypr-config
 #
 # Zmienne środowiskowe:
-#   HYPRSHELL_REF    gałąź lub tag do pobrania (domyślnie: main)
-#   HYPRSHELL_DIR    katalog na źródła (domyślnie: ${XDG_DATA_HOME:-~/.local/share}/hyprshell/src)
-#   HYPRSHELL_REPO   adres repozytorium git
+#   LUASHELL_REF     gałąź lub tag do pobrania (domyślnie: main)
+#   LUASHELL_DIR     katalog na źródła (domyślnie: ${XDG_DATA_HOME:-~/.local/share}/luashell/src)
+#   LUASHELL_REPO    adres repozytorium git
+#   (stare nazwy HYPRSHELL_* sprzed 0.5.0 nadal działają)
 #
 # Działa też jako `curl … | bash` – wtedy klawisze są czytane z /dev/tty.
 # Skrypt nie wykonuje niczego poza kodem z tego repozytorium (install.sh / scripts/tui.sh).
@@ -21,10 +22,17 @@ set -euo pipefail
 # (curl | bash) can never execute half a script.
 
 hs_main() {
-    local repo="${HYPRSHELL_REPO:-https://github.com/maciejmleczko-ux/quickshell-hyprland.git}"
-    local ref="${HYPRSHELL_REF:-main}"
-    local name="hyprshell"    # project name for messages
-    local dest="${HYPRSHELL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell/src}"
+    # Deprecated HYPRSHELL_* variables (the project name before 0.5.0) still work: each one is
+    # copied to its LUASHELL_* name unless that is set already.
+    for _hs_v in $(compgen -v HYPRSHELL_); do
+        _hs_n="LUASHELL_${_hs_v#HYPRSHELL_}"
+        [[ -n "${!_hs_n+x}" ]] || export "$_hs_n=${!_hs_v}"
+    done
+    unset _hs_v _hs_n
+    local repo="${LUASHELL_REPO:-https://github.com/maciejmleczko-ux/quickshell-hyprland.git}"
+    local ref="${LUASHELL_REF:-main}"
+    local name="luashell"     # project name for messages
+    local dest="${LUASHELL_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/luashell/src}"
     local bold="" dim="" red="" green="" blue="" reset=""
     if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
         bold=$'\e[1m' dim=$'\e[2m' red=$'\e[31m' green=$'\e[32m' blue=$'\e[34m' reset=$'\e[0m'
@@ -88,12 +96,20 @@ hs_main() {
         command -v git >/dev/null 2>&1 || fail "Nadal brak git."
     fi
 
+    # Sources cloned before the rename (0.5.0) – reuse that clone instead of a new download.
+    local old_src="${XDG_DATA_HOME:-$HOME/.local/share}/hyprshell/src"
+    if [[ -z "${LUASHELL_DIR:-}" && ! -e "$dest" && -d "$old_src/.git" ]]; then
+        say "Przenoszę źródła z $old_src (stara nazwa projektu) do $dest"
+        mkdir -p "$(dirname -- "$dest")"
+        mv -- "$old_src" "$dest"
+        rmdir -- "$(dirname -- "$old_src")" 2>/dev/null || true
+    fi
     if [[ -d "$dest/.git" ]]; then
         say "Aktualizuję $dest"
         git -C "$dest" remote set-url origin "$repo"
         if [[ -n "$(git -C "$dest" status --porcelain 2>/dev/null)" ]]; then
             say "Lokalne zmiany w $dest – odkładam je (git stash)."
-            git -C "$dest" stash push --include-untracked -m "hyprshell bootstrap $(date +%F-%T)" >/dev/null
+            git -C "$dest" stash push --include-untracked -m "luashell bootstrap $(date +%F-%T)" >/dev/null
         fi
         git -C "$dest" fetch --depth 1 origin "$ref" || fail "git fetch nie powiódł się (sieć? gałąź '$ref'?)."
         if [[ "$ref" =~ ^v[0-9] ]]; then   # a tag: detached HEAD
@@ -102,7 +118,7 @@ hs_main() {
             git -C "$dest" checkout --force -B "$ref" FETCH_HEAD >/dev/null 2>&1
         fi
     elif [[ -e "$dest" && -n "$(ls -A "$dest" 2>/dev/null)" ]]; then
-        fail "$dest istnieje i nie jest repozytorium git – usuń go albo ustaw HYPRSHELL_DIR."
+        fail "$dest istnieje i nie jest repozytorium git – usuń go albo ustaw LUASHELL_DIR."
     else
         say "Pobieram $name do $dest"
         mkdir -p "$(dirname -- "$dest")"

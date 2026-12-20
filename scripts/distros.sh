@@ -41,7 +41,7 @@
 # ──────────────────────────────────────────────────────────────────────────────────────────
 
 # Project name for new user-facing strings (a later rename touches only this line).
-HS_NAME="${HS_NAME:-hyprshell}"
+HS_NAME="${HS_NAME:-luashell}"
 
 # Quickshell from a distribution package must be at least this version; older packages are
 # skipped in favour of COPR / a source build (the shell is developed against 0.3.x).
@@ -79,9 +79,9 @@ _debian_ver_of() {
 
 _has_word() { [[ " $1 " == *" $2 "* ]]; }
 
-# distro_detect [os-release file]  (HYPRSHELL_OS_RELEASE overrides /etc/os-release)
+# distro_detect [os-release file]  (LUASHELL_OS_RELEASE overrides /etc/os-release)
 distro_detect() {
-    local f="${1:-${HYPRSHELL_OS_RELEASE:-/etc/os-release}}" ids
+    local f="${1:-${LUASHELL_OS_RELEASE:-/etc/os-release}}" ids
     DISTRO_ID=unknown DISTRO_LIKE="" DISTRO_VERSION="" DISTRO_CODENAME="" DISTRO_NAME=unknown
     DISTRO_UBUNTU_CODENAME="" DISTRO_DEBIAN_CODENAME="" DISTRO_APT_TARGET=""
     if [[ -r "$f" ]]; then

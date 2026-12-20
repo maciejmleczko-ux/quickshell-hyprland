@@ -3,7 +3,7 @@
     "name": "Dracula",
     "dark": true,
     "order": 80,
-    "wallpaper": "../assets/wallpapers/hyprshell-dracula.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-dracula.jpg",
     "colors": {
         "bg": "#282a36",
         "bgAlt": "#21222c",

@@ -3,7 +3,7 @@
     "name": "Tokyo Night",
     "dark": true,
     "order": 30,
-    "wallpaper": "../assets/wallpapers/hyprshell-tokyo-night.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-tokyo-night.jpg",
     "colors": {
         "bg": "#1a1b26",
         "bgAlt": "#16161e",

@@ -6,14 +6,15 @@
 #   1. detection (scripts/distros.sh) for every file in tests/os-release/,
 #   2. `install.sh --dry-run --yes` per family – planned commands,
 #   3. the real code path with stub package managers (apt-cache, pacman, dnf, zypper, xbps,
-#      dpkg-query, rpm) and HYPRSHELL_SUDO pointing at a logger: checks the exact commands,
-#   4. config install: VERSION copy, hyprshell-settings.conf created once, idempotence.
+#      dpkg-query, rpm) and LUASHELL_SUDO pointing at a logger: checks the exact commands,
+#   4. config install: VERSION copy, luashell-settings.conf created once, idempotence,
+#   5. migration of an install from before the rename (hyprshell → luashell) + uninstall.
 #
 #   bash tests/distros.sh            (exit code 0 = all passed)
 set -uo pipefail
-export LC_ALL=C.UTF-8 NO_COLOR=1 HYPRSHELL_DRY_DELAY=0 HYPRSHELL_NO_TUI=1
+export LC_ALL=C.UTF-8 NO_COLOR=1 LUASHELL_DRY_DELAY=0 LUASHELL_NO_TUI=1
 # the test container may run as root; install.sh refuses root otherwise (nothing here uses real sudo)
-export HYPRSHELL_TEST_ALLOW_ROOT=1
+export LUASHELL_TEST_ALLOW_ROOT=1
 
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 OSR="$ROOT/tests/os-release"
@@ -144,7 +145,7 @@ check_detect alpine              "unknown||none|source|none|"
 printf '\n== 2. install.sh --dry-run --yes (planowane polecenia)\n'
 dry() {   # dry <os-release> [args…]  → output, exit code in DRY_RC
     local f="$1"; shift
-    DRY_OUT="$(HOME="$TMP/home-dry" PATH="$BASE_PATH" HYPRSHELL_OS_RELEASE="$OSR/$f" \
+    DRY_OUT="$(HOME="$TMP/home-dry" PATH="$BASE_PATH" LUASHELL_OS_RELEASE="$OSR/$f" \
         bash "$ROOT/install.sh" --dry-run --yes "$@" 2>&1)"
     DRY_RC=$?
 }
@@ -198,18 +199,18 @@ dry alpine
 dry alpine --force
 expect "dry alpine --force: build bez pakietów" "$DRY_OUT" "Qt >= 6.6" "Pomijam instalację pakietów" "Budowanie Quickshell"
 dry arch --no-deps
-expect "dry --no-deps: bez pakietów" "$DRY_OUT" "Pomijam menedżer pakietów" "!pacman" "VERSION (" "hyprshell-settings.conf"
+expect "dry --no-deps: bez pakietów" "$DRY_OUT" "Pomijam menedżer pakietów" "!pacman" "VERSION (" "luashell-settings.conf"
 
 # ── 3. real path with stub package managers ───────────────────────────────────────────
-printf '\n== 3. Prawdziwa ścieżka z atrapami menedżerów pakietów (HYPRSHELL_SUDO = logger)\n'
+printf '\n== 3. Prawdziwa ścieżka z atrapami menedżerów pakietów (LUASHELL_SUDO = logger)\n'
 real() {   # real <os-release> <tools> [args…]   (FAKE_* from the environment)
     local f="$1" tools="$2"; shift 2
     local p; local -a tl=()
     read -r -a tl <<<"$tools"
     p="$(make_path "${tl[@]+"${tl[@]}"}")"
     : >"$TMP/sudo.log"
-    REAL_OUT="$(HOME="$TMP/home-real" PATH="$p:$BASE_PATH" HYPRSHELL_OS_RELEASE="$OSR/$f" \
-        HYPRSHELL_SUDO="$STUB/fakesudo" FAKE_LOG="$TMP/sudo.log" \
+    REAL_OUT="$(HOME="$TMP/home-real" PATH="$p:$BASE_PATH" LUASHELL_OS_RELEASE="$OSR/$f" \
+        LUASHELL_SUDO="$STUB/fakesudo" FAKE_LOG="$TMP/sudo.log" \
         bash "$ROOT/install.sh" --yes --no-fonts --no-config --no-wallpapers "$@" 2>&1)"
     REAL_RC=$?
     REAL_LOG="$(cat "$TMP/sudo.log")"
@@ -246,19 +247,101 @@ real alpine ""
 [[ $REAL_RC -ne 0 ]] && expect "real alpine: odmowa bez --force" "$REAL_OUT" "Nieznana dystrybucja" || fail "real alpine: rc=$REAL_RC" "$REAL_OUT"
 
 # ── 4. config install ─────────────────────────────────────────────────────────────────
-printf '\n== 4. Kopiowanie konfiguracji (VERSION, hyprshell-settings.conf, idempotencja)\n'
+printf '\n== 4. Kopiowanie konfiguracji (VERSION, luashell-settings.conf, idempotencja)\n'
 H="$TMP/home-cfg"
-cfg() { HOME="$H" PATH="$BASE_PATH" HYPRSHELL_OS_RELEASE="$OSR/arch" bash "$ROOT/install.sh" --yes --no-deps --no-wallpapers 2>&1; }
+cfg() { HOME="$H" PATH="$BASE_PATH" LUASHELL_OS_RELEASE="$OSR/arch" bash "$ROOT/install.sh" --yes --no-deps --no-wallpapers 2>&1; }
 out="$(cfg)"
-if cmp -s "$ROOT/VERSION" "$H/.config/quickshell/hyprshell/VERSION"; then pass "VERSION skopiowany"; else fail "VERSION nie skopiowany" "$out"; fi
-if [[ -f "$H/.config/hypr/hyprshell-settings.conf" && ! -s "$H/.config/hypr/hyprshell-settings.conf" ]]; then
-    pass "pusty hyprshell-settings.conf utworzony"
-else fail "brak pustego hyprshell-settings.conf" "$out"; fi
-echo 'general:gaps_in = 3' >"$H/.config/hypr/hyprshell-settings.conf"
+if cmp -s "$ROOT/VERSION" "$H/.config/quickshell/luashell/VERSION"; then pass "VERSION skopiowany"; else fail "VERSION nie skopiowany" "$out"; fi
+if [[ -f "$H/.config/hypr/luashell-settings.conf" && ! -s "$H/.config/hypr/luashell-settings.conf" ]]; then
+    pass "pusty luashell-settings.conf utworzony"
+else fail "brak pustego luashell-settings.conf" "$out"; fi
+echo 'general:gaps_in = 3' >"$H/.config/hypr/luashell-settings.conf"
 out="$(cfg)"
-if grep -q gaps_in "$H/.config/hypr/hyprshell-settings.conf"; then pass "hyprshell-settings.conf nie jest nadpisywany"; else fail "hyprshell-settings.conf nadpisany" "$out"; fi
-if compgen -G "$H/.config/quickshell/hyprshell.bak-*" >/dev/null; then fail "druga instalacja zrobiła kopię .bak (VERSION psuje porównanie)" "$out"
+if grep -q gaps_in "$H/.config/hypr/luashell-settings.conf"; then pass "luashell-settings.conf nie jest nadpisywany"; else fail "luashell-settings.conf nadpisany" "$out"; fi
+if compgen -G "$H/.config/quickshell/luashell.bak-*" >/dev/null; then fail "druga instalacja zrobiła kopię .bak (VERSION psuje porównanie)" "$out"
 else expect "druga instalacja: konfiguracja bez zmian" "$out" "Konfiguracja Quickshell bez zmian"; fi
+
+# ── 5. migration hyprshell → luashell ─────────────────────────────────────────────────
+printf '\n== 5. Migracja starej instalacji (hyprshell → luashell) i deinstalacja\n'
+H="$TMP/home-mig"
+O=hyprshell    # the name before 0.5.0
+mk_old() {
+    rm -rf -- "$H"; mkdir -p "$H/.config/quickshell/$O" "$H/.config/$O/themes" "$H/.config/$O/prompt" \
+        "$H/.local/state/$O" "$H/.cache/$O/lyrics" "$H/.config/hypr" "$H/.config/kitty" "$H/.config/fish/conf.d" \
+        "$H/Pictures/Wallpapers"
+    echo 'old' >"$H/.config/quickshell/$O/shell.qml"
+    printf '{\n    "barStyle": "flat",\n    "terminalManaged": true\n}\n' >"$H/.config/$O/settings.json"
+    echo '{"name":"Mine","colors":{"bg":"#000000","fg":"#ffffff","accent":"#ff0000"}}' >"$H/.config/$O/themes/mine.json"
+    printf '{"path": "%s/.config/quickshell/%s/assets/wallpapers/%s-nord.jpg"}\n' "$H" "$O" "$O" >"$H/.local/state/$O/wallpaper.json"
+    echo '{"theme": "nord"}' >"$H/.local/state/$O/theme.json"
+    echo '{"seen": true}' >"$H/.local/state/$O/welcome.json"
+    echo 'general:gaps_in = 7' >"$H/.config/hypr/$O-settings.conf"
+    echo '# old integration' >"$H/.config/hypr/$O.conf"
+    printf 'monitor=,preferred,auto,1\nenv = HYPRSHELL_UI_SCALE,1.15\nbind = SUPER, X, exec, qs -c %s ipc call shell toggleLauncher\n\n# %s (added by %s install.sh)\nsource = %s/.config/hypr/%s.conf\n' \
+        "$O" "$O" "$O" "$H" "$O" >"$H/.config/hypr/hyprland.conf"
+    printf 'font_size 11\n\n# >>> %s >>> (terminal, settings panel → Terminal)\ninclude %s.conf\n# <<< %s <<<\n' "$O" "$O" "$O" >"$H/.config/kitty/kitty.conf"
+    echo "# $O – generated" >"$H/.config/kitty/$O.conf"
+    printf 'alias ll="ls -l"\n# >>> %s >>> (prompt, settings panel → Terminal)\n[ -f %s ] && . %s\n# <<< %s <<<\n' \
+        "$O" "'$H/.config/$O/prompt/prompt.bash'" "'$H/.config/$O/prompt/prompt.bash'" "$O" >"$H/.bashrc"
+    echo "export STARSHIP_CONFIG='$H/.config/$O/prompt/starship.toml'" >"$H/.config/$O/prompt/prompt.bash"
+    cp "$ROOT/config/assets/wallpapers/luashell-nord.jpg" "$H/Pictures/Wallpapers/$O-nord.jpg"
+    echo 'mine' >"$H/Pictures/Wallpapers/$O-my-own.jpg"
+}
+mig() { HOME="$H" XDG_CONFIG_HOME='' XDG_STATE_HOME='' XDG_CACHE_HOME='' PATH="$BASE_PATH" LUASHELL_OS_RELEASE="$OSR/arch" \
+        bash "$ROOT/install.sh" --yes --no-deps "$@" 2>&1; }
+
+mk_old
+out="$(mig --dry-run)"
+expect "migracja --dry-run: pokazuje kroki" "$out" "Migracja: $O → luashell" \
+    "[symulacja] Przeniesiono $H/.config/$O → $H/.config/luashell" \
+    "[symulacja] Hyprland: $O → luashell: $H/.config/hypr/hyprland.conf" \
+    "[symulacja] Blok $O → luashell: $H/.bashrc"
+if [[ -d "$H/.config/$O" && ! -e "$H/.config/luashell" ]] && grep -q "$O.conf" "$H/.config/hypr/hyprland.conf"; then
+    pass "migracja --dry-run: niczego nie zmienia"
+else fail "migracja --dry-run zmieniła pliki" "$out"; fi
+
+out="$(mig --no-wallpapers)"
+hc="$(cat "$H/.config/hypr/hyprland.conf")"
+expect "migracja: hyprland.conf przepisany" "$hc" "source = $H/.config/hypr/luashell.conf" \
+    "# luashell (added by luashell install.sh)" "qs -c luashell ipc call" "LUASHELL_UI_SCALE" "monitor=,preferred,auto,1" "!$O"
+compgen -G "$H/.config/hypr/hyprland.conf.bak-*" >/dev/null && pass "migracja: kopia hyprland.conf" || fail "brak kopii hyprland.conf" "$out"
+[[ -f "$H/.config/luashell/settings.json" && -f "$H/.config/luashell/themes/mine.json" && ! -e "$H/.config/$O" ]] \
+    && pass "migracja: ~/.config/$O → ~/.config/luashell" || fail "migracja: ustawienia" "$out"
+[[ -f "$H/.local/state/luashell/welcome.json" && -d "$H/.cache/luashell/lyrics" ]] \
+    && pass "migracja: stan i cache przeniesione" || fail "migracja: stan/cache" "$out"
+expect "migracja: ścieżka tapety w stanie" "$(cat "$H/.local/state/luashell/wallpaper.json")" \
+    "/.config/quickshell/luashell/assets/wallpapers/luashell-nord.jpg" "!$O"
+[[ -f "$H/Pictures/Wallpapers/luashell-nord.jpg" && -f "$H/Pictures/Wallpapers/$O-my-own.jpg" ]] \
+    && pass "migracja: dołączone tapety przemianowane, własne nietknięte" || fail "migracja: tapety" "$(ls "$H/Pictures/Wallpapers")"
+grep -q 'gaps_in = 7' "$H/.config/hypr/luashell-settings.conf" 2>/dev/null \
+    && pass "migracja: $O-settings.conf → luashell-settings.conf" || fail "migracja: settings.conf" "$out"
+[[ -f "$H/.config/hypr/luashell.conf" && ! -e "$H/.config/hypr/$O.conf" ]] && compgen -G "$H/.config/hypr/$O.conf.bak-*" >/dev/null \
+    && pass "migracja: stary $O.conf odłożony, nowy luashell.conf" || fail "migracja: hypr/$O.conf" "$out"
+[[ -f "$H/.config/quickshell/luashell/shell.qml" && ! -e "$H/.config/quickshell/$O" ]] && compgen -G "$H/.config/quickshell/$O.bak-*" >/dev/null \
+    && pass "migracja: stara konfiguracja Quickshell odłożona" || fail "migracja: quickshell/$O" "$out"
+expect "migracja: kitty" "$(cat "$H/.config/kitty/kitty.conf")" "# >>> luashell >>>" "include luashell.conf" "font_size 11" "!$O"
+[[ -f "$H/.config/kitty/luashell.conf" ]] && pass "migracja: kitty/$O.conf → luashell.conf" || fail "migracja: kitty include" "$out"
+expect "migracja: ~/.bashrc" "$(cat "$H/.bashrc")" "alias ll=" "# <<< luashell <<<" "/.config/luashell/prompt/prompt.bash" "!$O"
+expect "migracja: prompt.bash" "$(cat "$H/.config/luashell/prompt/prompt.bash")" "/.config/luashell/prompt/starship.toml" "!$O"
+out="$(mig --no-wallpapers)"
+expect "migracja: druga instalacja – nic do migracji" "$out" "!Migracja:"
+
+# deprecated HYPRSHELL_* variables still work
+out="$(env -u LUASHELL_OS_RELEASE HOME="$TMP/home-env" PATH="$BASE_PATH" HYPRSHELL_OS_RELEASE="$OSR/fedora-44" \
+    bash "$ROOT/install.sh" --dry-run --yes 2>&1)"
+expect "HYPRSHELL_OS_RELEASE (stara nazwa) działa jak LUASHELL_OS_RELEASE" "$out" "dnf"
+
+# uninstall removes both names
+mk_old
+mkdir -p "$H/.config/quickshell/luashell"
+printf '\n# >>> luashell >>>\ninclude luashell.conf\n# <<< luashell <<<\n' >>"$H/.config/kitty/kitty.conf"
+out="$(HOME="$H" XDG_CONFIG_HOME='' PATH="$BASE_PATH" bash "$ROOT/uninstall.sh" --yes 2>&1)"
+left="$(cat "$H/.config/hypr/hyprland.conf" "$H/.config/kitty/kitty.conf" "$H/.bashrc")"
+expect "uninstall: usuwa dołączenia obu nazw" "$left" "!$O.conf" "!added by" "!>>>" "!luashell" "font_size 11" "alias ll=" \
+    "qs -c $O ipc call"
+[[ ! -e "$H/.config/quickshell/$O" && ! -e "$H/.config/quickshell/luashell" && ! -e "$H/.config/hypr/$O.conf" \
+   && ! -e "$H/.config/kitty/$O.conf" && ! -e "$H/.config/$O/prompt" ]] \
+    && pass "uninstall: usuwa pliki starej i nowej nazwy" || fail "uninstall: pozostały pliki" "$out"
 
 printf '\n%d ok, %d błędów\n' "$PASS" "$FAIL"
 [[ $FAIL -eq 0 ]]

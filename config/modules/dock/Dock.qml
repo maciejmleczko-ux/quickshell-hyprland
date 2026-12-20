@@ -30,7 +30,7 @@ PanelWindow {
     visible: Settings.dockEnabled
     anchors { bottom: true; left: true; right: true }
 
-    WlrLayershell.namespace: "hyprshell-dock"
+    WlrLayershell.namespace: "luashell-dock"
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -379,7 +379,7 @@ PanelWindow {
         }
     }
 
-    // IPC (registered once, by the dock on the first screen): qs -c hyprshell ipc call dock <fn>
+    // IPC (registered once, by the dock on the first screen): qs -c luashell ipc call dock <fn>
     IpcHandler {
         target: "dock"
         enabled: Quickshell.screens.length === 0 || win.screen?.name === Quickshell.screens[0]?.name

@@ -3,7 +3,7 @@ import QtQuick
 // Settings stub: the keys used by the Okna / Terminal pages and services.
 QtObject {
     property bool ready: true
-    property string dir: "/home/jan/.config/hyprshell"
+    property string dir: "/home/jan/.config/luashell"
     property int windowRounding: 10
     property bool windowRoundingManaged: false
     property bool shellRoundingFollow: false

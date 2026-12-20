@@ -8,7 +8,7 @@ import "../modules/wallpaper/hue.js" as Hue
 // Wallpaper manager. The shell draws the wallpaper itself (modules/wallpaper/Background.qml),
 // so swww / hyprpaper / swaybg are not needed (and should not run at the same time).
 //
-// State is kept in ~/.local/state/hyprshell/wallpaper.json:
+// State is kept in ~/.local/state/luashell/wallpaper.json:
 //   { "path": "/home/me/Pictures/Wallpapers/foo.jpg", "directory": "",
 //     "recent": [ … last 12 applied, newest first … ],
 //     "slideshow": false, "slideshowInterval": 15, "slideshowFilter": "" }
@@ -17,26 +17,26 @@ import "../modules/wallpaper/hue.js" as Hue
 //
 // Colour filter: the dominant colour of every wallpaper (one of modules/wallpaper/hue.js
 // BUCKETS) is computed once with Quickshell's ColorQuantizer, one file at a time in the
-// background, and cached in ~/.cache/hyprshell/wallpaper-colors.json keyed by path + mtime.
+// background, and cached in ~/.cache/luashell/wallpaper-colors.json keyed by path + mtime.
 // The analysis starts the first time it is needed (picker opened, filtered slideshow).
 //
 // Slideshow: changes the wallpaper every `slideshowInterval` minutes, also with the picker
 // closed; with `slideshowFilter` set (a bucket id) it only picks wallpapers of that colour.
 //
-// From the terminal / Hyprland binds:  qs -c hyprshell ipc call wallpaper <function>
+// From the terminal / Hyprland binds:  qs -c luashell ipc call wallpaper <function>
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")
-    readonly property string stateFile: root.stateHome + "/hyprshell/wallpaper.json"
+    readonly property string stateFile: root.stateHome + "/luashell/wallpaper.json"
 
     // Folder scanned for wallpapers. Change the default here or set "directory" in the state file.
     property string defaultDir: root.home + "/Pictures/Wallpapers"
     readonly property string wallpaperDir: (root.expand(store.directory) || root.defaultDir).replace(/(.)\/+$/, "$1")
 
     // Built-in fallback, used when nothing is set or the saved file is missing/broken.
-    readonly property string defaultWallpaper: Quickshell.shellPath("assets/wallpapers/hyprshell-aurora.jpg")
+    readonly property string defaultWallpaper: Quickshell.shellPath("assets/wallpapers/luashell-aurora.jpg")
 
     // Absolute path of the current wallpaper (never empty).
     readonly property string current: store.path !== "" ? store.path : root.defaultWallpaper
@@ -184,7 +184,7 @@ Singleton {
     }
 
     readonly property string cacheHome: Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache")
-    readonly property string colorCacheFile: root.cacheHome + "/hyprshell/wallpaper-colors.json"
+    readonly property string colorCacheFile: root.cacheHome + "/luashell/wallpaper-colors.json"
     property var _hues: ({})       // path -> { m: mtime, h: bucket id or "?" }
     property var _mtimes: ({})     // path -> mtime string from the last scan
     property bool _cacheLoaded: false
@@ -350,7 +350,7 @@ Singleton {
         }
     }
 
-    // FileView creates the parent directory (~/.local/state/hyprshell) itself on first write.
+    // FileView creates the parent directory (~/.local/state/luashell) itself on first write.
     FileView {
         id: stateView
         path: root.stateFile

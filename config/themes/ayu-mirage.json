@@ -3,7 +3,7 @@
     "name": "Ayu Mirage",
     "dark": true,
     "order": 130,
-    "wallpaper": "../assets/wallpapers/hyprshell-ayu-mirage.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-ayu-mirage.jpg",
     "colors": {
         "bg": "#1f2430",
         "bgAlt": "#1a1f29",

@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // Time tools of the sidebar: countdown timer ("Minutnik"), stopwatch ("Stoper") and Pomodoro.
 //
-// State lives in ~/.local/state/hyprshell/timers.json. Running tools store ABSOLUTE end /
+// State lives in ~/.local/state/luashell/timers.json. Running tools store ABSOLUTE end /
 // start timestamps (epoch ms), so time keeps running while the shell is reloaded or not
 // running at all: a timer that ran out in the meantime fires as soon as the shell is back,
 // a Pomodoro catches up through the phases it missed.
@@ -15,13 +15,13 @@ import Quickshell.Io
 // whichever exists (silently skipped otherwise).
 //
 // Bar contract: running / label / kind (below).
-// From the terminal / Hyprland binds:  qs -c hyprshell ipc call timers <function>
+// From the terminal / Hyprland binds:  qs -c luashell ipc call timers <function>
 Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME") ?? ""
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")
-    readonly property string stateFile: root.stateHome + "/hyprshell/timers.json"
+    readonly property string stateFile: root.stateHome + "/luashell/timers.json"
 
     property bool ready: false
 
@@ -249,7 +249,7 @@ Singleton {
 
     // ── Notifications & sound ────────────────────────────────
     function notify(title: string, body: string, icon: string, urgency: string): void {
-        Quickshell.execDetached(["notify-send", "-a", "Hyprshell", "-i", icon, "-u", urgency, title, body]);
+        Quickshell.execDetached(["notify-send", "-a", "luashell", "-i", icon, "-u", urgency, title, body]);
     }
     function playSound(name: string): void {
         if (!st.sound) return;

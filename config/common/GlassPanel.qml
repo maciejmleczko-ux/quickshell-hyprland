@@ -2,7 +2,7 @@ import QtQuick
 
 // Translucent "glass" surface: Theme.glass fill, 1 px edge + top highlight (light catching
 // the material), large soft knock-out shadow (GlassShadow.qml, optional). Real backdrop
-// blur comes from Hyprland layer rules (hypr/hyprshell.conf / .lua).
+// blur comes from Hyprland layer rules (hypr/luashell.conf / .lua).
 //
 // Children are drawn on top of the glass. Optional enter / exit motion: set `motion: true`
 // and drive `shown`; the panel then scales Theme.enterScale → 1, fades and slides from

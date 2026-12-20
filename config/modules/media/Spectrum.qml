@@ -97,7 +97,7 @@ Item {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
-            text: !Cava.available ? "sudo apt install cava" : "Włącz: qs -c hyprshell ipc call settings set visualizerEnabled true"
+            text: !Cava.available ? "sudo apt install cava" : "Włącz: qs -c luashell ipc call settings set visualizerEnabled true"
             color: Theme.fgDim
             font.family: Theme.fontMono
             font.pixelSize: Theme.fontSizeSmall

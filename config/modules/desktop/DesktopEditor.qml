@@ -7,7 +7,7 @@ import "../../services"
 import "desktop.js" as D
 
 // Desktop editor ("Edycja pulpitu"): SUPER + CTRL + E · the "Dostosuj pulpit" pill or the
-// right-click menu on an empty desktop · settings → Pulpit · qs -c hyprshell ipc call desktop toggleEdit
+// right-click menu on an empty desktop · settings → Pulpit · qs -c luashell ipc call desktop toggleEdit
 //
 // An overlay on the monitor it was opened on (ShellState.overlayScreen): the desktop dims,
 // a soft grid appears and an editable copy of the widgets (WidgetLayer, editing) sits on
@@ -34,7 +34,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-desktop-edit"
+            WlrLayershell.namespace: "luashell-desktop-edit"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: win.presented ? null : passThrough

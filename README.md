@@ -1,16 +1,37 @@
-# hyprshell
+<div align="center">
 
-Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
-[Hyprlanda](https://hypr.land), napisana w QML na silniku
-[Quickshell](https://quickshell.org). Instalator obsługuje **Ubuntu** (pełne wsparcie) oraz,
-eksperymentalnie, Debiana, Mint/Pop!_OS, Arch (i pochodne), Fedorę, openSUSE i Void –
-zob. [Obsługiwane dystrybucje](#obsługiwane-dystrybucje).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo/luashell-logo.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/logo/luashell-logo-light.svg">
+  <img alt="luashell" src="assets/logo/luashell-logo.svg" width="420">
+</picture>
+
+**Dynamic Island shell dla Hyprlanda** – pasek, launcher, powiadomienia, tapety i widżety w QML
+
+[![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-89b4fa?style=flat-square)](LICENSE)
+[![Hyprland 0.53+](https://img.shields.io/badge/Hyprland-0.53%2B-cba6f7?style=flat-square)](https://hypr.land)
+[![Quickshell 0.3](https://img.shields.io/badge/Quickshell-0.3-f5c2e7?style=flat-square)](https://quickshell.org)
+[![Dystrybucje](https://img.shields.io/badge/dystrybucje-Ubuntu%20·%20Debian%20·%20Arch%20·%20Fedora%20·%20openSUSE%20·%20Void-a6e3a1?style=flat-square)](#obsługiwane-dystrybucje)
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh)
 ```
 
-Jedno polecenie uruchamia interaktywny instalator w terminalu – szczegóły w [Instalacja](#instalacja).
+</div>
+
+**luashell** to lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
+[Hyprlanda](https://hypr.land), napisana w QML na silniku
+[Quickshell](https://quickshell.org), z integracją z Hyprlandem w Lua (`luashell.lua`) albo
+hyprlangu (`luashell.conf`). Instalator obsługuje **Ubuntu** (pełne wsparcie) oraz,
+eksperymentalnie, Debiana, Mint/Pop!_OS, Arch (i pochodne), Fedorę, openSUSE i Void –
+zob. [Obsługiwane dystrybucje](#obsługiwane-dystrybucje).
+
+Jedno polecenie powyżej uruchamia interaktywny instalator w terminalu – szczegóły w [Instalacja](#instalacja).
+
+> **Nowa nazwa.** Do wersji 0.4 projekt nazywał się *hyprshell*. Instalator sam przenosi starą
+> instalację (zob. [Aktualizacja z hyprshell](#aktualizacja-z-hyprshell-04-i-starsze)). Repozytorium nadal jest pod
+> adresem `maciejmleczko-ux/quickshell-hyprland`; jeśli zmieni nazwę na `…/luashell`, GitHub
+> przekieruje stare adresy (także `git pull` i polecenie instalacji).
 
 ![Pulpit](docs/1-pulpit-2560x1440.jpg)
 
@@ -46,7 +67,7 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   (zob. [Dock](#dock)).
 - **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`), ikonami aplikacji
   (oryginalne ikony aplikacji, zapasowo kafelek z inicjałem) i kategorią.
-- **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
+- **Powiadomienia**: luashell *sam jest demonem powiadomień*
   (`org.freedesktop.Notifications`), z trybem DND.
 - **OSD** głośności i jasności.
 - **Menu zasilania**: blokada (`loginctl lock-session` / `hyprlock`), wylogowanie,
@@ -152,7 +173,7 @@ wypisuje pełną listę pakietów dla Twojej dystrybucji):
 Symulacja innej dystrybucji (np. przed instalacją albo do zgłoszenia błędu):
 
 ```bash
-HYPRSHELL_OS_RELEASE=tests/os-release/fedora-44 ./install.sh --dry-run --yes
+LUASHELL_OS_RELEASE=tests/os-release/fedora-44 ./install.sh --dry-run --yes
 ```
 
 ### Uwagi dla poszczególnych dystrybucji
@@ -239,7 +260,7 @@ Polecenie pobiera [`bootstrap.sh`](bootstrap.sh), który:
 1. sprawdza, czy są `git` i `curl` (jeśli nie – proponuje instalację menedżerem pakietów
    Twojej dystrybucji: `apt-get`, `pacman`, `dnf`, `zypper` albo `xbps-install`; na NixOS
    i Gentoo podpowiada polecenie),
-2. klonuje repozytorium (płytko, `--depth 1`) do `~/.local/share/hyprshell/src`
+2. klonuje repozytorium (płytko, `--depth 1`) do `~/.local/share/luashell/src`
    albo aktualizuje istniejącą kopię,
 3. uruchamia **interaktywny instalator (TUI)** – czysty bash, bez dodatkowych pakietów.
 
@@ -257,7 +278,7 @@ W TUI wybierasz w menu **Zainstaluj / Zaktualizuj / Odinstaluj**, potem:
   startowy (14 motywów z podglądem palety);
 - **Podsumowanie** – lista kroków (z poleceniem menedżera pakietów, np.
   `sudo pacman -Syu --needed …`) i dokładne polecenie `install.sh`, które zostanie uruchomione;
-- **instalacja** z paskiem postępu i podglądem logu (`~/.cache/hyprshell/install.log`); hasło
+- **instalacja** z paskiem postępu i podglądem logu (`~/.cache/luashell/install.log`); hasło
   `sudo` podajesz raz, na początku.
 
 Klawisze: `↑↓` / `j k` – ruch, `spacja` – zaznacz, `a` – wszystko, `←→` / `Tab` – kolumna lub
@@ -271,8 +292,8 @@ bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-
 ```
 
 Działa też `curl -fsSL …/bootstrap.sh | bash` (klawisze są wtedy czytane z `/dev/tty`).
-Zmienne: `HYPRSHELL_REF` (gałąź/tag, domyślnie `main`), `HYPRSHELL_DIR` (katalog na źródła).
-Chcesz najpierw zobaczyć, co się stanie? `HYPRSHELL_TUI_DEMO=1` przed `bash` uruchamia TUI
+Zmienne: `LUASHELL_REF` (gałąź/tag, domyślnie `main`), `LUASHELL_DIR` (katalog na źródła).
+Chcesz najpierw zobaczyć, co się stanie? `LUASHELL_TUI_DEMO=1` przed `bash` uruchamia TUI
 w trybie symulacji (`install.sh --dry-run`) – nic nie zostanie zmienione.
 
 ### Ręcznie (git clone)
@@ -290,7 +311,7 @@ i Quickshell. Budowa Quickshell trwa zwykle kilka–kilkanaście minut.
 Po instalacji zaloguj się ponownie do sesji Hyprland albo uruchom powłokę ręcznie:
 
 ```bash
-qs -c hyprshell -n -d
+qs -c luashell -n -d
 ```
 
 ### Co robi instalator
@@ -303,52 +324,54 @@ qs -c hyprshell -n -d
 3. Instaluje Quickshell: z pakietu (≥ 0.3), jeśli repozytorium go ma, z COPR (Fedora),
    z AUR (Arch bez pakietu w repo, gdy jest `yay`/`paru`), w przeciwnym razie
    klonuje [quickshell](https://git.outfoxxed.me/quickshell/quickshell)
-   (mirror: `github.com/quickshell-mirror/quickshell`) do `~/.cache/hyprshell/quickshell-src`,
+   (mirror: `github.com/quickshell-mirror/quickshell`) do `~/.cache/luashell/quickshell-src`,
    buduje (`cmake -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo`) i instaluje do `/usr/local`.
    Pomija ten krok, jeśli `qs` już jest (chyba że `--rebuild`).
-4. Kopiuje `config/` do `~/.config/quickshell/hyprshell` (istniejący katalog trafia do kopii
-   `…hyprshell.bak-RRRRMMDD-GGMMSS`) oraz plik `VERSION` z repozytorium obok `shell.qml`.
-5. Kopiuje `hypr/hyprshell.conf` i `hypr/hyprshell.lua` do `~/.config/hypr/` i tworzy pusty
-   `~/.config/hypr/hyprshell-settings.conf` (zarządzany przez panel ustawień) – tylko gdy go nie ma.
-6. Z `--hypr-config` dopisuje dołączenie do Twojej konfiguracji Hyprlanda (z kopią zapasową).
-7. Tworzy `~/Pictures/Wallpapers` i, jeśli katalog jest pusty, kopiuje do niego domyślne tapety;
+4. Jeśli znajdzie instalację spod starej nazwy *hyprshell*, przenosi ją na `luashell`
+   (zob. [Aktualizacja z hyprshell](#aktualizacja-z-hyprshell-04-i-starsze)).
+5. Kopiuje `config/` do `~/.config/quickshell/luashell` (istniejący katalog trafia do kopii
+   `…luashell.bak-RRRRMMDD-GGMMSS`) oraz plik `VERSION` z repozytorium obok `shell.qml`.
+6. Kopiuje `hypr/luashell.conf` i `hypr/luashell.lua` do `~/.config/hypr/` i tworzy pusty
+   `~/.config/hypr/luashell-settings.conf` (zarządzany przez panel ustawień) – tylko gdy go nie ma.
+7. Z `--hypr-config` dopisuje dołączenie do Twojej konfiguracji Hyprlanda (z kopią zapasową).
+8. Tworzy `~/Pictures/Wallpapers` i, jeśli katalog jest pusty, kopiuje do niego domyślne tapety;
    ostrzega, gdy działa (lub jest w autostarcie) `hyprpaper`/`swww`/`swaybg`.
 
 Skrypt jest idempotentny – można go uruchamiać wielokrotnie (np. po `git pull`).
 
 ### Drzewo plików po instalacji
 
-Instalator zawsze kopiuje **oba** pliki integracji (`hyprshell.conf` i `hyprshell.lua`),
+Instalator zawsze kopiuje **oba** pliki integracji (`luashell.conf` i `luashell.lua`),
 a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 
-- **Hyprland ≤ 0.54 (hyprlang, `hyprland.conf`)**: działa `hyprshell.conf`, dołączony linią
-  `source = ~/.config/hypr/hyprshell.conf`.
-- **Hyprland 0.55+ (Lua, `hyprland.lua`)**: działa `hyprshell.lua`, dołączony linią
-  `require("hyprshell")`.
+- **Hyprland ≤ 0.54 (hyprlang, `hyprland.conf`)**: działa `luashell.conf`, dołączony linią
+  `source = ~/.config/hypr/luashell.conf`.
+- **Hyprland 0.55+ (Lua, `hyprland.lua`)**: działa `luashell.lua`, dołączony linią
+  `require("luashell")`.
 
 ```text
 ~/.config/
 ├── hypr/
 │   ├── hyprland.conf            # Twoja konfiguracja (hyprlang) – z --hypr-config dopisane:
-│   │                            #   source = ~/.config/hypr/hyprshell.conf   (+ kopia .bak-DATA)
+│   │                            #   source = ~/.config/hypr/luashell.conf    (+ kopia .bak-DATA)
 │   ├── hyprland.lua             # …albo Twoja konfiguracja Lua (0.55+) – dopisane:
-│   │                            #   require("hyprshell")                     (+ kopia .bak-DATA)
-│   ├── hyprshell.conf           # skróty, autostart `qs -c hyprshell`, rozmycie warstw (hyprlang)
-│   ├── hyprshell.lua            # to samo dla konfiguracji Lua
-│   ├── hyprshell-settings.conf  # hyprlang: generowany przez panel Ustawień → Okna (rogi, przezroczystość,
+│   │                            #   require("luashell")                      (+ kopia .bak-DATA)
+│   ├── luashell.conf            # skróty, autostart `qs -c luashell`, rozmycie warstw (hyprlang)
+│   ├── luashell.lua             # to samo dla konfiguracji Lua
+│   ├── luashell-settings.conf   # hyprlang: generowany przez panel Ustawień → Okna (rogi, przezroczystość,
 │   │                            #   przyciemnianie, reguły aplikacji); instalator tworzy pusty, nie nadpisuje
-│   └── hyprshell-settings.lua   # to samo dla konfiguracji Lua (hl.config + hl.window_rule)
+│   └── luashell-settings.lua    # to samo dla konfiguracji Lua (hl.config + hl.window_rule)
 ├── kitty/                       # tylko po „Zastosuj” w Ustawienia → Terminal:
-│   ├── kitty.conf               #   na końcu blok „# >>> hyprshell >>>” z `include hyprshell.conf`
-│   │                            #   (kopia przed pierwszą zmianą: kitty.conf.bak-hyprshell)
-│   └── hyprshell.conf           #   motyw (16 kolorów ANSI), czcionka, przezroczystość, kursor, karty
+│   ├── kitty.conf               #   na końcu blok „# >>> luashell >>>” z `include luashell.conf`
+│   │                            #   (kopia przed pierwszą zmianą: kitty.conf.bak-luashell)
+│   └── luashell.conf            #   motyw (16 kolorów ANSI), czcionka, przezroczystość, kursor, karty
 ├── foot/                        # …jeśli jest foot:
-│   ├── foot.ini                 #   na początku blok „# >>> hyprshell >>>” z `include=…`
-│   └── hyprshell-colors.ini     #   kolory i przezroczystość
-├── fish/conf.d/hyprshell-prompt.fish  # znak zachęty dla fish (zamiast wpisu w rc)
+│   ├── foot.ini                 #   na początku blok „# >>> luashell >>>” z `include=…`
+│   └── luashell-colors.ini      #   kolory i przezroczystość
+├── fish/conf.d/luashell-prompt.fish   # znak zachęty dla fish (zamiast wpisu w rc)
 ├── quickshell/
-│   └── hyprshell/               # sama powłoka (kopia config/ z repo)
-│       ├── shell.qml            #   punkt wejścia: qs -c hyprshell
+│   └── luashell/                # sama powłoka (kopia config/ z repo)
+│       ├── shell.qml            #   punkt wejścia: qs -c luashell
 │       ├── VERSION              #   wersja powłoki (O programie, powitanie)
 │       ├── common/              #   Theme.qml (kolory, czcionki, skala), ShellState.qml
 │       ├── services/            #   Settings, ThemeService, Wallpaper, Media, Weather, …
@@ -356,7 +379,7 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 │       │   └── desktop/widgets/ #   widżety pulpitu (zegary, system, wizualizery, …)
 │       ├── themes/              #   14 wbudowanych motywów (*.json)
 │       └── assets/wallpapers/   #   tapety dobrane do motywów
-└── hyprshell/
+└── luashell/
     ├── settings.json            # ustawienia (panel Ustawień, SUPER+,)
     ├── themes/                  # (opcjonalnie) Twoje własne motywy *.json
     └── prompt/                  # znak zachęty (Ustawienia → Terminal, po „Zastosuj”):
@@ -365,10 +388,10 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
         ├── prompt.fish          #   fish_prompt
         └── starship.toml        #   gdy jest starship (STARSHIP_CONFIG – Twój starship.toml bez zmian)
 
-~/.bashrc  albo  ~/.zshrc        # po „Zastosuj” znaku zachęty: blok „# >>> hyprshell >>>” z jedną linią
-                                 #   `[ -f …/prompt.bash ] && . …/prompt.bash` (+ kopia .bak-hyprshell)
+~/.bashrc  albo  ~/.zshrc        # po „Zastosuj” znaku zachęty: blok „# >>> luashell >>>” z jedną linią
+                                 #   `[ -f …/prompt.bash ] && . …/prompt.bash` (+ kopia .bak-luashell)
 
-~/.local/state/hyprshell/
+~/.local/state/luashell/
 ├── theme.json                   # wybrany motyw i tryb („Z tapety”)
 ├── wallpaper.json               # bieżąca tapeta, ostatnie, pokaz slajdów
 ├── notes.json                   # notatki z panelu bocznego
@@ -376,13 +399,13 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 ├── welcome.json                 # powitanie pokazane (pierwsze uruchomienie)
 └── github-<user>-<rok>.json     # pamięć podręczna widżetu GitHub
 
-~/.cache/hyprshell/
+~/.cache/luashell/
 ├── install.log                  # log instalatora (TUI); poprzedni: install.log.1
 ├── wallpaper-colors.json        # kolory tapet (filtr kolorów w karuzeli)
 └── quickshell-src/              # źródła Quickshell, gdy jest budowany ze źródeł
 
 ~/.local/share/
-├── hyprshell/src/               # repo pobrane przez bootstrap.sh (instalacja jednym poleceniem)
+├── luashell/src/                # repo pobrane przez bootstrap.sh (instalacja jednym poleceniem)
 └── fonts/JetBrainsMonoNerd/     # JetBrainsMono Nerd Font (ikony paska)
 
 ~/Pictures/Wallpapers/           # domyślne tapety (kopiowane tylko do pustego katalogu)
@@ -391,13 +414,36 @@ a Hyprland używa tego, który pasuje do Twojej konfiguracji:
 ```
 
 Wszystko, co powłoka dopisuje do Twoich plików (`kitty.conf`, `foot.ini`, `~/.bashrc`,
-`~/.zshrc`), jest między znacznikami `# >>> hyprshell >>>` … `# <<< hyprshell <<<` –
+`~/.zshrc`), jest między znacznikami `# >>> luashell >>>` … `# <<< luashell <<<` –
 „Przywróć” w panelu i `uninstall.sh` usuwają dokładnie ten blok.
 
-Pliki w `~/.config/quickshell/hyprshell`, `hyprshell.conf` i `hyprshell.lua` są nadpisywane
+Pliki w `~/.config/quickshell/luashell`, `luashell.conf` i `luashell.lua` są nadpisywane
 przy każdej instalacji/aktualizacji (stara wersja powłoki trafia do kopii `.bak-DATA`).
 Własne zmiany trzymaj w `hyprland.conf` / `hyprland.lua`, `settings.json` i
-`~/.config/hyprshell/themes/`.
+`~/.config/luashell/themes/`.
+
+### Aktualizacja z hyprshell (0.4 i starsze)
+
+Do wersji 0.4 projekt nazywał się **hyprshell**. Wystarczy zwykła aktualizacja (TUI →
+**Zainstaluj**/**Zaktualizuj**, `./install.sh --no-deps` albo polecenie z `bootstrap.sh` –
+ten ostatni sam przenosi źródła z `~/.local/share/hyprshell/src`). Instalator wykrywa starą
+instalację i przenosi ją na nową nazwę (z kopiami zapasowymi `*.bak-DATA` wszystkiego, co edytuje):
+
+| Było (hyprshell) | Jest (luashell) |
+|---|---|
+| `~/.config/hyprshell/` (settings.json, motywy, prompt) | `~/.config/luashell/` – przeniesione |
+| `~/.local/state/hyprshell/`, `~/.cache/hyprshell/` | `~/.local/state/luashell/`, `~/.cache/luashell/` – przeniesione (powitanie się nie powtarza) |
+| `~/.config/quickshell/hyprshell/`, `qs -c hyprshell` | `~/.config/quickshell/luashell/`, `qs -c luashell` – stara kopia jako `hyprshell.bak-DATA` |
+| `hypr/hyprshell.conf` / `.lua` | `hypr/luashell.conf` / `.lua` – stare pliki jako `.bak-DATA` |
+| `hypr/hyprshell-settings.conf` / `.lua` (panel Okna) | `hypr/luashell-settings.*` – przeniesione |
+| `source = …/hyprshell.conf`, `require("hyprshell")`, `qs -c hyprshell …`, `HYPRSHELL_*` w `hyprland.conf` / `.lua` | zamienione na `luashell` (kopia pliku obok) |
+| kitty `hyprshell.conf`, foot `hyprshell-colors.ini`, fish `hyprshell-prompt.fish`, bloki `# >>> hyprshell >>>` w `kitty.conf` / `foot.ini` / `~/.bashrc` / `~/.zshrc` | nazwy i bloki `luashell` |
+| tapety `hyprshell-*.jpg` (w `~/Pictures/Wallpapers` i zapisane ścieżki) | `luashell-*.jpg` (Twoje własne pliki bez zmian) |
+
+Działająca instancja `qs -c hyprshell` jest zatrzymywana – uruchom nową: `qs -c luashell -n -d`
+(albo zaloguj się ponownie). `./install.sh --dry-run` pokazuje migrację bez zmian na dysku.
+Stare zmienne `HYPRSHELL_*` (np. `HYPRSHELL_UI_SCALE`, `HYPRSHELL_REF`) nadal działają jako
+zamienniki `LUASHELL_*`, a `uninstall.sh` usuwa pliki obu nazw.
 
 ## Opcje `install.sh`
 
@@ -413,23 +459,24 @@ Własne zmiany trzymaj w `hyprland.conf` / `hyprland.lua`, `settings.json` i
 | `--without-hyprland` | Nigdy nie instaluje Hyprlanda (domyślnie: instaluje, gdy go brak, a jest w oficjalnym repo) |
 | `--aur-helper yay\|paru` | Arch: helper AUR, gdy repozytorium nie ma pakietu `quickshell` (domyślnie wykryty `yay`/`paru`; bez helpera – build) |
 | `--no-copr` | Fedora: nie włącza repozytoriów COPR (Quickshell budowany ze źródeł, Hyprland – sam) |
-| `--hypr-config` | Dopisuje `source = …/hyprshell.conf` do `hyprland.conf` lub `require("hyprshell")` do `hyprland.lua` |
+| `--hypr-config` | Dopisuje `source = …/luashell.conf` do `hyprland.conf` lub `require("luashell")` do `hyprland.lua` |
 | `--no-fonts` | Nie pobiera JetBrainsMono Nerd Font |
 | `--no-apt`, `--no-packages` | Pomija menedżer pakietów i instalację Quickshell (czcionki i konfiguracja – tak) |
-| `--no-config` | Nie kopiuje konfiguracji powłoki ani `hyprshell.conf`/`.lua` |
+| `--no-config` | Nie kopiuje konfiguracji powłoki ani `luashell.conf`/`.lua` |
 | `--no-wallpapers` | Nie kopiuje domyślnych tapet do `~/Pictures/Wallpapers` |
 | `--bar-style island\|flat` | Styl paska na start (zapisywany w `settings.json`, scalany z istniejącym) |
 | `--theme <id>` | Motyw startowy, np. `tokyo-night` (lista: `config/themes/*.json`) |
 | `--log <plik>` | Dopisuje całe wyjście instalatora do pliku |
-| `--dry-run` | Symulacja: pokazuje kroki i pełne polecenia menedżera pakietów dla wykrytej dystrybucji, niczego nie zmienia (też `HYPRSHELL_DRY_RUN=1`) |
+| `--dry-run` | Symulacja: pokazuje kroki i pełne polecenia menedżera pakietów dla wykrytej dystrybucji, niczego nie zmienia (też `LUASHELL_DRY_RUN=1`) |
 | `--yes`, `-y` | Tryb nieinteraktywny |
 | `--force` | Pozwala na nieobsługiwaną dystrybucję/wersję (nieznana dystrybucja: build Quickshell bez instalacji pakietów) |
 | `--tui` / `--no-tui` | Wymusza / wyłącza interaktywny instalator (bez opcji TUI startuje samo w terminalu) |
 
-Zmienne środowiskowe: `HYPRSHELL_QS_REPO` (repo Quickshell), `HYPRSHELL_PREFIX`
-(domyślnie `/usr/local`), `HYPRSHELL_JOBS` (wątki kompilacji – zmniejsz przy małej ilości RAM),
-`HYPRSHELL_OS_RELEASE` (inny plik os-release – symulacja innej dystrybucji, np.
-`tests/os-release/arch`), `HYPRSHELL_SUDO` (polecenie zamiast `sudo`).
+Zmienne środowiskowe: `LUASHELL_QS_REPO` (repo Quickshell), `LUASHELL_PREFIX`
+(domyślnie `/usr/local`), `LUASHELL_JOBS` (wątki kompilacji – zmniejsz przy małej ilości RAM),
+`LUASHELL_OS_RELEASE` (inny plik os-release – symulacja innej dystrybucji, np.
+`tests/os-release/arch`), `LUASHELL_SUDO` (polecenie zamiast `sudo`). Każda z nich działa też pod starą
+nazwą `HYPRSHELL_*` (sprzed 0.5.0).
 
 Testy instalatora (bez roota i sieci, nic poza katalogiem tymczasowym):
 `bash tests/distros.sh` – wykrywanie dystrybucji, `--dry-run` dla każdej rodziny i prawdziwa
@@ -440,26 +487,26 @@ Testy instalatora (bez roota i sieci, nic poza katalogiem tymczasowym):
 Hyprland od wersji 0.55 domyślnie używa konfiguracji w **Lua** (`hyprland.lua`);
 starsze wersje (np. 0.41 i 0.53 z Ubuntu 25.x/26.04) – `hyprland.conf`. Repo zawiera oba warianty:
 
-- `hyprland.conf` → dodaj `source = ~/.config/hypr/hyprshell.conf`
-- `hyprland.lua` → dodaj `require("hyprshell")`
+- `hyprland.conf` → dodaj `source = ~/.config/hypr/luashell.conf`
+- `hyprland.lua` → dodaj `require("luashell")`
 
 Oprócz skrótów pliki zawierają regułę warstw, która włącza rozmycie pod szklanymi panelami
 (zob. [Wygląd i animacje](#wygląd-i-animacje)). Oba pliki na końcu dołączają generowany
-przez panel ustawień plik `~/.config/hypr/hyprshell-settings.conf` / `.lua` (rogi,
+przez panel ustawień plik `~/.config/hypr/luashell-settings.conf` / `.lua` (rogi,
 przezroczystość okien i aplikacji, zob. [Przezroczystość okien](#przezroczystość-okien));
-w `hyprshell.conf` dołączenie jest otoczone `# hyprlang noerror true/false`, więc brak pliku
-nie zgłasza błędu, a `hyprshell.lua` wczytuje go przez `pcall` + `dofile`. `hyprshell.conf` używa składni reguł
+w `luashell.conf` dołączenie jest otoczone `# hyprlang noerror true/false`, więc brak pliku
+nie zgłasza błędu, a `luashell.lua` wczytuje go przez `pcall` + `dofile`. `luashell.conf` używa składni reguł
 Hyprlanda 0.53+; instalator sam podmienia ją na starą składnię, gdy wykryje Hyprlanda < 0.53.
 
-Pliki `hyprshell.conf`/`.lua` są nadpisywane przy reinstalacji – własne skróty trzymaj
+Pliki `luashell.conf`/`.lua` są nadpisywane przy reinstalacji – własne skróty trzymaj
 w głównym pliku konfiguracji. Jeśli w Twoim configu uruchamiasz `waybar`, `mako`, `dunst`
-lub `swaync`, usuń je – hyprshell zastępuje pasek i demona powiadomień.
+lub `swaync`, usuń je – luashell zastępuje pasek i demona powiadomień.
 
 ## Skróty klawiszowe
 
 Wszystkie funkcje powłoki mają skrót. **`SUPER` + `/`** (albo `SUPER` + `F1`) pokazuje
 ściągę z tą samą listą (z wyszukiwarką; `Esc` zamyka). Skróty są zdefiniowane w
-`hypr/hyprshell.conf` i `hypr/hyprshell.lua` (oba pliki mają identyczny zestaw), a ściąga
+`hypr/luashell.conf` i `hypr/luashell.lua` (oba pliki mają identyczny zestaw), a ściąga
 w `config/modules/cheatsheet/Cheatsheet.qml` – zmieniając skrót, popraw wszystkie trzy.
 
 **Aplikacje**
@@ -557,7 +604,7 @@ przy przytrzymaniu klawisza.
 
 Wylogowanie, restart i wyłączenie celowo nie mają jednego skrótu (łatwo je wcisnąć
 przypadkiem) – jeśli chcesz, dodaj je w swoim `hyprland.conf`, np.
-`bind = SUPER CTRL SHIFT, P, exec, qs -c hyprshell ipc call power shutdown`.
+`bind = SUPER CTRL SHIFT, P, exec, qs -c luashell ipc call power shutdown`.
 
 **Konflikty**: skróty nie pokrywają się z domyślną konfiguracją Hyprlanda (`SUPER` + `Q`,
 `C`, `M`, `E`, `V`, `R`, `P`, `J`, `S`, strzałki, `1`–`0`) – dlatego panel multimediów
@@ -572,7 +619,7 @@ uruchom, `Esc` – zamknij.
 
 Launcher, tray i powiadomienia pokazują ikony aplikacji z **motywu ikon**. W czystej sesji
 Hyprlanda Qt zwykle nie ma ustawionego motywu (brak środowiska GNOME/KDE), dlatego
-hyprshell wybiera go sam – w pierwszych liniach `shell.qml`:
+luashell wybiera go sam – w pierwszych liniach `shell.qml`:
 
 ```qml
 //@ pragma UseQApplication
@@ -587,7 +634,7 @@ hyprshell wybiera go sam – w pierwszych liniach `shell.qml`:
   wygląd, ustaw np. `Papirus-Dark` (pakiet `papirus-icon-theme` instaluje `install.sh`).
   Inne nazwy: `Papirus`, `Papirus-Light`, `breeze-dark`… – nazwa katalogu w `/usr/share/icons`. Motyw nie zmienia się
   w locie razem z motywem kolorystycznym. Pragmy są czytane tylko przy starcie procesu, więc
-  po zmianie **uruchom powłokę od nowa** (`qs kill -c hyprshell; qs -c hyprshell -n -d`) –
+  po zmianie **uruchom powłokę od nowa** (`qs kill -c luashell; qs -c luashell -n -d`) –
   samo przeładowanie (`SUPER` + `SHIFT` + `R`) nie wystarczy.
 - Kolejność wyszukiwania ikony: ścieżka bezwzględna z pliku `.desktop` → motyw ikon
   (z dziedziczeniem, np. Adwaita → hicolor) → **kafelek z pierwszą literą** nazwy w kolorze
@@ -598,7 +645,7 @@ hyprshell wybiera go sam – w pierwszych liniach `shell.qml`:
 Czcionki i rozmiary są w jednym pliku:
 
 ```
-~/.config/quickshell/hyprshell/common/Theme.qml
+~/.config/quickshell/luashell/common/Theme.qml
 ```
 
 Kolory pochodzą z aktywnego motywu – zamiast edytować `Theme.qml` dodaj własny motyw
@@ -622,19 +669,19 @@ blokuje już klawiatury ani myszy. Powiadomienia wjeżdżają z prawej krawędzi
 **Materiały.** Wyspa jest pełna (to „sprzęt”), duże powierzchnie są ze szkła: kolor tła
 motywu z alfą ~0.78, jasna linia na górnej krawędzi i duży miękki cień (cień wymaga Qt ≥ 6.9 –
 na starszym Qt panele są bez cienia). Rozmycie tego, co pod panelem, robi Hyprland – regułą
-warstw z `hyprshell.conf` / `hyprshell.lua`:
+warstw z `luashell.conf` / `luashell.lua`:
 
 ```ini
 # hyprland.conf (Hyprland 0.53+)
-layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$, blur on, ignore_alpha 0.5, no_anim on
-layerrule = match:namespace ^hyprshell-widgets$, no_anim on
+layerrule = match:namespace ^luashell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$, blur on, ignore_alpha 0.5, no_anim on
+layerrule = match:namespace ^luashell-widgets$, no_anim on
 ```
 
 ```lua
 -- hyprland.lua (Hyprland 0.55+)
 hl.layer_rule({
-    name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$" },
+    name = "luashell-glass",
+    match = { namespace = "^luashell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
@@ -644,9 +691,9 @@ hl.layer_rule({
 `ignore_alpha 0.5` sprawia, że rozmywany jest tylko sam panel, a nie przezroczysta reszta
 okna, przyciemnienie (alfa 0.35) ani cień. Rozmycie musi być włączone w Hyprlandzie
 (`decoration { blur { enabled = true } }` – domyślnie jest). Przestrzenie nazw warstw:
-`hyprshell-island`, `hyprshell-launcher`, `hyprshell-appearance`, `hyprshell-power`,
-`hyprshell-cheatsheet`, `hyprshell-notifications`, `hyprshell-osd`, `hyprshell-sidebar`,
-`hyprshell-media`, `hyprshell-settings`, `hyprshell-dock`, `hyprshell-widgets`, `hyprshell-wallpaper`
+`luashell-island`, `luashell-launcher`, `luashell-appearance`, `luashell-power`,
+`luashell-cheatsheet`, `luashell-notifications`, `luashell-osd`, `luashell-sidebar`,
+`luashell-media`, `luashell-settings`, `luashell-dock`, `luashell-widgets`, `luashell-wallpaper`
 (`hyprctl layers`).
 
 **Typografia.** Tekst interfejsu: **Inter** (`fonts-inter`), z wagą (Medium/DemiBold) do
@@ -655,23 +702,23 @@ zegar na wyspie, procenty, czasy i klawisze w ściądze: **JetBrainsMono Nerd Fo
 (cyfry o stałej szerokości). Skala rozmiarów i promieni (koncentryczne narożniki: element
 wsunięty o `p` w panel o promieniu `R` ma promień `R − p`) jest w `common/Theme.qml`.
 
-**Dostępność** (zmienne czytane przy starcie `qs`, jak `HYPRSHELL_UI_SCALE`):
+**Dostępność** (zmienne czytane przy starcie `qs`, jak `LUASHELL_UI_SCALE`):
 
 | Zmienna | Efekt |
 |---|---|
-| `HYPRSHELL_REDUCE_MOTION=1` | bez sprężyn, skalowania i przesuwania – tylko krótkie przenikanie |
-| `HYPRSHELL_REDUCE_TRANSPARENCY=1` | panele prawie nieprzezroczyste (alfa 0.97), mocniejsze przyciemnienie |
+| `LUASHELL_REDUCE_MOTION=1` | bez sprężyn, skalowania i przesuwania – tylko krótkie przenikanie |
+| `LUASHELL_REDUCE_TRANSPARENCY=1` | panele prawie nieprzezroczyste (alfa 0.97), mocniejsze przyciemnienie |
 
 ```ini
 # hyprland.conf
-env = HYPRSHELL_REDUCE_MOTION,1
-env = HYPRSHELL_REDUCE_TRANSPARENCY,1
+env = LUASHELL_REDUCE_MOTION,1
+env = LUASHELL_REDUCE_TRANSPARENCY,1
 ```
 
 ```lua
 -- hyprland.lua
-hl.env("HYPRSHELL_REDUCE_MOTION", "1")
-hl.env("HYPRSHELL_REDUCE_TRANSPARENCY", "1")
+hl.env("LUASHELL_REDUCE_MOTION", "1")
+hl.env("LUASHELL_REDUCE_TRANSPARENCY", "1")
 ```
 
 ## Wydajność
@@ -703,10 +750,10 @@ Powłoka stara się nie robić nic, czego nie widać:
 |---|---|
 | **Auto** (`"auto"`, domyślnie) | na baterii (UPower) – oszczędny, na zasilaczu – pełny; przełącza się na żywo |
 | **Pełny** (`"balanced"`) | pełny wygląd: sprężyny, paralaksa, obracająca się płyta, cienie, wizualizer 60 kl./s |
-| **Oszczędny** (`"low"`) | jak `HYPRSHELL_REDUCE_MOTION` + `HYPRSHELL_REDUCE_TRANSPARENCY` (krótkie przenikania zamiast sprężyn, bez paralaksy i obracania płyty, tapeta zmienia się krótkim przenikaniem, panele prawie nieprzezroczyste); bez cieni paneli i kart, bez zanikających krawędzi list (launcher, teksty piosenek); wizualizer `cava` 30 kl./s; bez „oddychania” wizualizerów, gdy nic nie gra, i bez animowanego korektora na pasku; statystyki systemu co 5 s zamiast 1,5 s; miniatury tapet 360 px zamiast 512 px |
+| **Oszczędny** (`"low"`) | jak `LUASHELL_REDUCE_MOTION` + `LUASHELL_REDUCE_TRANSPARENCY` (krótkie przenikania zamiast sprężyn, bez paralaksy i obracania płyty, tapeta zmienia się krótkim przenikaniem, panele prawie nieprzezroczyste); bez cieni paneli i kart, bez zanikających krawędzi list (launcher, teksty piosenek); wizualizer `cava` 30 kl./s; bez „oddychania” wizualizerów, gdy nic nie gra, i bez animowanego korektora na pasku; statystyki systemu co 5 s zamiast 1,5 s; miniatury tapet 360 px zamiast 512 px |
 
 Przełącznik **Oszczędzaj efekty Hyprlanda** (`hyprEcoManaged`, domyślnie wyłączony) dopisuje do
-generowanego `~/.config/hypr/hyprshell-settings.conf` / `.lua` (zob.
+generowanego `~/.config/hypr/luashell-settings.conf` / `.lua` (zob.
 [Przezroczystość okien](#przezroczystość-okien)) – **tylko gdy tryb oszczędny działa** –
 `decoration:blur:passes = 1` i wyłączenie cieni okien (`decoration:shadow:enabled = false`, na
 Hyprlandzie < 0.45 `decoration:drop_shadow = false`), a po powrocie do trybu pełnego usuwa
@@ -750,7 +797,7 @@ zawsze włączone, timery i animacje bez warunku widoczności, panele ładowane 
 
 ## Monitory pionowe i rozdzielczości
 
-hyprshell dopasowuje się do monitora, na którym jest – liczy się jego **logiczny** rozmiar,
+luashell dopasowuje się do monitora, na którym jest – liczy się jego **logiczny** rozmiar,
 czyli po skalowaniu i obrocie Hyprlanda (monitor 1920×1080 obrócony o 90° ma 1080×1920,
 4K ze `scale 2` ma 1920×1080). Nic nie trzeba włączać.
 
@@ -795,7 +842,7 @@ fizycznej rozdzielczości (ostra na 4K/HiDPI). Ta sama tapeta jest na wszystkich
 ### HiDPI i `uiScale`
 
 Za HiDPI odpowiada Hyprland: **ustaw `scale` w `monitor=...`** (np. `monitor = eDP-1, preferred,
-auto, 1.5`) – hyprshell skaluje się razem z całym systemem i rysuje ostro. `uiScale` służy
+auto, 1.5`) – luashell skaluje się razem z całym systemem i rysuje ostro. `uiScale` służy
 tylko do **dostrojenia** rozmiaru samej powłoki (paska, paneli, czcionek), np. o 10–25 %.
 Najprościej ustawić go suwakiem **Skala interfejsu** w [panelu ustawień](#panel-ustawień)
 (klucz `uiScale`, 0.75–1.75, działa od razu). Zmienna środowiskowa ma pierwszeństwo przed
@@ -803,17 +850,17 @@ panelem (panel pokazuje wtedy ostrzeżenie, a suwak jest wyłączony):
 
 ```ini
 # hyprland.conf
-env = HYPRSHELL_UI_SCALE,1.15
+env = LUASHELL_UI_SCALE,1.15
 ```
 
 ```lua
 -- hyprland.lua
-hl.env("HYPRSHELL_UI_SCALE", "1.15")
+hl.env("LUASHELL_UI_SCALE", "1.15")
 ```
 
 Zmienna jest czytana przy starcie procesu `qs`, więc `SUPER + SHIFT + R` (przeładowanie)
-nie wystarczy: wyloguj się i zaloguj ponownie (albo `qs -c hyprshell kill`, a potem
-`qs -c hyprshell -d` z terminala, w którym ta zmienna jest ustawiona). Zakres 0.5–3.0;
+nie wystarczy: wyloguj się i zaloguj ponownie (albo `qs -c luashell kill`, a potem
+`qs -c luashell -d` z terminala, w którym ta zmienna jest ustawiona). Zakres 0.5–3.0;
 bez zmiennej obowiązuje `uiScale` z `settings.json` (domyślnie 1.0, `Theme.uiScale` w
 `common/Theme.qml`). Większy `uiScale` wcześniej
 przełącza wyspę w węższy tryb (progi są dzielone przez `uiScale`).
@@ -828,7 +875,7 @@ wyrasta z wyspy. Otwierasz go:
 - skrótem **`SUPER` + `,`**,
 - **prawym** kliknięciem zębatki na pasku (lewe nadal otwiera panel boczny z narzędziami),
 - zębatką „Ustawienia” na pasku ikon panelu bocznego (`SUPER` + `A`),
-- przez IPC: `qs -c hyprshell ipc call shell toggleSettings` albo
+- przez IPC: `qs -c luashell ipc call shell toggleSettings` albo
   `… shell openSettings bar` albo `… settings open terminal` (sekcje: `appearance` / `bar` /
   `desktop` / `services` / `windows` / `terminal`, działają też polskie `wyglad` / `pasek` /
   `pulpit` / `uslugi` / `okna`).
@@ -849,7 +896,7 @@ przeładowania.
   (domyślnie), **Zanik**, **Koło** albo **Brak** (zob. [Tapety](#tapety)).
 - **Skala interfejsu** (`uiScale`, 75–175 %) – pasek, panele, odstępy, promienie i tekst.
   Działa po puszczeniu suwaka (strzałki i kółko myszy – od razu); „Domyślna” wraca do 100 %.
-  Jeśli ustawiona jest zmienna `HYPRSHELL_UI_SCALE`, ma ona pierwszeństwo – panel to
+  Jeśli ustawiona jest zmienna `LUASHELL_UI_SCALE`, ma ona pierwszeństwo – panel to
   pokazuje i blokuje suwak.
 - **Skala czcionek** (`fontScale`, 80–150 %) – tylko rozmiar tekstu, na dokładkę do skali
   interfejsu (pasek robi się odpowiednio wyższy). Pod suwakiem jest próbka tekstu w
@@ -886,7 +933,7 @@ w „Oknach” oddaje rogi, przezroczystość i reguły aplikacji z powrotem Hyp
 ![Okna – przezroczystość](docs/14-okna-przezroczystosc-2560x1440.jpg)
 
 Sekcja **Okna** panelu ustawień (`SUPER` + `,`, potem `Ctrl` + `5`, albo
-`qs -c hyprshell ipc call settings open windows`):
+`qs -c luashell ipc call settings open windows`):
 
 - **Zaokrąglenie rogów okien** (`windowRounding`, 0–30 px) z podglądem i **Zaokrąglaj też
   panele powłoki** (`shellRoundingFollow`).
@@ -899,7 +946,7 @@ Sekcja **Okna** panelu ustawień (`SUPER` + `,`, potem `Ctrl` + `5`, albo
   klasy otwartych okien (bez tych, które już mają regułę) i pole na dowolną klasę
   (`hyprctl clients` → `class`). Wartości aplikacji są bezwzględne (`override`) – nie mnożą się
   z ustawieniem dla wszystkich okien.
-- **`SUPER` + `CTRL` + `O`** (`qs -c hyprshell ipc call windows toggleOpaque`) przełącza
+- **`SUPER` + `CTRL` + `O`** (`qs -c luashell ipc call windows toggleOpaque`) przełącza
   bieżące okno na w pełni nieprzezroczyste i z powrotem (`setprop active opaque toggle`;
   tylko `hyprland.conf`).
 
@@ -908,11 +955,11 @@ Dopóki nie ruszysz suwaka, nic nie jest zmieniane – obowiązują wartości z 
 `windowOpacityManaged`, `windowDimManaged`), a **Z konfiguracji** oddaje je z powrotem.
 
 Jak to działa – jeden mechanizm dla wszystkiego: powłoka generuje plik dołączany na końcu
-`hyprshell.conf` / `hyprshell.lua`, zapisuje go atomowo i wywołuje `hyprctl reload`
+`luashell.conf` / `luashell.lua`, zapisuje go atomowo i wywołuje `hyprctl reload`
 (tylko gdy treść się zmieniła). Opcje niezarządzane w ogóle nie trafiają do pliku.
 
 ```ini
-# ~/.config/hypr/hyprshell-settings.conf (hyprland.conf; generowany – nie edytuj)
+# ~/.config/hypr/luashell-settings.conf (hyprland.conf; generowany – nie edytuj)
 decoration {
     rounding = 12
     active_opacity = 0.96
@@ -930,9 +977,9 @@ windowrule = match:class ^(kitty)$, opacity 0.92 override 0.82 override 1 overri
 |---|---|
 | 0.53+ (`hyprland.conf`) | `windowrule = match:class ^(kitty)$, opacity 0.92 override 0.82 override [1 override]` |
 | ≤ 0.52 (`hyprland.conf`) | `windowrulev2 = opacity 0.92 override 0.82 override [1 override], class:^(kitty)$` |
-| 0.55+ (`hyprland.lua`) | `hl.window_rule({ name = "hyprshell-opacity-1", match = { class = "^(kitty)$" }, opacity = "0.92 override 0.82 override" })` |
+| 0.55+ (`hyprland.lua`) | `hl.window_rule({ name = "luashell-opacity-1", match = { class = "^(kitty)$" }, opacity = "0.92 override 0.82 override" })` |
 
-Wersję powłoka odczytuje z `hyprctl version -j` (`qs -c hyprshell ipc call windows ruleSyntax`
+Wersję powłoka odczytuje z `hyprctl version -j` (`qs -c luashell ipc call windows ruleSyntax`
 pokazuje wybraną składnię). Z `hyprland.conf` suwaki działają na żywo już w trakcie
 przeciągania (`hyprctl keyword`, dla aplikacji `hyprctl dispatch setprop` na jej otwartych
 oknach), a po każdym `hyprctl reload` zarządzane wartości `decoration:*` są ustawiane ponownie –
@@ -946,7 +993,7 @@ jeśli reguła nie działa, usuń ją w panelu i ustaw w swojej konfiguracji.
 ![Terminal – motyw kitty i znak zachęty](docs/13-terminal-2560x1440.jpg)
 
 Sekcja **Terminal** (`SUPER` + `,`, potem `Ctrl` + `6`, albo
-`qs -c hyprshell ipc call settings open terminal`). Panel wykrywa zainstalowane terminale
+`qs -c luashell ipc call settings open terminal`). Panel wykrywa zainstalowane terminale
 (kitty, foot, alacritty, wezterm, ghostty; `$TERMINAL` ma pierwszeństwo) – w pełni
 obsługiwany jest **kitty**, dla **foot** ustawiane są kolory i przezroczystość; pozostałe
 panel tylko pokazuje. Podgląd na górze to „okno kitty” z wybranymi kolorami, czcionką,
@@ -973,24 +1020,24 @@ i wygenerowane pliki.
 
 Pliki (kitty):
 
-- `~/.config/kitty/hyprshell.conf` – generowany; `kitty.conf` dostaje na końcu blok
-  `# >>> hyprshell >>>` z `include hyprshell.conf` (brak `kitty.conf` – powstaje; przed
-  pierwszą zmianą kopia `kitty.conf.bak-hyprshell`). Zmiany wczytują się od razu we wszystkich
+- `~/.config/kitty/luashell.conf` – generowany; `kitty.conf` dostaje na końcu blok
+  `# >>> luashell >>>` z `include luashell.conf` (brak `kitty.conf` – powstaje; przed
+  pierwszą zmianą kopia `kitty.conf.bak-luashell`). Zmiany wczytują się od razu we wszystkich
   oknach kitty (`SIGUSR1` = przeładowanie konfiguracji). Wyjątek: `background_opacity`
   zmienia się przy przeładowaniu tylko wtedy, gdy kitty wystartował już z
   `dynamic_background_opacity yes` (ustawia je ten plik) – czyli po pierwszym ponownym
   uruchomieniu kitty.
-- foot: `~/.config/foot/hyprshell-colors.ini` i blok z `include=` na początku `foot.ini`
+- foot: `~/.config/foot/luashell-colors.ini` i blok z `include=` na początku `foot.ini`
   (foot nie przeładowuje konfiguracji – działa w nowych oknach).
 
-Pliki (znak zachęty) – w `~/.config/hyprshell/prompt/`: `prompt.bash`, `prompt.zsh`,
+Pliki (znak zachęty) – w `~/.config/luashell/prompt/`: `prompt.bash`, `prompt.zsh`,
 `prompt.fish` i `starship.toml`. Dotykany jest **tylko plik powłoki logowania** (`$SHELL`):
 
 | Powłoka | Co dopisuje „Zastosuj” |
 |---|---|
-| bash | blok `# >>> hyprshell >>>` na końcu `~/.bashrc`: `[ -f '…/prompt.bash' ] && . '…/prompt.bash'` |
+| bash | blok `# >>> luashell >>>` na końcu `~/.bashrc`: `[ -f '…/prompt.bash' ] && . '…/prompt.bash'` |
 | zsh | to samo w `${ZDOTDIR:-~}/.zshrc` (`prompt.zsh`, hook `precmd`) |
-| fish | plik `~/.config/fish/conf.d/hyprshell-prompt.fish` (bez zmian w `config.fish`) |
+| fish | plik `~/.config/fish/conf.d/luashell-prompt.fish` (bez zmian w `config.fish`) |
 
 Ze starshipem fragment robi `export STARSHIP_CONFIG=…/prompt/starship.toml` i
 `starship init` – **Twój `~/.config/starship.toml` zostaje bez zmian**. Bez starshipa PS1 /
@@ -1001,17 +1048,17 @@ terminala, aby zobaczyć zmianę.
 
 ## Ustawienia (settings.json)
 
-Opcje modułów są w `~/.config/hyprshell/settings.json` (z `$XDG_CONFIG_HOME`, jeśli jest
+Opcje modułów są w `~/.config/luashell/settings.json` (z `$XDG_CONFIG_HOME`, jeśli jest
 ustawione); większość z nich zmienisz też w [panelu ustawień](#panel-ustawień) (`SUPER` + `,`). Plik powstaje z wartościami domyślnymi przy pierwszym starcie, nie jest
 nadpisywany przy reinstalacji, a zmiany zapisane ręcznie są stosowane od razu. Można je też
 zmieniać przez IPC (wartość w JSON; zwykły tekst jest przyjmowany jako napis):
 
 ```bash
-qs -c hyprshell ipc call settings set barStyle '"flat"'
-qs -c hyprshell ipc call settings set barPosition bottom
-qs -c hyprshell ipc call settings set weatherCity '"Kraków"'
-qs -c hyprshell ipc call settings get dockPinned
-qs -c hyprshell ipc call settings path
+qs -c luashell ipc call settings set barStyle '"flat"'
+qs -c luashell ipc call settings set barPosition bottom
+qs -c luashell ipc call settings set weatherCity '"Kraków"'
+qs -c luashell ipc call settings get dockPinned
+qs -c luashell ipc call settings path
 ```
 
 | Klucz | Domyślnie | Znaczenie |
@@ -1038,20 +1085,20 @@ qs -c hyprshell ipc call settings path
 | `pomodoroLongBreak` | `15` | Pomodoro: długa przerwa (min) |
 | `lyricsEnabled` | `true` | Pobieranie tekstów z LRCLIB (zob. [Teksty piosenek i prywatność](#teksty-piosenek-i-prywatność)) |
 | `visualizerEnabled` | `true` | Korektor / widmo z `cava` w panelu multimediów |
-| `uiScale` | `1.0` | Skala całej powłoki (0.75–1.75); `HYPRSHELL_UI_SCALE` ma pierwszeństwo (zob. [HiDPI i `uiScale`](#hidpi-i-uiscale)) |
+| `uiScale` | `1.0` | Skala całej powłoki (0.75–1.75); `LUASHELL_UI_SCALE` ma pierwszeństwo (zob. [HiDPI i `uiScale`](#hidpi-i-uiscale)) |
 | `fontScale` | `1.0` | Dodatkowa skala samych czcionek (0.8–1.5), mnożona przez `uiScale` |
 | `uiFont` | `""` | Czcionka interfejsu; pusta = Inter |
 | `monoFont` | `""` | Czcionka o stałej szerokości (ikony, zegar, liczby); pusta = JetBrainsMono Nerd Font – musi to być Nerd Font |
 | `windowRounding` | `10` | Zaokrąglenie rogów okien Hyprlanda w px (0–30), stosowane tylko gdy `windowRoundingManaged` |
-| `windowRoundingManaged` | `false` | `true` – hyprshell ustawia `decoration:rounding` (w `hyprshell-settings.conf` / `.lua`); `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
+| `windowRoundingManaged` | `false` | `true` – luashell ustawia `decoration:rounding` (w `luashell-settings.conf` / `.lua`); `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
 | `shellRoundingFollow` | `false` | Promienie paneli powłoki rosną razem z `windowRounding` (2,2× / 1,4× / 0,8×; przy 10 px bez zmian) |
-| `windowOpacityManaged` | `false` | `true` – hyprshell ustawia `decoration:active_opacity` / `inactive_opacity` / `fullscreen_opacity` (zob. [Przezroczystość okien](#przezroczystość-okien)) |
+| `windowOpacityManaged` | `false` | `true` – luashell ustawia `decoration:active_opacity` / `inactive_opacity` / `fullscreen_opacity` (zob. [Przezroczystość okien](#przezroczystość-okien)) |
 | `windowActiveOpacity`, `windowInactiveOpacity`, `windowFullscreenOpacity` | `1.0` | Przezroczystość okien aktywnych / nieaktywnych / pełnoekranowych (0.1–1) |
-| `windowDimManaged` | `false` | `true` – hyprshell ustawia `decoration:dim_inactive` i `dim_strength` |
+| `windowDimManaged` | `false` | `true` – luashell ustawia `decoration:dim_inactive` i `dim_strength` |
 | `windowDimInactive` | `false` | Przyciemnianie nieaktywnych okien |
 | `windowDimStrength` | `0.3` | Siła przyciemnienia (0–1) |
 | `windowAppOpacity` | `[]` | Reguły aplikacji: `[{ "class": "kitty", "active": 0.92, "inactive": 0.82, "opaqueFullscreen": true }]` |
-| `terminalManaged` | `false` | `true` po „Zastosuj” w sekcji Terminal – powłoka utrzymuje `~/.config/kitty/hyprshell.conf` (i kolory foot) |
+| `terminalManaged` | `false` | `true` po „Zastosuj” w sekcji Terminal – powłoka utrzymuje `~/.config/kitty/luashell.conf` (i kolory foot) |
 | `terminalTheme` | `""` | `""` – kolory terminala jak motyw powłoki; albo id motywu, np. `"gruvbox-dark"` |
 | `terminalFont`, `terminalFontSize` | `""`, `11` | Czcionka kitty (`""` = własna kitty) i rozmiar w pt |
 | `terminalOpacity` | `1.0` | `background_opacity` (0.3–1) |
@@ -1063,9 +1110,9 @@ qs -c hyprshell ipc call settings path
 | `promptEngine` | `"auto"` | `"auto"` (starship, jeśli jest), `"starship"`, `"shell"` (wygenerowany skrypt) |
 | `promptUserHost`, `promptGit`, `promptStatus`, `promptTime` | `false`, `true`, `true`, `false` | Elementy znaku zachęty: user@host, gałąź git, kolor statusu, godzina |
 | `promptPath` | `"short"` | Ścieżka: `"short"` (`~/…`), `"full"`, `"last"` (ostatni katalog) |
-| `wallpaperTransition` | `"zoom"` | Przejście przy zmianie tapety na pulpicie (karuzela, pokaz slajdów, IPC): `"zoom"` – nowa tapeta pojawia się, osiadając z 104 % do 100 %; `"fade"` – zwykłe przenikanie; `"wipe"` – koło rosnące od zastosowanej karty (z terminala / pokazu slajdów – od środka ekranu); `"none"` – bez animacji. Przy `HYPRSHELL_REDUCE_MOTION` zawsze krótkie przenikanie |
+| `wallpaperTransition` | `"zoom"` | Przejście przy zmianie tapety na pulpicie (karuzela, pokaz slajdów, IPC): `"zoom"` – nowa tapeta pojawia się, osiadając z 104 % do 100 %; `"fade"` – zwykłe przenikanie; `"wipe"` – koło rosnące od zastosowanej karty (z terminala / pokazu slajdów – od środka ekranu); `"none"` – bez animacji. Przy `LUASHELL_REDUCE_MOTION` zawsze krótkie przenikanie |
 | `performanceMode` | `"auto"` | Tryb wydajności: `"auto"` – oszczędny na baterii (UPower), pełny na zasilaczu; `"balanced"` – zawsze pełny; `"low"` – zawsze oszczędny (bez sprężyn, paralaksy i cieni, panele prawie nieprzezroczyste, wizualizer 30 kl./s, statystyki co 5 s, mniejsze miniatury) – zob. [Wydajność](#wydajność) |
-| `hyprEcoManaged` | `false` | W trybie oszczędnym także `decoration:blur:passes = 1` i wyłączone cienie okien w generowanym `hyprshell-settings.conf` / `.lua` |
+| `hyprEcoManaged` | `false` | W trybie oszczędnym także `decoration:blur:passes = 1` i wyłączone cienie okien w generowanym `luashell-settings.conf` / `.lua` |
 
 ### Pasek u dołu
 
@@ -1107,7 +1154,7 @@ zawsze poziomy, u góry albo u dołu (`barPosition`).
 Bieżąca pogoda na pasku (ikona i temperatura) i karta z prognozą na 3 dni na wyspie
 (klik w pogodę na pasku albo `SUPER` + `ALT` + `W`). Dane: [Open-Meteo](https://open-meteo.com)
 (bez klucza API), odświeżane co 15 min (po błędzie wcześniej); ostatni wynik jest
-zapisywany w `~/.local/state/hyprshell/weather.json` i pokazywany od razu po starcie.
+zapisywany w `~/.local/state/luashell/weather.json` i pokazywany od razu po starcie.
 
 **Lokalizacja i prywatność**: gdy `weatherCity` jest ustawione, nazwa miejscowości trafia
 do wyszukiwarki geograficznej Open-Meteo. Gdy jest puste, przybliżona lokalizacja jest
@@ -1117,9 +1164,9 @@ uniknąć, ustaw `weatherCity`. Open-Meteo dostaje tylko współrzędne. Pogodę
 `weatherEnabled: false`.
 
 ```bash
-qs -c hyprshell ipc call weather toggle    # karta pogody na wyspie
-qs -c hyprshell ipc call weather refresh
-qs -c hyprshell ipc call weather status
+qs -c luashell ipc call weather toggle     # karta pogody na wyspie
+qs -c luashell ipc call weather refresh
+qs -c luashell ipc call weather status
 ```
 
 ## Panel boczny
@@ -1130,9 +1177,9 @@ z narzędziami – pasek ikon przy krawędzi przełącza je:
 - **Czas** – *Minutnik*, *Stoper* (z międzyczasami) i *Pomodoro* (czasy z
   `pomodoroWork`/`pomodoroShortBreak`/`pomodoroLongBreak`). Działający minutnik widać na
   pasku. Czas płynie także przy przeładowaniu lub wyłączonej powłoce (stan w
-  `~/.local/state/hyprshell/timers.json`); koniec sygnalizuje powiadomienie (`notify-send`)
+  `~/.local/state/luashell/timers.json`); koniec sygnalizuje powiadomienie (`notify-send`)
   i dźwięk (`pw-play`/`paplay`, motyw `sound-theme-freedesktop`).
-- **Notatki** – szybkie notatki z odhaczaniem, w `~/.local/state/hyprshell/notes.json`.
+- **Notatki** – szybkie notatki z odhaczaniem, w `~/.local/state/luashell/notes.json`.
 - **Kalendarz** – miesiąc z numerami tygodni i polskimi świętami.
 - **System** – procesor, pamięć, dysk `/`, temperatura i czas pracy (odświeżane tylko,
   gdy karta jest otwarta).
@@ -1157,7 +1204,7 @@ odsłonięty; gdy zwykłe (nie pływające) okna zasłaniają pulpit, widżety w
 - **prawy klik** na pustym pulpicie → „Dostosuj pulpit” (w tym menu też tapeta, motywy i ustawienia),
 - `SUPER` + `CTRL` + `E`,
 - panel ustawień → Pulpit → „Dostosuj pulpit”,
-- `qs -c hyprshell ipc call desktop toggleEdit` (`openEdit`, `closeEdit`).
+- `qs -c luashell ipc call desktop toggleEdit` (`openEdit`, `closeEdit`).
 
 W edycji pulpit przygasa, pojawia się delikatna siatka, a z dołu wysuwa się **galeria** z kartami
 wszystkich widżetów (grupy Zegary / System / Audio / Inne, każda karta to działający podgląd).
@@ -1201,8 +1248,8 @@ wizualizery dzielą jeden proces `cava`, uruchamiany tylko, gdy wizualizer jest 
 odświeżają się dalej, chyba że okna zasłaniają pulpit.
 
 ```bash
-qs -c hyprshell ipc call desktop toggleEdit
-qs -c hyprshell ipc call settings get desktopWidgets
+qs -c luashell ipc call desktop toggleEdit
+qs -c luashell ipc call settings get desktopWidgets
 ```
 
 ### Widżet GitHub
@@ -1210,20 +1257,20 @@ qs -c hyprshell ipc call settings get desktopWidgets
 Karta GitHub pokazuje publiczny kalendarz kontrybucji użytkownika `githubUser` (nazwę można
 też wpisać w samej karcie) – pobierany ze strony
 `https://github.com/users/<nazwa>/contributions`, **bez tokena i bez API** (widać tylko
-publiczne kontrybucje). Wyniki są zapisywane w `~/.local/state/hyprshell/github-<nazwa>-<rok>.json`;
+publiczne kontrybucje). Wyniki są zapisywane w `~/.local/state/luashell/github-<nazwa>-<rok>.json`;
 bieżący rok jest odświeżany co kilka godzin.
 
 ```bash
-qs -c hyprshell ipc call github setUser octocat
-qs -c hyprshell ipc call github setYear 2025
-qs -c hyprshell ipc call github refresh
+qs -c luashell ipc call github setUser octocat
+qs -c luashell ipc call github setYear 2025
+qs -c luashell ipc call github refresh
 ```
 
 ## Pierwsze uruchomienie
 
 ![Powitanie](docs/12-powitanie-2560x1440.jpg)
 
-Przy pierwszym starcie (brak `~/.local/state/hyprshell/welcome.json` albo `"welcomeShown": false`)
+Przy pierwszym starcie (brak `~/.local/state/luashell/welcome.json` albo `"welcomeShown": false`)
 wyspa na chwilę zmienia się w powitanie „Cześć, &lt;imię&gt;!” (imię z pola GECOS w `getent passwd`,
 zapasowo `$USER`), a potem z wyspy wysuwa się karta z pięcioma krokami: powitanie z logo,
 **motyw**, **pasek i skala** (styl, położenie, sekundy, skala interfejsu), **najważniejsze skróty**
@@ -1232,7 +1279,7 @@ kroki, `Enter` – dalej, `Esc` – pomiń. Zakończenie albo pominięcie zapisu
 (`{ "welcomeShown": true, "version": "0.4.0" }`), więc powitanie nie wraca.
 
 Ponownie: panel ustawień → Pulpit → O programie → „Pokaż powitanie ponownie” albo
-`qs -c hyprshell ipc call shell showWelcome`. Wersja powłoki pochodzi z pliku `VERSION`.
+`qs -c luashell ipc call shell showWelcome`. Wersja powłoki pochodzi z pliku `VERSION`.
 
 ## Panel multimediów
 
@@ -1254,7 +1301,7 @@ Kolejność szukania tekstu przy każdej zmianie utworu:
 1. plik wybrany ręcznie dla tego utworu (`O` w panelu albo `ipc call lyrics load <ścieżka>`),
 2. lokalne pliki `.lrc`: `~/Music/Lyrics/` i `~/Muzyka/Lyrics/` (`<wykonawca> - <tytuł>.lrc`
    albo `<tytuł>.lrc`) oraz obok lokalnego pliku utworu (`piosenka.flac` → `piosenka.lrc`),
-3. pamięć podręczna `~/.cache/hyprshell/lyrics/`,
+3. pamięć podręczna `~/.cache/luashell/lyrics/`,
 4. [LRCLIB](https://lrclib.net) (bez klucza API) – **tylko gdy `lyricsEnabled` jest
    włączone**, bo do lrclib.net wysyłane są **wykonawca, tytuł, album i długość utworu**.
    Wyniki trafiają do pamięci podręcznej. Ustaw `lyricsEnabled: false`, żeby nic nie
@@ -1264,10 +1311,10 @@ Okno wyboru pliku (`O`) używa `zenity`, a gdy go nie ma – `kdialog`; bez żad
 panel pokazuje pole na ścieżkę.
 
 ```bash
-qs -c hyprshell ipc call lyrics reload
-qs -c hyprshell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
-qs -c hyprshell ipc call lyrics status
-qs -c hyprshell ipc call lyrics current      # bieżąca linijka
+qs -c luashell ipc call lyrics reload
+qs -c luashell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
+qs -c luashell ipc call lyrics status
+qs -c luashell ipc call lyrics current       # bieżąca linijka
 ```
 
 ## Dock
@@ -1287,16 +1334,16 @@ nim, gdy jego menu jest otwarte i gdy obszar roboczy jest pusty; bez autoukrywan
 rezerwuje miejsce. Na obszarach z oknem pełnoekranowym jest ukryty.
 
 ```bash
-qs -c hyprshell ipc call dock toggle             # dockEnabled
-qs -c hyprshell ipc call dock toggleAutoHide
-qs -c hyprshell ipc call dock pin org.gnome.Calculator
-qs -c hyprshell ipc call dock unpin vlc
-qs -c hyprshell ipc call dock pinned
+qs -c luashell ipc call dock toggle              # dockEnabled
+qs -c luashell ipc call dock toggleAutoHide
+qs -c luashell ipc call dock pin org.gnome.Calculator
+qs -c luashell ipc call dock unpin vlc
+qs -c luashell ipc call dock pinned
 ```
 
 ## Tapety
 
-hyprshell sam rysuje tapetę na warstwie tła (osobno na każdym monitorze, z płynnym
+luashell sam rysuje tapetę na warstwie tła (osobno na każdym monitorze, z płynnym
 przejściem przy zmianie) – **nie potrzebujesz `swww`, `hyprpaper` ani `swaybg`**.
 Jeśli któryś z nich startuje z Twojej konfiguracji Hyprlanda (`exec-once = hyprpaper`,
 `swww-daemon`, …), usuń go, inaczej zobaczysz dwie tapety naraz (instalator ostrzega,
@@ -1350,7 +1397,7 @@ gdy wykryje taki program).
     prostując się i tracąc zaokrąglenie, reszta karuzeli się zwija, a pod spodem pulpit
     wykonuje swoje przejście do nowej tapety (`wallpaperTransition`; „Koło” startuje
     dokładnie spod karty), więc przekazanie jest bez szwu.
-  - `HYPRSHELL_REDUCE_MOTION=1` – wszystko to staje się krótkim (≤ 150 ms) przenikaniem, bez
+  - `LUASHELL_REDUCE_MOTION=1` – wszystko to staje się krótkim (≤ 150 ms) przenikaniem, bez
     skalowania, przesuwania i paralaksy.
 - **Przejście tapety na pulpicie** (`wallpaperTransition` w [settings.json](#ustawienia-settingsjson)
   albo w panelu ustawień → Wygląd): **Zoom** (domyślnie – nowa tapeta pojawia się,
@@ -1362,7 +1409,7 @@ gdy wykryje taki program).
 - **Filtr kolorów**: dominujący kolor każdej tapety (czerwony, pomarańczowy, żółty,
   zielony, niebieski, fioletowy, różowy, szary) jest liczony w tle przy pierwszej
   potrzebie (otwarcie karuzeli, pokaz slajdów z filtrem) i zapisywany w
-  `~/.cache/hyprshell/wallpaper-colors.json` (klucz: ścieżka + czas modyfikacji pliku).
+  `~/.cache/luashell/wallpaper-colors.json` (klucz: ścieżka + czas modyfikacji pliku).
 - **Pokaz slajdów**: co `slideshowInterval` minut (domyślnie 15) losowa tapeta – także przy
   zamkniętym panelu; z ustawionym filtrem koloru tylko tapety w tym kolorze. Ręczna
   zmiana tapety liczy interwał od nowa.
@@ -1370,8 +1417,8 @@ gdy wykryje taki program).
   `SUPER` + `CTRL` + `SHIFT` + `W`.
 - **Stan** (wybrana tapeta, ostatnio używane, pokaz slajdów: `slideshow`,
   `slideshowInterval`, `slideshowFilter`) zapisywany jest w
-  `~/.local/state/hyprshell/wallpaper.json` i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
-  (`config/assets/wallpapers/hyprshell-aurora.jpg`).
+  `~/.local/state/luashell/wallpaper.json` i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
+  (`config/assets/wallpapers/luashell-aurora.jpg`).
 - **Inny katalog** (np. polskie `~/Obrazy/Tapety`): dopisz w `wallpaper.json` klucz
   `"directory"`, np. `{"path": "", "directory": "~/Obrazy/Tapety"}`, albo zmień
   `defaultDir` w `services/Wallpaper.qml`.
@@ -1380,20 +1427,20 @@ Sterowanie z terminala (np. do skryptów albo `cron`/`systemd --user` timera zmi
 tapetę co godzinę):
 
 ```bash
-qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/las.png   # pełna ścieżka
-qs -c hyprshell ipc call wallpaper set las.png                         # nazwa w katalogu tapet
-qs -c hyprshell ipc call wallpaper next        # następna (alfabetycznie)
-qs -c hyprshell ipc call wallpaper previous    # poprzednia
-qs -c hyprshell ipc call wallpaper random      # losowa
-qs -c hyprshell ipc call wallpaper get         # wypisuje ścieżkę bieżącej tapety
-qs -c hyprshell ipc call wallpaper rescan      # ponowne skanowanie katalogu
-qs -c hyprshell ipc call wallpaper togglePicker
-qs -c hyprshell ipc call wallpaper toggleSlideshow            # pokaz slajdów wł./wył.
-qs -c hyprshell ipc call wallpaper slideshow true             # włącz (false – wyłącz)
-qs -c hyprshell ipc call wallpaper setSlideshowInterval 30    # co 30 min
-qs -c hyprshell ipc call wallpaper setSlideshowFilter blue    # tylko niebieskie ("" – wszystkie)
-qs -c hyprshell ipc call wallpaper recent                     # ostatnio używane
-qs -c hyprshell ipc call wallpaper colorOf las.png            # dominujący kolor tapety
+qs -c luashell ipc call wallpaper set ~/Pictures/Wallpapers/las.png    # pełna ścieżka
+qs -c luashell ipc call wallpaper set las.png                          # nazwa w katalogu tapet
+qs -c luashell ipc call wallpaper next         # następna (alfabetycznie)
+qs -c luashell ipc call wallpaper previous     # poprzednia
+qs -c luashell ipc call wallpaper random       # losowa
+qs -c luashell ipc call wallpaper get          # wypisuje ścieżkę bieżącej tapety
+qs -c luashell ipc call wallpaper rescan       # ponowne skanowanie katalogu
+qs -c luashell ipc call wallpaper togglePicker
+qs -c luashell ipc call wallpaper toggleSlideshow             # pokaz slajdów wł./wył.
+qs -c luashell ipc call wallpaper slideshow true              # włącz (false – wyłącz)
+qs -c luashell ipc call wallpaper setSlideshowInterval 30     # co 30 min
+qs -c luashell ipc call wallpaper setSlideshowFilter blue     # tylko niebieskie ("" – wszystkie)
+qs -c luashell ipc call wallpaper recent                      # ostatnio używane
+qs -c luashell ipc call wallpaper colorOf las.png             # dominujący kolor tapety
 ```
 
 ## Motywy
@@ -1406,20 +1453,20 @@ i kolory ramek okien Hyprlanda.
 
 | id | Nazwa | Typ | Tapeta |
 |---|---|---|---|
-| `catppuccin-mocha` | Catppuccin Mocha (domyślny) | ciemny | `hyprshell-aurora.jpg` |
-| `catppuccin-latte` | Catppuccin Latte | jasny | `hyprshell-latte.jpg` |
-| `tokyo-night` | Tokyo Night | ciemny | `hyprshell-tokyo-night.jpg` |
-| `gruvbox-dark` | Gruvbox Dark | ciemny | `hyprshell-gruvbox.jpg` |
-| `nord` | Nord | ciemny | `hyprshell-nord.jpg` |
-| `rose-pine` | Rosé Pine | ciemny | `hyprshell-rose-pine.jpg` |
-| `everforest` | Everforest | ciemny | `hyprshell-everforest.jpg` |
-| `dracula` | Dracula | ciemny | `hyprshell-dracula.jpg` |
-| `kanagawa` | Kanagawa | ciemny | `hyprshell-kanagawa.jpg` |
-| `catppuccin-macchiato` | Catppuccin Macchiato | ciemny | `hyprshell-macchiato.jpg` |
-| `one-dark` | One Dark | ciemny | `hyprshell-one-dark.jpg` |
-| `solarized-dark` | Solarized Dark | ciemny | `hyprshell-solarized.jpg` |
-| `gruvbox-light` | Gruvbox Light | jasny | `hyprshell-gruvbox-light.jpg` |
-| `ayu-mirage` | Ayu Mirage | ciemny | `hyprshell-ayu-mirage.jpg` |
+| `catppuccin-mocha` | Catppuccin Mocha (domyślny) | ciemny | `luashell-aurora.jpg` |
+| `catppuccin-latte` | Catppuccin Latte | jasny | `luashell-latte.jpg` |
+| `tokyo-night` | Tokyo Night | ciemny | `luashell-tokyo-night.jpg` |
+| `gruvbox-dark` | Gruvbox Dark | ciemny | `luashell-gruvbox.jpg` |
+| `nord` | Nord | ciemny | `luashell-nord.jpg` |
+| `rose-pine` | Rosé Pine | ciemny | `luashell-rose-pine.jpg` |
+| `everforest` | Everforest | ciemny | `luashell-everforest.jpg` |
+| `dracula` | Dracula | ciemny | `luashell-dracula.jpg` |
+| `kanagawa` | Kanagawa | ciemny | `luashell-kanagawa.jpg` |
+| `catppuccin-macchiato` | Catppuccin Macchiato | ciemny | `luashell-macchiato.jpg` |
+| `one-dark` | One Dark | ciemny | `luashell-one-dark.jpg` |
+| `solarized-dark` | Solarized Dark | ciemny | `luashell-solarized.jpg` |
+| `gruvbox-light` | Gruvbox Light | jasny | `luashell-gruvbox-light.jpg` |
+| `ayu-mirage` | Ayu Mirage | ciemny | `luashell-ayu-mirage.jpg` |
 
 **Panel „Wygląd”** – `SUPER` + `T` otwiera kartę *Motywy*, `SUPER` + `W` kartę *Tapety*.
 Każda karta motywu pokazuje miniaturę tapety, podgląd okna i 5 próbek kolorów; aktywny
@@ -1435,9 +1482,9 @@ ciemnym/jasnym, najbardziej nasycony kolor zostaje akcentem, a jasność tekstu 
 jest korygowana tak, by zachować czytelny kontrast (WCAG ≥ 4,5:1, tekst ≥ 9:1). W tym trybie
 każda zmiana tapety (ręczna, `next`, `random`, z terminala) od razu przelicza kolory.
 
-**Własny motyw** – utwórz plik JSON w `~/.config/hyprshell/themes/` (katalog nie jest
+**Własny motyw** – utwórz plik JSON w `~/.config/luashell/themes/` (katalog nie jest
 nadpisywany przy reinstalacji). Motyw pojawi się w panelu przy następnym otwarciu
-(albo po `qs -c hyprshell ipc call theme reload`); zmiany w zapisanym pliku aktywnego
+(albo po `qs -c luashell ipc call theme reload`); zmiany w zapisanym pliku aktywnego
 motywu są stosowane od razu. Ten sam `id` co motyw wbudowany – nadpisuje go.
 
 ```json
@@ -1472,173 +1519,173 @@ motywu są stosowane od razu. Ten sam `id` co motyw wbudowany – nadpisuje go.
 - `wallpaper` – ścieżka bezwzględna, z `~/` albo względna wobec pliku JSON; może być pusta
   (motyw zmienia wtedy tylko kolory). `order` – kolejność w panelu (wbudowane: 10–70).
 
-**Ramki okien**: przy każdej zmianie motywu hyprshell wykonuje
+**Ramki okien**: przy każdej zmianie motywu luashell wykonuje
 `hyprctl keyword general:col.active_border "rgba(<accent>ff) rgba(<accentAlt>ff) 45deg"` oraz
 `general:col.inactive_border "rgba(<surfaceHi>aa)"` (także po `hyprctl reload`). W Hyprlandzie
 0.55+ z konfiguracją **Lua** synchronizacja jest pomijana – ustaw kolory ramek w
 `hyprland.lua`. Wyłączenie: `syncHyprBorders: false` w `services/ThemeService.qml`.
 
 **Stan** (motyw, tryb i ostatnia paleta) zapisywany jest w
-`~/.local/state/hyprshell/theme.json`, więc po restarcie powłoka od razu startuje we
+`~/.local/state/luashell/theme.json`, więc po restarcie powłoka od razu startuje we
 właściwych kolorach.
 
 ```bash
-qs -c hyprshell ipc call theme set tokyo-night   # motyw + jego tapeta
-qs -c hyprshell ipc call theme next              # następny / poprzedni motyw
-qs -c hyprshell ipc call theme previous
-qs -c hyprshell ipc call theme fromWallpaper     # tryb „Z tapety” (także: theme set wallpaper)
-qs -c hyprshell ipc call theme list              # id dostępnych motywów
-qs -c hyprshell ipc call theme get               # id aktywnego motywu albo "wallpaper"
-qs -c hyprshell ipc call theme reload            # ponowne wczytanie plików motywów
-qs -c hyprshell ipc call theme togglePicker      # panel „Wygląd” – karta Motywy
+qs -c luashell ipc call theme set tokyo-night    # motyw + jego tapeta
+qs -c luashell ipc call theme next               # następny / poprzedni motyw
+qs -c luashell ipc call theme previous
+qs -c luashell ipc call theme fromWallpaper      # tryb „Z tapety” (także: theme set wallpaper)
+qs -c luashell ipc call theme list               # id dostępnych motywów
+qs -c luashell ipc call theme get                # id aktywnego motywu albo "wallpaper"
+qs -c luashell ipc call theme reload             # ponowne wczytanie plików motywów
+qs -c luashell ipc call theme togglePicker       # panel „Wygląd” – karta Motywy
 ```
 
 ## IPC
 
 Każdy skrót wywołuje funkcję IPC – te same można wołać z terminala i skryptów
-(`qs -c hyprshell ipc show` wypisuje wszystkie cele i funkcje).
+(`qs -c luashell ipc show` wypisuje wszystkie cele i funkcje).
 
 ```bash
 # shell – panele powłoki
-qs -c hyprshell ipc call shell toggleLauncher
-qs -c hyprshell ipc call shell togglePowerMenu
-qs -c hyprshell ipc call shell toggleCheatsheet   # ściąga ze skrótami
-qs -c hyprshell ipc call shell toggleThemePicker
-qs -c hyprshell ipc call shell toggleWallpaperPicker
-qs -c hyprshell ipc call shell toggleSidebar
-qs -c hyprshell ipc call shell openSidebarTab notes   # timer | stopwatch | pomodoro | notes | calendar | system
-qs -c hyprshell ipc call shell toggleMediaPanel
-qs -c hyprshell ipc call shell toggleSettings     # panel ustawień
-qs -c hyprshell ipc call shell openSettings bar   # appearance | bar | desktop | services
-qs -c hyprshell ipc call shell toggleDnd
-qs -c hyprshell ipc call shell closeAll
-qs -c hyprshell ipc call shell reload             # pełne przeładowanie konfiguracji
+qs -c luashell ipc call shell toggleLauncher
+qs -c luashell ipc call shell togglePowerMenu
+qs -c luashell ipc call shell toggleCheatsheet    # ściąga ze skrótami
+qs -c luashell ipc call shell toggleThemePicker
+qs -c luashell ipc call shell toggleWallpaperPicker
+qs -c luashell ipc call shell toggleSidebar
+qs -c luashell ipc call shell openSidebarTab notes    # timer | stopwatch | pomodoro | notes | calendar | system
+qs -c luashell ipc call shell toggleMediaPanel
+qs -c luashell ipc call shell toggleSettings      # panel ustawień
+qs -c luashell ipc call shell openSettings bar    # appearance | bar | desktop | services
+qs -c luashell ipc call shell toggleDnd
+qs -c luashell ipc call shell closeAll
+qs -c luashell ipc call shell reload              # pełne przeładowanie konfiguracji
 
 # island – pasek i wyspa
-qs -c hyprshell ipc call island toggle            # rozwiń/zwiń odtwarzacz (monitor z fokusem)
-qs -c hyprshell ipc call island toggleBar         # ukryj/pokaż pasek
-qs -c hyprshell ipc call island showBar
-qs -c hyprshell ipc call island hideBar
+qs -c luashell ipc call island toggle             # rozwiń/zwiń odtwarzacz (monitor z fokusem)
+qs -c luashell ipc call island toggleBar          # ukryj/pokaż pasek
+qs -c luashell ipc call island showBar
+qs -c luashell ipc call island hideBar
 
 # media – dźwięk, jasność, odtwarzacz MPRIS
-qs -c hyprshell ipc call media volumeUp
-qs -c hyprshell ipc call media volumeDown
-qs -c hyprshell ipc call media toggleMute
-qs -c hyprshell ipc call media toggleMicMute
-qs -c hyprshell ipc call media brightnessUp
-qs -c hyprshell ipc call media brightnessDown
-qs -c hyprshell ipc call media playPause          # aktywny odtwarzacz MPRIS
-qs -c hyprshell ipc call media next
-qs -c hyprshell ipc call media previous
-qs -c hyprshell ipc call media stop
+qs -c luashell ipc call media volumeUp
+qs -c luashell ipc call media volumeDown
+qs -c luashell ipc call media toggleMute
+qs -c luashell ipc call media toggleMicMute
+qs -c luashell ipc call media brightnessUp
+qs -c luashell ipc call media brightnessDown
+qs -c luashell ipc call media playPause           # aktywny odtwarzacz MPRIS
+qs -c luashell ipc call media next
+qs -c luashell ipc call media previous
+qs -c luashell ipc call media stop
 
 # mediaPanel – panel multimediów
-qs -c hyprshell ipc call mediaPanel toggle
-qs -c hyprshell ipc call mediaPanel open
-qs -c hyprshell ipc call mediaPanel close
-qs -c hyprshell ipc call mediaPanel showLyrics
-qs -c hyprshell ipc call mediaPanel showEqualizer
+qs -c luashell ipc call mediaPanel toggle
+qs -c luashell ipc call mediaPanel open
+qs -c luashell ipc call mediaPanel close
+qs -c luashell ipc call mediaPanel showLyrics
+qs -c luashell ipc call mediaPanel showEqualizer
 
 # lyrics – teksty piosenek
-qs -c hyprshell ipc call lyrics reload
-qs -c hyprshell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
-qs -c hyprshell ipc call lyrics status
-qs -c hyprshell ipc call lyrics current
+qs -c luashell ipc call lyrics reload
+qs -c luashell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
+qs -c luashell ipc call lyrics status
+qs -c luashell ipc call lyrics current
 
 # dock
-qs -c hyprshell ipc call dock toggle
-qs -c hyprshell ipc call dock toggleAutoHide
-qs -c hyprshell ipc call dock pin firefox
-qs -c hyprshell ipc call dock unpin firefox
-qs -c hyprshell ipc call dock pinned
+qs -c luashell ipc call dock toggle
+qs -c luashell ipc call dock toggleAutoHide
+qs -c luashell ipc call dock pin firefox
+qs -c luashell ipc call dock unpin firefox
+qs -c luashell ipc call dock pinned
 
 # notifications
-qs -c hyprshell ipc call notifications dismissLatest
-qs -c hyprshell ipc call notifications invokeLatest   # akcja „default” (lub jedyna akcja)
-qs -c hyprshell ipc call notifications clearAll
-qs -c hyprshell ipc call notifications hidePopups     # chowa dymki, historia zostaje
-qs -c hyprshell ipc call notifications toggleDnd
-qs -c hyprshell ipc call notifications count
+qs -c luashell ipc call notifications dismissLatest
+qs -c luashell ipc call notifications invokeLatest    # akcja „default” (lub jedyna akcja)
+qs -c luashell ipc call notifications clearAll
+qs -c luashell ipc call notifications hidePopups      # chowa dymki, historia zostaje
+qs -c luashell ipc call notifications toggleDnd
+qs -c luashell ipc call notifications count
 
 # power
-qs -c hyprshell ipc call power toggleMenu
-qs -c hyprshell ipc call power lock
-qs -c hyprshell ipc call power suspend
-qs -c hyprshell ipc call power logout
-qs -c hyprshell ipc call power reboot
-qs -c hyprshell ipc call power shutdown
+qs -c luashell ipc call power toggleMenu
+qs -c luashell ipc call power lock
+qs -c luashell ipc call power suspend
+qs -c luashell ipc call power logout
+qs -c luashell ipc call power reboot
+qs -c luashell ipc call power shutdown
 
 # theme
-qs -c hyprshell ipc call theme togglePicker
-qs -c hyprshell ipc call theme set nord
-qs -c hyprshell ipc call theme next
-qs -c hyprshell ipc call theme previous
-qs -c hyprshell ipc call theme fromWallpaper
-qs -c hyprshell ipc call theme reload
-qs -c hyprshell ipc call theme list
-qs -c hyprshell ipc call theme get
+qs -c luashell ipc call theme togglePicker
+qs -c luashell ipc call theme set nord
+qs -c luashell ipc call theme next
+qs -c luashell ipc call theme previous
+qs -c luashell ipc call theme fromWallpaper
+qs -c luashell ipc call theme reload
+qs -c luashell ipc call theme list
+qs -c luashell ipc call theme get
 
 # wallpaper
-qs -c hyprshell ipc call wallpaper togglePicker
-qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
-qs -c hyprshell ipc call wallpaper next
-qs -c hyprshell ipc call wallpaper previous
-qs -c hyprshell ipc call wallpaper random
-qs -c hyprshell ipc call wallpaper rescan
-qs -c hyprshell ipc call wallpaper get
-qs -c hyprshell ipc call wallpaper recent
-qs -c hyprshell ipc call wallpaper colorOf góry.jpg
-qs -c hyprshell ipc call wallpaper toggleSlideshow
-qs -c hyprshell ipc call wallpaper slideshow true
-qs -c hyprshell ipc call wallpaper setSlideshowInterval 30
-qs -c hyprshell ipc call wallpaper setSlideshowFilter green
+qs -c luashell ipc call wallpaper togglePicker
+qs -c luashell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
+qs -c luashell ipc call wallpaper next
+qs -c luashell ipc call wallpaper previous
+qs -c luashell ipc call wallpaper random
+qs -c luashell ipc call wallpaper rescan
+qs -c luashell ipc call wallpaper get
+qs -c luashell ipc call wallpaper recent
+qs -c luashell ipc call wallpaper colorOf góry.jpg
+qs -c luashell ipc call wallpaper toggleSlideshow
+qs -c luashell ipc call wallpaper slideshow true
+qs -c luashell ipc call wallpaper setSlideshowInterval 30
+qs -c luashell ipc call wallpaper setSlideshowFilter green
 
 # weather
-qs -c hyprshell ipc call weather toggle
-qs -c hyprshell ipc call weather refresh
-qs -c hyprshell ipc call weather status
+qs -c luashell ipc call weather toggle
+qs -c luashell ipc call weather refresh
+qs -c luashell ipc call weather status
 
 # timers – minutnik, stoper, Pomodoro
-qs -c hyprshell ipc call timers startTimer 25     # minuty
-qs -c hyprshell ipc call timers toggleTimer
-qs -c hyprshell ipc call timers resetTimer
-qs -c hyprshell ipc call timers toggleStopwatch
-qs -c hyprshell ipc call timers lap
-qs -c hyprshell ipc call timers resetStopwatch
-qs -c hyprshell ipc call timers togglePomodoro
-qs -c hyprshell ipc call timers skipPomodoro
-qs -c hyprshell ipc call timers resetPomodoro
-qs -c hyprshell ipc call timers stopAll
-qs -c hyprshell ipc call timers status
+qs -c luashell ipc call timers startTimer 25      # minuty
+qs -c luashell ipc call timers toggleTimer
+qs -c luashell ipc call timers resetTimer
+qs -c luashell ipc call timers toggleStopwatch
+qs -c luashell ipc call timers lap
+qs -c luashell ipc call timers resetStopwatch
+qs -c luashell ipc call timers togglePomodoro
+qs -c luashell ipc call timers skipPomodoro
+qs -c luashell ipc call timers resetPomodoro
+qs -c luashell ipc call timers stopAll
+qs -c luashell ipc call timers status
 
 # notes
-qs -c hyprshell ipc call notes add "Kupić mleko"
-qs -c hyprshell ipc call notes list
-qs -c hyprshell ipc call notes clearDone
+qs -c luashell ipc call notes add "Kupić mleko"
+qs -c luashell ipc call notes list
+qs -c luashell ipc call notes clearDone
 
 # github
-qs -c hyprshell ipc call github setUser octocat
-qs -c hyprshell ipc call github setYear 2025
-qs -c hyprshell ipc call github refresh
+qs -c luashell ipc call github setUser octocat
+qs -c luashell ipc call github setYear 2025
+qs -c luashell ipc call github refresh
 
 # settings – settings.json
-qs -c hyprshell ipc call settings get barStyle
-qs -c hyprshell ipc call settings set barStyle '"flat"'
-qs -c hyprshell ipc call settings path
-qs -c hyprshell ipc call settings open terminal    # panel ustawień na sekcji (windows, terminal, bar …)
+qs -c luashell ipc call settings get barStyle
+qs -c luashell ipc call settings set barStyle '"flat"'
+qs -c luashell ipc call settings path
+qs -c luashell ipc call settings open terminal     # panel ustawień na sekcji (windows, terminal, bar …)
 
 # windows – okna Hyprlanda
-qs -c hyprshell ipc call windows toggleOpaque      # bieżące okno nieprzezroczyste / z powrotem
-qs -c hyprshell ipc call windows ruleSyntax        # składnia reguł w hyprshell-settings: v3 / v2 / lua
+qs -c luashell ipc call windows toggleOpaque       # bieżące okno nieprzezroczyste / z powrotem
+qs -c luashell ipc call windows ruleSyntax         # składnia reguł w luashell-settings: v3 / v2 / lua
 
-qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
+qs -c luashell ipc show       # lista dostępnych celów i funkcji
 ```
 
 ## Odinstalowanie
 
 ```bash
 ./uninstall.sh                      # usuwa konfigurację (pyta), dołączenie z hyprland.conf/.lua,
-                                    # ~/.config/hypr/hyprshell{.conf,.lua,-settings.conf,-settings.lua}
+                                    # ~/.config/hypr/luashell{.conf,.lua,-settings.conf,-settings.lua}
                                     # oraz zmiany z Ustawienia → Terminal (bloki w kitty.conf,
                                     # foot.ini, ~/.bashrc, ~/.zshrc + wygenerowane pliki)
 ./uninstall.sh --purge-quickshell   # dodatkowo usuwa Quickshell zbudowany przez install.sh
@@ -1646,43 +1693,44 @@ qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 
 | Opcja | Opis |
 |---|---|
-| `--purge-quickshell` | Usuwa pliki Quickshell wg manifestu CMake (`~/.local/state/hyprshell/`) lub pakiet apt `quickshell` |
+| `--purge-quickshell` | Usuwa pliki Quickshell wg manifestu CMake (`~/.local/state/luashell/`) lub pakiet apt `quickshell` |
 | `--keep-hypr` | Nie zmienia `~/.config/hypr` |
 | `--yes`, `-y` | Bez pytań |
 | `--dry-run` | Pokazuje, co zostałoby usunięte, niczego nie zmienia |
 
-Bloki `# >>> hyprshell >>>` … `# <<< hyprshell <<<` są usuwane z kopią zapasową
-(`plik.bak-DATA`); `~/.config/hyprshell/settings.json` i własne motywy zostają.
+Bloki `# >>> luashell >>>` … `# <<< luashell <<<` są usuwane z kopią zapasową
+(`plik.bak-DATA`); `~/.config/luashell/settings.json` i własne motywy zostają.
+Usuwane są też pliki i dołączenia spod starej nazwy *hyprshell* (sprzed 0.5.0), jeśli zostały.
 Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh` → **Odinstaluj**).
 
 ## Rozwiązywanie problemów
 
-- **Logi**: `qs log -c hyprshell` (lub uruchom `qs -c hyprshell` w terminalu).
-- **Restart powłoki**: `SUPER` + `SHIFT` + `R` albo `qs kill -c hyprshell; qs -c hyprshell -n -d`.
+- **Logi**: `qs log -c luashell` (lub uruchom `qs -c luashell` w terminalu).
+- **Restart powłoki**: `SUPER` + `SHIFT` + `R` albo `qs kill -c luashell; qs -c luashell -n -d`.
 - **Brak ikon w launcherze** (same kafelki z literami): brak motywu ikon. Sprawdź
   `ls /usr/share/icons`; doinstaluj `adwaita-icon-theme hicolor-icon-theme` (np.
   `sudo apt install …`, `sudo pacman -S …`, `sudo dnf install …`)
-  albo zmień `//@ pragma IconTheme …` w `~/.config/quickshell/hyprshell/shell.qml` na
+  albo zmień `//@ pragma IconTheme …` w `~/.config/quickshell/luashell/shell.qml` na
   motyw, który masz (pragma musi być przed pierwszym `import`), i uruchom powłokę od nowa
-  (`qs kill -c hyprshell; qs -c hyprshell -n -d`).
+  (`qs kill -c luashell; qs -c luashell -n -d`).
   Pojedyncza aplikacja bez ikony zwykle po prostu nie ma jej w żadnym motywie – zostaje kafelek.
-- **Skrót nie działa**: sprawdź `hyprctl binds | grep hyprshell` (czy plik jest dołączony)
+- **Skrót nie działa**: sprawdź `hyprctl binds | grep luashell` (czy plik jest dołączony)
   i czy inny bind nie zajmuje tej samej kombinacji; ręcznie:
-  `qs -c hyprshell ipc call shell toggleCheatsheet`. Po aktualizacji repo uruchom ponownie
-  `./install.sh`, żeby wgrać nowe `hyprshell.conf`/`.lua`.
+  `qs -c luashell ipc call shell toggleCheatsheet`. Po aktualizacji repo uruchom ponownie
+  `./install.sh`, żeby wgrać nowe `luashell.conf`/`.lua`.
 - **Brak ikon / kwadraciki w pasku**: sprawdź `fc-list | grep -i "JetBrainsMono Nerd"`;
   w razie potrzeby `fc-cache -f` lub ponów instalację bez `--no-fonts`. Tekst nie jest
   krojem Inter: `fc-list | grep -i inter`, ewentualnie `sudo apt install fonts-inter`.
 - **Kwadraty zamiast ikon po zmianie czcionki**: w panelu ustawień wybrano czcionkę
   o stałej szerokości, która nie jest Nerd Font – wybierz pozycję „Domyślna” albo inną
-  czcionkę z „Nerd Font” w nazwie (albo `qs -c hyprshell ipc call settings set monoFont '""'`).
+  czcionkę z „Nerd Font” w nazwie (albo `qs -c luashell ipc call settings set monoFont '""'`).
 - **Rogi okien wracają do starej wartości**: jeśli w `hyprland.conf` masz własne
   `decoration:rounding`, a w panelu wybrano wartość, wygrywa panel (ponawia ją po każdym
   przeładowaniu). Kliknij „Z konfiguracji” w panelu, żeby oddać to Hyprlandowi.
-- **Panele bez rozmycia**: sprawdź `hyprctl layers` (przestrzenie nazw `hyprshell-*`),
-  czy `hyprshell.conf`/`.lua` jest dołączony i czy w `decoration` jest włączony `blur`.
+- **Panele bez rozmycia**: sprawdź `hyprctl layers` (przestrzenie nazw `luashell-*`),
+  czy `luashell.conf`/`.lua` jest dołączony i czy w `decoration` jest włączony `blur`.
   Błąd konfiguracji przy `layerrule` oznacza starszego Hyprlanda – uruchom ponownie
-  `./install.sh` (dobierze składnię) albo odkomentuj w `hyprshell.conf` linie dla ≤ 0.52.
+  `./install.sh` (dobierze składnię) albo odkomentuj w `luashell.conf` linie dla ≤ 0.52.
 - **Powiadomienia nie pojawiają się**: inny demon zajął D-Bus. Sprawdź
   `pgrep -a 'mako|dunst|swaync'`, zatrzymaj go i usuń z autostartu
   (`sudo apt remove mako-notifier dunst`, jeśli są aktywowane przez D-Bus).
@@ -1713,7 +1761,7 @@ Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh
 - **Crash po aktualizacji Qt** (`apt upgrade`, `pacman -Syu`, `dnf upgrade`): Quickshell
   używa prywatnego API Qt i – gdy był budowany ze źródeł (albo z AUR) – musi być przebudowany
   po każdej zmianie wersji Qt: `./install.sh --rebuild` (z AUR: `yay -S quickshell` ponownie).
-- **Mało RAM podczas kompilacji**: `HYPRSHELL_JOBS=2 ./install.sh --rebuild`.
+- **Mało RAM podczas kompilacji**: `LUASHELL_JOBS=2 ./install.sh --rebuild`.
 
 ## Licencja
 

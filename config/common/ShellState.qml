@@ -5,7 +5,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 
 // Global UI state shared between modules + IPC entry points.
-// From Hyprland binds:  qs -c hyprshell ipc call shell <function>
+// From Hyprland binds:  qs -c luashell ipc call shell <function>
 Singleton {
     id: root
     property bool launcherOpen: false
@@ -19,7 +19,7 @@ Singleton {
     // Large media panel (vinyl, equalizer, lyrics), opened from the bar's media section.
     property bool mediaPanelOpen: false
     // Hide the bar/Dynamic Island in its compact state (no exclusive zone). Peeks and the
-    // expanded media card still appear. Toggle: qs -c hyprshell ipc call island toggleBar
+    // expanded media card still appear. Toggle: qs -c luashell ipc call island toggleBar
     property bool barHidden: false
     // Settings panel ("Ustawienia", modules/settings/SettingsPanel.qml) and its section:
     // "appearance" (Wygląd) | "bar" (Pasek) | "desktop" (Pulpit) | "services" (Usługi).
@@ -29,7 +29,7 @@ Singleton {
     property int appearanceTab: 1
     // Desktop editor ("Edycja pulpitu", modules/desktop/DesktopEditor.qml): add, move and
     // configure desktop widgets on the monitor it was opened on (overlayScreen).
-    // IPC: qs -c hyprshell ipc call desktop toggleEdit
+    // IPC: qs -c luashell ipc call desktop toggleEdit
     property bool desktopEditOpen: false
     // First-run welcome (modules/welcome/Welcome.qml, services/Welcome.qml).
     // `welcomeGreeting` is the short "Cześć, …!" morph of the island before the cards.

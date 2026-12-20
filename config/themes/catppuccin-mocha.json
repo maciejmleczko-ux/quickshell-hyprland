@@ -3,7 +3,7 @@
     "name": "Catppuccin Mocha",
     "dark": true,
     "order": 10,
-    "wallpaper": "../assets/wallpapers/hyprshell-aurora.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-aurora.jpg",
     "colors": {
         "bg": "#1e1e2e",
         "bgAlt": "#181825",

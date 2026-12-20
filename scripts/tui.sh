@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Tildes in the texts are shown to the user, not expanded; trap handlers are called indirectly.
 # shellcheck disable=SC2088,SC2317
-# hyprshell – interaktywny instalator (TUI).
+# luashell – interaktywny instalator (TUI).
 # Czysty bash + sekwencje ANSI: bez gum/whiptail/dialog. Uruchamiany przez ./install.sh
 # (bez opcji, w terminalu) oraz przez bootstrap.sh. Wszystko, co faktycznie instaluje,
 # robi install.sh / uninstall.sh – TUI tylko zbiera wybory i pokazuje postęp.
 #
-#   HYPRSHELL_TUI_DEMO=1 / HYPRSHELL_DRY_RUN=1   symulacja (install.sh --dry-run)
+#   LUASHELL_TUI_DEMO=1 / LUASHELL_DRY_RUN=1     symulacja (install.sh --dry-run)
 #   NO_COLOR=1                                   bez kolorów
 #   TERM=dumb albo brak terminala                zwykłe pytania zamiast TUI
 #
@@ -24,16 +24,24 @@ case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
     *) export LC_ALL=C.UTF-8 ;;
 esac
 
+# Deprecated HYPRSHELL_* variables (the project name before 0.5.0) still work: each one is
+# copied to its LUASHELL_* name unless that is set already.
+for _hs_v in $(compgen -v HYPRSHELL_); do
+    _hs_n="LUASHELL_${_hs_v#HYPRSHELL_}"
+    [[ -n "${!_hs_n+x}" ]] || export "$_hs_n=${!_hs_v}"
+done
+unset _hs_v _hs_n
+
 XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 XDG_STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-LOG_FILE="$XDG_CACHE_HOME/hyprshell/install.log"
-SETTINGS_FILE="$XDG_CONFIG_HOME/hyprshell/settings.json"
-THEME_STATE="$XDG_STATE_HOME/hyprshell/theme.json"
-OS_RELEASE="${HYPRSHELL_OS_RELEASE:-/etc/os-release}"
+LOG_FILE="$XDG_CACHE_HOME/luashell/install.log"
+SETTINGS_FILE="$XDG_CONFIG_HOME/luashell/settings.json"
+THEME_STATE="$XDG_STATE_HOME/luashell/theme.json"
+OS_RELEASE="${LUASHELL_OS_RELEASE:-/etc/os-release}"
 
 DEMO=0
-[[ "${HYPRSHELL_TUI_DEMO:-0}" == 1 || "${HYPRSHELL_DRY_RUN:-0}" == 1 ]] && DEMO=1
+[[ "${LUASHELL_TUI_DEMO:-0}" == 1 || "${LUASHELL_DRY_RUN:-0}" == 1 ]] && DEMO=1
 
 # Distribution detection and package data (family, package manager, support level).
 # shellcheck source=scripts/distros.sh
@@ -48,7 +56,7 @@ COMP_DESC=(
     "pakiety Qt 6, PipeWire, UPower, czcionki"
     "silnik powłoki: pakiet lub build"
     "Inter + JetBrainsMono Nerd Font (ikony)"
-    "~/.config/quickshell/hyprshell + skróty"
+    "~/.config/quickshell/luashell + skróty"
     "domyślne tapety → ~/Pictures/Wallpapers"
     "dopisz source do hyprland.conf / .lua"
 )
@@ -87,6 +95,9 @@ json_str() { sed -n "s/^[[:space:]]*\"$2\":[[:space:]]*\"\\([^\"]*\\)\".*/\\1/p"
 
 load_current_prefs() {
     local cur i
+    # Not migrated yet (name before 0.5.0): read the old files.
+    [[ -f "$SETTINGS_FILE" ]] || SETTINGS_FILE="$XDG_CONFIG_HOME/hyprshell/settings.json"
+    [[ -f "$THEME_STATE" ]] || THEME_STATE="$XDG_STATE_HOME/hyprshell/theme.json"
     if [[ -f "$SETTINGS_FILE" ]] && [[ "$(json_str "$SETTINGS_FILE" barStyle)" == flat ]]; then BAR=1; fi
     cur="catppuccin-mocha"
     [[ -f "$THEME_STATE" ]] && cur="$(json_str "$THEME_STATE" theme)"
@@ -111,7 +122,7 @@ detect_system() {
     fi
     # QS_APT = Quickshell comes from a package (repo / COPR / backports) – not a source build.
     QS_APT=0
-    if (( DEMO )) || [[ -n "${HYPRSHELL_OS_RELEASE:-}" ]] || ! pm_present; then
+    if (( DEMO )) || [[ -n "${LUASHELL_OS_RELEASE:-}" ]] || ! pm_present; then
         [[ $DISTRO_QS_EXPECT == pkg || $DISTRO_QS_EXPECT == copr ]] && QS_APT=1
     else
         local cand
@@ -145,7 +156,9 @@ detect_system() {
         esac
     fi
     git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1 && IS_GIT=1
-    [[ -d "$XDG_CONFIG_HOME/quickshell/hyprshell" ]] && INSTALLED=1
+    if [[ -d "$XDG_CONFIG_HOME/quickshell/luashell" ]]; then INSTALLED=1
+    elif [[ -d "$XDG_CONFIG_HOME/quickshell/hyprshell" ]]; then INSTALLED=2   # name before 0.5.0
+    fi
     return 0
 }
 
@@ -206,43 +219,103 @@ grad() {
 }
 
 # ═══════════════════════════════════════════════════════════════════ logo ══
+# The wordmark LUASHELL in solid block letters ("LUA" in the brand gradient, "SHELL" in the
+# text colour – like the logo in assets/logo/) and, on terminals ≥ 100 columns, the mark to
+# its left: a crescent moon (half-blocks, 14 × 10 "pixels") cradling the island pill.
 
-LOGO=(
-    "██╗  ██╗██╗   ██╗██████╗ ██████╗ ███████╗██╗  ██╗███████╗██╗     ██╗     "
-    "██║  ██║╚██╗ ██╔╝██╔══██╗██╔══██╗██╔════╝██║  ██║██╔════╝██║     ██║     "
-    "███████║ ╚████╔╝ ██████╔╝██████╔╝███████╗███████║█████╗  ██║     ██║     "
-    "██╔══██║  ╚██╔╝  ██╔═══╝ ██╔══██╗╚════██║██╔══██║██╔══╝  ██║     ██║     "
-    "██║  ██║   ██║   ██║     ██║  ██║███████║██║  ██║███████╗███████╗███████╗"
-    "╚═╝  ╚═╝   ╚═╝   ╚═╝     ╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚══════╝╚══════╝╚══════╝"
+LOGO_WORD=(
+    "██      ██   ██ ▄█████▄ ▄██████ ██   ██ ███████ ██      ██     "
+    "██      ██   ██ ██   ██ ██      ██   ██ ██      ██      ██     "
+    "██      ██   ██ ███████ ▀█████▄ ███████ ██████  ██      ██     "
+    "██      ██   ██ ██   ██      ██ ██   ██ ██      ██      ██     "
+    "███████ ▀█████▀ ██   ██ ██████▀ ██   ██ ███████ ███████ ███████"
 )
-LOGO_W=${#LOGO[0]}
-LOGO_CACHE=()     # rendered (coloured) logo lines
+LOGO_LUA_W=24        # columns of "LUA" (gradient); the rest is "SHELL"
+# Mark pixels: 10 rows (two per text row), # = moon.
+LOGO_MARK_PX=(
+    "...###......."
+    ".####........"
+    "####........."
+    "###.........."
+    "###.........."
+    "####........."
+    "#####.....##."
+    ".##########.."
+    "..########..."
+    "....####....."
+)
+LOGO_MARK_W=14 LOGO_PILL_ROW=1 LOGO_PILL_COL=6     # the pill: text row 1, columns 6…13
+LOGO_PILL="▐● ━━ •▌"
+LOGO_H=${#LOGO_WORD[@]}
+LOGO_WW=${#LOGO_WORD[0]}
+LOGO_FW=$(( LOGO_MARK_W + 3 + LOGO_WW ))
+LOGO=()              # plain lines (text mode): mark + word
+LOGO_CACHE=()        # rendered lines: mark + word
+LOGO_CACHE_W=()      # rendered lines: word only (narrow terminals)
+
+# logo_fg <hex> <16-colour code> -> REPLY = foreground escape (any colour mode)
+logo_fg() { if [[ $CMODE == 0 ]]; then REPLY=""; elif [[ $CMODE == 16 ]]; then REPLY=$'\e['"$2m"; else hex_esc 38 "$1"; fi; }
 
 build_logo() {
-    LOGO_CACHE=()
-    local r c ch line t w=$LOGO_W last="" esc
-    for r in "${!LOGO[@]}"; do
-        line=""; last=""
+    LOGO_CACHE=() LOGO_CACHE_W=() LOGO=()
+    local r c ch line t esc last w=$LOGO_WW mark plain top bot pc
+    for r in "${!LOGO_WORD[@]}"; do
+        # ── word
+        line="" last=""
         for (( c = 0; c < w; c++ )); do
-            ch="${LOGO[$r]:c:1}"
+            ch="${LOGO_WORD[$r]:c:1}"
             if [[ "$ch" == " " ]]; then line+=" "; continue; fi
             if [[ $CMODE == 0 ]]; then line+="$ch"; continue; fi
-            if [[ $CMODE == 16 ]]; then
-                if (( c < w / 2 )); then esc=$'\e[94m'; else esc=$'\e[95m'; fi
-                [[ "$ch" != "█" ]] && esc=$'\e[90m'
-            else
-                # a slight diagonal: the gradient leans with the row
-                t=$(( (c + r * 2) * 1000 / (w + 10) ))
-                grad "$t"
-                if [[ "$ch" != "█" ]]; then   # the "shadow" strokes: darker
-                    GR=$(( (GR * 45 + 0x1e * 55) / 100 )); GG=$(( (GG * 45 + 0x1e * 55) / 100 )); GB=$(( (GB * 45 + 0x2e * 55) / 100 ))
+            if (( c < LOGO_LUA_W )); then
+                if [[ $CMODE == 16 ]]; then esc=$'\e[94m'
+                else
+                    # blue → mauve over "LUA", leaning slightly with the row
+                    t=$(( (c + r) * 500 / (LOGO_LUA_W + 4) )); grad "$t"; rgb_esc 38 "$GR" "$GG" "$GB"; esc=$REPLY
                 fi
-                rgb_esc 38 "$GR" "$GG" "$GB"; esc=$REPLY
+            else
+                if [[ $CMODE == 16 ]]; then esc=$'\e[97m'
+                else
+                    # text colour #cdd6f4, a touch lighter towards the end
+                    t=$(( (c - LOGO_LUA_W) * 100 / (w - LOGO_LUA_W) ))
+                    rgb_esc 38 $(( 0xcd + (0xe6 - 0xcd) * t / 100 )) $(( 0xd6 + (0xe0 - 0xd6) * t / 100 )) $(( 0xf4 + (0xfa - 0xf4) * t / 100 )); esc=$REPLY
+                fi
             fi
             [[ "$esc" != "$last" ]] && line+="$esc" && last="$esc"
             line+="$ch"
         done
-        LOGO_CACHE+=("$BOLD$line$RST")
+        LOGO_CACHE_W+=("$BOLD$line$RST")
+        # ── mark
+        mark="" plain=""
+        for (( c = 0; c < LOGO_MARK_W; c++ )); do
+            if (( r == LOGO_PILL_ROW && c >= LOGO_PILL_COL && c < LOGO_PILL_COL + ${#LOGO_PILL} )); then
+                pc=$(( c - LOGO_PILL_COL )); ch="${LOGO_PILL:pc:1}"; plain+="$ch"
+                if [[ $CMODE == 0 ]]; then mark+="$ch"; continue; fi
+                if (( pc == 0 || pc == ${#LOGO_PILL} - 1 )); then logo_fg 45475a 90; mark+="$REPLY$ch"; continue; fi
+                if [[ $CMODE == 16 ]]; then mark+=$'\e[100m'; else hex_esc 48 45475a; mark+="$REPLY"; fi
+                case "$ch" in
+                    "●") logo_fg 89b4fa 94 ;; "•") logo_fg a6e3a1 92 ;; *) logo_fg cdd6f4 97 ;;
+                esac
+                mark+="$REPLY$ch"$'\e[49m'
+                continue
+            fi
+            top="${LOGO_MARK_PX[r * 2]:c:1}" bot="${LOGO_MARK_PX[r * 2 + 1]:c:1}"
+            if [[ $top == "#" && $bot == "#" ]]; then ch="█"
+            elif [[ $top == "#" ]]; then ch="▀"
+            elif [[ $bot == "#" ]]; then ch="▄"
+            else ch=" "
+            fi
+            plain+="$ch"
+            if [[ "$ch" == " " || $CMODE == 0 ]]; then mark+="$ch"; continue; fi
+            if [[ $CMODE == 16 ]]; then
+                if (( c + r < 8 )); then esc=$'\e[94m'; else esc=$'\e[95m'; fi
+            else
+                # the logo's diagonal gradient: blue top-left → pink bottom-right
+                t=$(( (c * 2 + r * 4) * 1000 / (LOGO_MARK_W * 2 + 18) )); grad "$t"; rgb_esc 38 "$GR" "$GG" "$GB"; esc=$REPLY
+            fi
+            mark+="$esc$ch"
+        done
+        LOGO_CACHE+=("$BOLD$mark$RST   ${LOGO_CACHE_W[$r]}")
+        LOGO+=("$plain   ${LOGO_WORD[$r]}")
     done
 }
 
@@ -364,7 +437,7 @@ layout() {
     PX=$(( (COLS - PW) / 2 + 1 ))
     PI=$(( PX + 3 )); IW=$(( PW - 6 ))
     GAP=0; (( ROWS >= 30 )) && GAP=1
-    local header=$(( 6 + GAP + 2 + 1 ))
+    local header=$(( LOGO_H + 1 + GAP + 2 + 1 ))
     BODY=$(( ROWS - header - 2 - 2 )); (( BODY > 15 )) && BODY=15
     UB=$(( BODY - 2 ))      # usable body rows: one blank row of padding above and below
     local total=$(( header + BODY + 2 + 2 ))
@@ -376,17 +449,21 @@ too_small() { (( COLS < 80 || ROWS < 24 )); }
 
 draw_header() {
     local r col
-    center_col "$LOGO_W"; col=$REPLY
-    for r in "${!LOGO_CACHE[@]}"; do
-        OUT+=$'\e['"$(( TOP + r ));${col}H${LOGO_CACHE[$r]}"
-    done
+    # mark + word from 100 columns, the word alone below that
+    if (( COLS >= 100 )); then
+        center_col "$LOGO_FW"; col=$REPLY
+        for r in "${!LOGO_CACHE[@]}"; do OUT+=$'\e['"$(( TOP + r ));${col}H${LOGO_CACHE[$r]}"; done
+    else
+        center_col "$LOGO_WW"; col=$REPLY
+        for r in "${!LOGO_CACHE_W[@]}"; do OUT+=$'\e['"$(( TOP + r ));${col}H${LOGO_CACHE_W[$r]}"; done
+    fi
     # Dynamic Island shell dla Hyprlanda · arch/pacman · wsparcie: Eksperymentalne
     local sub="Dynamic Island shell dla Hyprlanda" sub2 badge="$DISTRO_SUPPORT_LABEL" bst
     sub2="$DISTRO_FAMILY${DISTRO_PM:+/$DISTRO_PM}"; [[ $DISTRO_FAMILY == unknown ]] && sub2="nieznana dystrybucja"
     case "$DISTRO_SUPPORT" in
         full) bst="$BOLD${FG[green]}" ;; experimental) bst="$BOLD${FG[yellow]}" ;; *) bst="$BOLD${FG[red]}" ;;
     esac
-    local row=$(( TOP + 6 + GAP )) w3="wsparcie: "
+    local row=$(( TOP + LOGO_H + 1 + GAP )) w3="wsparcie: "
     center_col $(( ${#sub} + 3 + ${#sub2} + 3 + ${#w3} + ${#badge} )); col=$REPLY
     put "$row" "$col" "${FG[text]}" "$sub"
     put "$row" $(( col + ${#sub} )) "${FG[faint]}" " · "
@@ -477,7 +554,7 @@ sel_bar() {
 
 draw_too_small() {
     frame_begin
-    local m1="Terminal jest za mały: ${COLS}×${ROWS}" m2="hyprshell potrzebuje co najmniej 80×24 – powiększ okno" m3="q – wyjście"
+    local m1="Terminal jest za mały: ${COLS}×${ROWS}" m2="luashell potrzebuje co najmniej 80×24 – powiększ okno" m3="q – wyjście"
     local r=$(( ROWS / 2 - 1 ))
     center_col ${#m1}; put "$r" "$REPLY" "$BOLD${FG[yellow]}" "$m1"
     center_col ${#m2}; put $(( r + 1 )) "$REPLY" "${FG[sub]}" "$m2"
@@ -530,7 +607,7 @@ MENU_DESC=(
 menu_enabled() { [[ $1 != 1 || $IS_GIT == 1 || $DEMO == 1 ]]; }
 
 draw_menu() {
-    draw_panel "hyprshell · instalator"
+    draw_panel "luashell · instalator"
     local i r
     for i in "${!MENU_LABEL[@]}"; do
         r=$i
@@ -548,10 +625,13 @@ draw_menu() {
     brow 5; local y=$REPLY
     if [[ $INSTALLED == 1 ]]; then
         put "$y" "$PI" "${FG[green]}" "●"
-        put "$y" $(( PI + 2 )) "${FG[sub]}" "hyprshell jest już zainstalowany – Zainstaluj zaktualizuje pliki"
+        put "$y" $(( PI + 2 )) "${FG[sub]}" "luashell jest już zainstalowany – Zainstaluj zaktualizuje pliki"
+    elif [[ $INSTALLED == 2 ]]; then
+        put "$y" "$PI" "${FG[yellow]}" "●"
+        put "$y" $(( PI + 2 )) "${FG[sub]}" "Znaleziono hyprshell (stara nazwa) – instalacja przeniesie ustawienia"
     else
         put "$y" "$PI" "${FG[faint]}" "○"
-        put "$y" $(( PI + 2 )) "${FG[sub]}" "hyprshell nie jest jeszcze zainstalowany"
+        put "$y" $(( PI + 2 )) "${FG[sub]}" "luashell nie jest jeszcze zainstalowany"
     fi
     if (( UB >= 9 )); then
         brow 7; put "$REPLY" "$PI" "${FG[dim]}" "Wyspa (Dynamic Island) · launcher · powiadomienia · OSD · zasilanie"
@@ -847,7 +927,7 @@ build_steps() {
         else STEPS+=("Quickshell: pakiet quickshell ($PM)"); fi
     fi
     (( COMP_ON[C_FONTS] )) && STEPS+=("Pobranie JetBrainsMono Nerd Font")
-    (( COMP_ON[C_CONFIG] )) && STEPS+=("Konfiguracja → ~/.config/quickshell/hyprshell")
+    (( COMP_ON[C_CONFIG] )) && STEPS+=("Konfiguracja → ~/.config/quickshell/luashell")
     (( COMP_ON[C_WALLS] )) && STEPS+=("Domyślne tapety → ~/Pictures/Wallpapers")
     local p=""
     (( BAR != BAR0 )) && p="pasek: $( (( BAR )) && echo płaski || echo wyspa)"
@@ -926,13 +1006,13 @@ key_summary() {
 }
 
 draw_uninstall() {
-    draw_panel "Odinstaluj hyprshell" "${FG[line]}" "$BOLD${FG[red]}"
+    draw_panel "Odinstaluj luashell" "${FG[line]}" "$BOLD${FG[red]}"
     local r=0
     brow $r; put "$REPLY" "$PI" "$BOLD${FG[text]}" "Zostanie usunięte:"; r=$(( r + 1 ))
-    local -a items=("~/.config/quickshell/hyprshell (konfiguracja powłoki)"
-        "dołączenie hyprshell z hyprland.conf / hyprland.lua (z kopią)"
-        "~/.config/hypr/hyprshell.conf, .lua, hyprshell-settings.conf/.lua"
-        "dopiski hyprshell w kitty.conf / foot.ini / .bashrc / .zshrc")
+    local -a items=("~/.config/quickshell/luashell (konfiguracja powłoki)"
+        "dołączenie luashell z hyprland.conf / hyprland.lua (z kopią)"
+        "~/.config/hypr/luashell.conf, .lua, luashell-settings.conf/.lua"
+        "dopiski luashell w kitty.conf / foot.ini / .bashrc / .zshrc")
     local it
     for it in "${items[@]}"; do brow $r; put "$REPLY" "$PI" "${FG[red]}" "−"; put "$REPLY" $(( PI + 2 )) "${FG[sub]}" "$it"; r=$(( r + 1 )); done
     r=$(( r + 1 ))
@@ -1020,7 +1100,7 @@ run_job() {
     ABORT=0 JOB_RC=0 JOB_START=$SECONDS
     set -m
     local sudo_cmd="sudo -n"; (( JOB_NEEDS_SUDO )) || sudo_cmd="sudo"
-    ( cd "$REPO_DIR" && NO_COLOR=1 HYPRSHELL_NO_TUI=1 HYPRSHELL_SUDO="$sudo_cmd" DEBIAN_FRONTEND=noninteractive exec "$@" ) \
+    ( cd "$REPO_DIR" && NO_COLOR=1 LUASHELL_NO_TUI=1 LUASHELL_SUDO="$sudo_cmd" DEBIAN_FRONTEND=noninteractive exec "$@" ) \
         </dev/null >>"$LOG_FILE" 2>&1 &
     JOB_PID=$!
     set +m
@@ -1053,7 +1133,7 @@ start_update() {
             printf "  ✓ Repozytorium aktualne: %s\n" "$(git -C "$1" log -1 --format="%h %s")"
         fi
         exec bash "$1/install.sh" --yes --no-apt --no-fonts --no-wallpapers $2'
-    run_job update "Aktualizacja" 2 0 -- bash -c "$script" hyprshell-update "$REPO_DIR" "$dry"
+    run_job update "Aktualizacja" 2 0 -- bash -c "$script" luashell-update "$REPO_DIR" "$dry"
 }
 
 start_uninstall() {
@@ -1170,11 +1250,11 @@ draw_done() {
         fmt_time $(( SECONDS - JOB_START )); local took=$REPLY
         local r=0 y
         if [[ $JOB_KIND == uninstall ]]; then
-            brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "hyprshell został usunięty (czas: $took)."
+            brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "luashell został usunięty (czas: $took)."
             brow 2; put "$REPLY" "$PI" "${FG[sub]}" "Przeładuj Hyprlanda:"; put "$REPLY" $(( PI + 21 )) "${FG[green]}" "hyprctl reload"
             brow 3; put "$REPLY" "$PI" "${FG[sub]}" "Pakiety systemowe i czcionki nie zostały usunięte."
         else
-            brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "hyprshell jest gotowy"
+            brow 0; put "$REPLY" "$PI" "$BOLD${FG[text]}" "luashell jest gotowy"
             put "$REPLY" $(( PI + 21 )) "${FG[dim]}" " · czas: $took"
             local -a tags=()
             case $JOB_KIND in
@@ -1184,9 +1264,9 @@ draw_done() {
             local -a nv=()
             nv+=("Wyloguj się i wybierz sesję |Hyprland| na ekranie logowania")
             if (( COMP_ON[C_HYPR] )) || [[ $JOB_KIND == update ]]; then
-                nv+=("albo w działającej sesji: |hyprctl reload && qs -c hyprshell -n -d|")
+                nv+=("albo w działającej sesji: |hyprctl reload && qs -c luashell -n -d|")
             else
-                nv+=("dopisz do hyprland.conf: |source = ~/.config/hypr/hyprshell.conf|")
+                nv+=("dopisz do hyprland.conf: |source = ~/.config/hypr/luashell.conf|")
             fi
             nv+=("|SUPER+D| launcher · |SUPER+,| ustawienia · |SUPER+/| wszystkie skróty")
             nv+=("|SUPER+T| motywy · |SUPER+W| tapety · |SUPER+Esc| menu zasilania")
@@ -1306,15 +1386,15 @@ tui_main() {
 final_message() {
     local b="" g="" d="" r=""
     if [[ $CMODE != 0 ]]; then b=$'\e[1m'; g=$'\e[32m'; d=$'\e[2m'; r=$'\e[0m'; fi
-    [[ $SCREEN == finished ]] || { printf '%shyprshell:%s do zobaczenia!\n' "$b" "$r"; return; }
+    [[ $SCREEN == finished ]] || { printf '%sluashell:%s do zobaczenia!\n' "$b" "$r"; return; }
     if (( JOB_RC == 0 )); then
-        printf '%s%s✓ hyprshell: %s zakończona.%s\n' "$b" "$g" "${JOB_TITLE,,}" "$r"
+        printf '%s%s✓ luashell: %s zakończona.%s\n' "$b" "$g" "${JOB_TITLE,,}" "$r"
         if [[ $JOB_KIND != uninstall ]]; then
-            printf '  Zaloguj się do sesji Hyprland albo uruchom: %sqs -c hyprshell -n -d%s\n' "$b" "$r"
+            printf '  Zaloguj się do sesji Hyprland albo uruchom: %sqs -c luashell -n -d%s\n' "$b" "$r"
             printf '  SUPER+D – launcher · SUPER+, – ustawienia · SUPER+/ – skróty\n'
         fi
     else
-        printf '%s✗ hyprshell: %s nie powiodła się (kod %d).%s\n' "$b" "${JOB_TITLE,,}" "$JOB_RC" "$r"
+        printf '%s✗ luashell: %s nie powiodła się (kod %d).%s\n' "$b" "${JOB_TITLE,,}" "$JOB_RC" "$r"
     fi
     printf '  %sLog: %s%s\n' "$d" "$LOG_FILE" "$r"
 }
@@ -1332,6 +1412,7 @@ ask_yn() {
 
 plain_main() {
     CMODE=0
+    build_logo
     printf '\n'
     printf '%s\n' "${LOGO[@]}"
     printf '\nDynamic Island shell dla Hyprlanda\n'
@@ -1377,17 +1458,17 @@ plain_main() {
 
 main() {
     if [[ $EUID -eq 0 && $DEMO == 0 ]]; then
-        printf 'hyprshell: nie uruchamiaj instalatora jako root – sam poprosi o sudo.\n' >&2
+        printf 'luashell: nie uruchamiaj instalatora jako root – sam poprosi o sudo.\n' >&2
         exit 1
     fi
     load_themes
     load_current_prefs
     detect_system
     if [[ ! -r /dev/tty || ! -w /dev/tty ]] || ! { : <>/dev/tty; } 2>/dev/null; then
-        printf 'hyprshell: brak terminala – uruchom ./install.sh z opcjami (./install.sh --help).\n' >&2
+        printf 'luashell: brak terminala – uruchom ./install.sh z opcjami (./install.sh --help).\n' >&2
         exit 1
     fi
-    if [[ "${TERM:-dumb}" == dumb || ! -t 1 || -n "${HYPRSHELL_PLAIN:-}" ]]; then
+    if [[ "${TERM:-dumb}" == dumb || ! -t 1 || -n "${LUASHELL_PLAIN:-}" ]]; then
         exec {TTY_FD}<>/dev/tty
         plain_main
     else

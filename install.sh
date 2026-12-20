@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hyprshell – instalator (Ubuntu, Debian, Arch, Fedora, openSUSE, Void – zob. scripts/distros.sh)
+# luashell – instalator (Ubuntu, Debian, Arch, Fedora, openSUSE, Void – zob. scripts/distros.sh)
 # https://github.com/maciejmleczko-ux/quickshell-hyprland
 set -euo pipefail
 
@@ -12,8 +12,8 @@ source "$SCRIPT_DIR/scripts/distros.sh"
 # ----------------------------------------------------------------- defaults --
 # Najnowszy tag Quickshell sprawdzony w chwili pisania (2026-12).
 QS_REF_DEFAULT="v0.3.2"
-QS_REPO="${HYPRSHELL_QS_REPO:-https://github.com/quickshell-mirror/quickshell.git}"
-QS_PREFIX="${HYPRSHELL_PREFIX:-/usr/local}"
+QS_REPO="${LUASHELL_QS_REPO:-https://github.com/quickshell-mirror/quickshell.git}"
+QS_PREFIX="${LUASHELL_PREFIX:-/usr/local}"
 QS_SRC_DIR="$HS_CACHE_DIR/quickshell-src"
 QT_MIN="6.6"
 WLPROTO_MIN="1.41"
@@ -32,7 +32,7 @@ DO_WALLPAPERS=1
 FROM_SOURCE=0
 FORCE=0
 ASSUME_YES=0
-DRY_RUN="${HYPRSHELL_DRY_RUN:-0}"
+DRY_RUN="${LUASHELL_DRY_RUN:-0}"
 BAR_STYLE=""
 THEME_ID=""
 LOG_FILE=""
@@ -43,7 +43,7 @@ USE_COPR=1              # 0 = --no-copr
 
 # No arguments in an interactive terminal: start the TUI (scripts/tui.sh).
 # Any option (e.g. --no-tui or --yes) keeps the classic, scriptable installer.
-if [[ $# -eq 0 && -t 1 && -z "${HYPRSHELL_NO_TUI:-}" && -r "$SCRIPT_DIR/scripts/tui.sh" ]]; then
+if [[ $# -eq 0 && -t 1 && -z "${LUASHELL_NO_TUI:-}" && -r "$SCRIPT_DIR/scripts/tui.sh" ]]; then
     exec bash "$SCRIPT_DIR/scripts/tui.sh"
 fi
 
@@ -74,10 +74,10 @@ Użycie: ./install.sh [opcje]
   --no-fonts                nie pobieraj JetBrainsMono Nerd Font
   --no-apt, --no-packages   pomiń menedżer pakietów i instalację Quickshell
                             (czcionki i konfiguracja – tak)
-  --no-config               nie kopiuj konfiguracji powłoki ani hyprshell.conf/.lua
+  --no-config               nie kopiuj konfiguracji powłoki ani luashell.conf/.lua
   --no-wallpapers           nie kopiuj domyślnych tapet do ~/Pictures/Wallpapers
   --bar-style <styl>        styl paska na start: island (wyspa) | flat (płaski)
-                            (zapisywany w ~/.config/hyprshell/settings.json)
+                            (zapisywany w ~/.config/luashell/settings.json)
   --theme <id>              motyw startowy, np. tokyo-night (lista: config/themes/*.json)
   --log <plik>              dopisuj całe wyjście instalatora do pliku
   --dry-run                 symulacja: pokaż, co zostałoby zrobione, niczego nie zmieniaj
@@ -91,12 +91,12 @@ Obsługiwane: Ubuntu 26.04/26.10 (pełne); Debian 13+/testing, Mint/Pop!_OS (baz
 Arch i pochodne, Fedora, openSUSE Tumbleweed, Void (eksperymentalne); NixOS, Gentoo – instrukcja.
 
 Zmienne środowiskowe:
-  HYPRSHELL_QS_REPO     repozytorium git Quickshell (domyślnie: ${QS_REPO})
-  HYPRSHELL_PREFIX      prefiks instalacji Quickshell (domyślnie: ${QS_PREFIX})
-  HYPRSHELL_JOBS        liczba równoległych zadań kompilacji (domyślnie: nproc)
-  HYPRSHELL_DRY_RUN     1 = jak --dry-run
-  HYPRSHELL_SUDO        polecenie zamiast "sudo" (TUI: "sudo -n")
-  HYPRSHELL_OS_RELEASE  inny plik os-release (testy, symulacja innej dystrybucji)
+  LUASHELL_QS_REPO      repozytorium git Quickshell (domyślnie: ${QS_REPO})
+  LUASHELL_PREFIX       prefiks instalacji Quickshell (domyślnie: ${QS_PREFIX})
+  LUASHELL_JOBS         liczba równoległych zadań kompilacji (domyślnie: nproc)
+  LUASHELL_DRY_RUN      1 = jak --dry-run
+  LUASHELL_SUDO         polecenie zamiast "sudo" (TUI: "sudo -n")
+  LUASHELL_OS_RELEASE   inny plik os-release (testy, symulacja innej dystrybucji)
 EOF
 }
 
@@ -146,7 +146,7 @@ done
 export ASSUME_YES
 
 # ------------------------------------------------------------------ checks --
-[[ $EUID -ne 0 || $DRY_RUN == 1 || "${HYPRSHELL_TEST_ALLOW_ROOT:-}" == 1 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
+[[ $EUID -ne 0 || $DRY_RUN == 1 || "${LUASHELL_TEST_ALLOW_ROOT:-}" == 1 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
 [[ -f "$SCRIPT_DIR/config/shell.qml" ]] || die "Brak $SCRIPT_DIR/config/shell.qml – uruchom skrypt z katalogu repozytorium."
 case "$BAR_STYLE" in
     ""|island|flat) ;;
@@ -286,9 +286,9 @@ check_os() {
 }
 
 # --------------------------------------------------------- package manager --
-# The TUI sets HYPRSHELL_SUDO="sudo -n": it asks for the password itself beforehand, and a
+# The TUI sets LUASHELL_SUDO="sudo -n": it asks for the password itself beforehand, and a
 # background job must fail instead of waiting for a password prompt it cannot show.
-SUDO="${HYPRSHELL_SUDO:-sudo}"
+SUDO="${LUASHELL_SUDO:-sudo}"
 pm_updated=0
 pm_update() {
     [[ $pm_updated == 0 ]] || return 0
@@ -561,7 +561,7 @@ build_quickshell() {
         flags+=(-DCRASH_HANDLER=OFF)
     fi
 
-    local build_dir="$QS_SRC_DIR/build" jobs="${HYPRSHELL_JOBS:-$(nproc)}"
+    local build_dir="$QS_SRC_DIR/build" jobs="${LUASHELL_JOBS:-$(nproc)}"
     # A build dir from a different ref may carry stale options; reconfigure cleanly.
     rm -f "$build_dir/CMakeCache.txt"
     cmake -S "$QS_SRC_DIR" -B "$build_dir" "${flags[@]}"
@@ -637,7 +637,7 @@ hypr_version() {
     printf '%s' "$v"
 }
 
-# hyprshell.conf uses the layer rule syntax of Hyprland 0.53+ ("v3"). For older versions
+# luashell.conf uses the layer rule syntax of Hyprland 0.53+ ("v3"). For older versions
 # print a copy with the v3 line commented out and the legacy lines enabled.
 legacy_layerrules() {
     sed -e 's/^layerrule = match:namespace /# &/' \
@@ -645,7 +645,7 @@ legacy_layerrules() {
 }
 
 install_config() {
-    step "Konfiguracja hyprshell"
+    step "Konfiguracja luashell"
     # VERSION (repo root) lives next to shell.qml in the installed copy – excluded from the
     # comparison, copied right after.
     install_tree "$SCRIPT_DIR/config" "$HS_CONFIG_DST" "Konfiguracja Quickshell" VERSION
@@ -653,7 +653,7 @@ install_config() {
         cp -f -- "$SCRIPT_DIR/VERSION" "$HS_CONFIG_DST/VERSION"
         ok "Wersja $HS_NAME: $(head -n1 "$SCRIPT_DIR/VERSION") → $HS_CONFIG_DST/VERSION"
     fi
-    local conf_src="$SCRIPT_DIR/hypr/hyprshell.conf" hv tmp=""
+    local conf_src="$SCRIPT_DIR/hypr/luashell.conf" hv tmp=""
     hv="$(hypr_version)"
     if [[ -n "$hv" ]] && ! ver_ge "$hv" "0.53"; then
         tmp="$(mktemp)"
@@ -662,10 +662,10 @@ install_config() {
         conf_src="$tmp"
         info "Hyprland $hv < 0.53 – reguły warstw (rozmycie paneli) w starej składni."
     fi
-    install_tree "$conf_src" "$HS_HYPR_DIR/hyprshell.conf" "hyprshell.conf"
+    install_tree "$conf_src" "$HS_HYPR_DIR/luashell.conf" "luashell.conf"
     [[ -n "$tmp" ]] && rm -f -- "$tmp"
-    install_tree "$SCRIPT_DIR/hypr/hyprshell.lua" "$HS_HYPR_DIR/hyprshell.lua" "hyprshell.lua"
-    # Managed by the settings panel (sourced by hyprshell.conf) – created empty, never overwritten.
+    install_tree "$SCRIPT_DIR/hypr/luashell.lua" "$HS_HYPR_DIR/luashell.lua" "luashell.lua"
+    # Managed by the settings panel (sourced by luashell.conf) – created empty, never overwritten.
     if [[ ! -e "$HS_HYPR_SETTINGS_CONF" ]]; then
         : >"$HS_HYPR_SETTINGS_CONF"
         ok "Utworzono pusty $HS_HYPR_SETTINGS_CONF (ustawienia z panelu)"
@@ -692,28 +692,29 @@ install_wallpapers() {
     summary "Tapety: $WALLPAPER_DIR (SUPER+W – wybór tapety, SUPER+T – motywy)"
 }
 
+# hypr_append <file> <line> [regex of an equivalent line already there]
 hypr_append() {
-    local file="$1" line="$2" bak
-    if grep -qF -- "$line" "$file"; then
-        ok "$(basename -- "$file") już dołącza hyprshell."
+    local file="$1" line="$2" re="${3:-}" bak
+    if grep -qF -- "$line" "$file" || { [[ -n "$re" ]] && grep -qE -- "$re" "$file"; }; then
+        ok "$(basename -- "$file") już dołącza luashell."
         return
     fi
     bak="${file}.bak-$(timestamp)"
     cp -a -- "$file" "$bak"
-    printf '\n%s\n%s\n' "$HYPRSHELL_MARKER" "$line" >>"$file"
+    printf '\n%s\n%s\n' "$LUASHELL_MARKER" "$line" >>"$file"
     ok "Dopisano do $file: $line"
     info "Kopia zapasowa: $bak"
-    summary "Hyprland: dołączono hyprshell w $file (kopia: $bak)"
+    summary "Hyprland: dołączono luashell w $file (kopia: $bak)"
 }
 
 setup_hypr_config() {
     step "Integracja z konfiguracją Hyprlanda"
     local lua="$HS_HYPR_DIR/hyprland.lua" conf="$HS_HYPR_DIR/hyprland.conf"
     if [[ -f "$lua" ]]; then
-        hypr_append "$lua" 'require("hyprshell")'
+        hypr_append "$lua" 'require("luashell")' '^[[:space:]]*require[[:space:]]*\(?[[:space:]]*["'"'"']luashell["'"'"']'
         conf="$lua"
     elif [[ -f "$conf" ]]; then
-        hypr_append "$conf" "source = $HS_HYPR_DIR/hyprshell.conf"
+        hypr_append "$conf" "source = $HS_HYPR_DIR/luashell.conf" '^[[:space:]]*source[[:space:]]*=.*/luashell\.conf[[:space:]]*$'
     else
         warn "Nie znaleziono $lua ani $conf."
         warn "Uruchom raz Hyprlanda (wygeneruje domyślny config) i ponów: ./install.sh --no-deps --hypr-config"
@@ -721,7 +722,7 @@ setup_hypr_config() {
     fi
     if grep -Eq '^[^#]*(exec(-once)?|exec_cmd).*\b(mako|dunst|swaync|waybar)\b' "$conf"; then
         warn "Twój $(basename -- "$conf") uruchamia mako/dunst/swaync/waybar – wyłącz je ręcznie,"
-        warn "hyprshell sam jest paskiem i demonem powiadomień."
+        warn "luashell sam jest paskiem i demonem powiadomień."
     fi
 }
 
@@ -732,7 +733,7 @@ check_wallpaper_autostart() {
         [[ -f "$f" ]] || continue
         if grep -Eq '^[^#-]*(exec(-once)?|exec_cmd).*\b(hyprpaper|swww-daemon|swww init|swaybg)\b' "$f"; then
             warn "Twój $(basename -- "$f") uruchamia hyprpaper/swww/swaybg – usuń to z autostartu,"
-            warn "hyprshell sam rysuje tapetę (inaczej będą dwie warstwy tapety)."
+            warn "luashell sam rysuje tapetę (inaczej będą dwie warstwy tapety)."
         fi
     done
 }
@@ -743,7 +744,7 @@ check_conflicts() {
         pgrep -x "$d" >/dev/null 2>&1 && running+=("$d")
     done
     if [[ ${#running[@]} -gt 0 ]]; then
-        warn "Działa inny demon powiadomień: ${running[*]}. hyprshell nie przejmie powiadomień,"
+        warn "Działa inny demon powiadomień: ${running[*]}. luashell nie przejmie powiadomień,"
         warn "dopóki go nie zatrzymasz (np. pkill ${running[0]}) i nie usuniesz z autostartu."
     fi
     running=()
@@ -751,7 +752,7 @@ check_conflicts() {
         pgrep -x "$d" >/dev/null 2>&1 && running+=("$d")
     done
     if [[ ${#running[@]} -gt 0 ]]; then
-        warn "Działa inny program do tapet: ${running[*]}. hyprshell sam rysuje tapetę –"
+        warn "Działa inny program do tapet: ${running[*]}. luashell sam rysuje tapetę –"
         warn "zatrzymaj go (np. pkill ${running[0]}) i usuń z autostartu, aby uniknąć podwójnej tapety."
     fi
     local p found=()
@@ -768,6 +769,185 @@ check_conflicts() {
             xbps) warn "Jeśli powiadomienia trafiają nie tam, gdzie trzeba: sudo xbps-remove ${found[*]}" ;;
         esac
     fi
+}
+
+# --------------------------------------------------------------- migration --
+# Before 0.5.0 the project was called "hyprshell" (HS_OLD_NAME, scripts/common.sh). An install
+# under that name is moved over to the new one: settings, state, cache, the Hyprland include,
+# the settings-panel files (hypr/*-settings.*, kitty/foot includes, prompt) and the stored
+# wallpaper paths. Everything that is rewritten is backed up first. Idempotent: nothing
+# happens once no old paths are left. With --dry-run it only prints what it would do.
+MIG_LOG=()
+mig_note() {
+    MIG_LOG+=("$*")
+    if [[ $DRY_RUN == 1 ]]; then ok "[symulacja] $*"; else ok "$*"; fi
+}
+
+# Is there anything left from an install under the old name?
+old_install_present() {
+    local o="$HS_OLD_NAME" f
+    for f in "$XDG_CONFIG_HOME/quickshell/$o" "$XDG_CONFIG_HOME/$o" "$XDG_STATE_HOME/$o" \
+             "$XDG_CACHE_HOME/$o" "$HS_HYPR_DIR/$o.conf" "$HS_HYPR_DIR/$o.lua" \
+             "$HS_HYPR_DIR/$o-settings.conf" "$HS_HYPR_DIR/$o-settings.lua" \
+             "$XDG_CONFIG_HOME/kitty/$o.conf" "$XDG_CONFIG_HOME/foot/$o-colors.ini" \
+             "$XDG_CONFIG_HOME/fish/conf.d/$o-prompt.fish"; do
+        [[ -e "$f" || -L "$f" ]] && return 0
+    done
+    for f in "$HS_HYPR_DIR/hyprland.conf" "$HS_HYPR_DIR/hyprland.lua"; do
+        [[ -f "$f" ]] && grep -qE "(^|[^a-z])$o([^a-z-]|-settings|$)" "$f" && return 0
+    done
+    return 1
+}
+
+# mig_move <old> <new>: rename. When <new> exists already: directories are merged (files
+# missing in <new> are copied over), and the old one is kept as a timestamped backup.
+mig_move() {
+    local old="$1" new="$2" bak=""
+    [[ -e "$old" || -L "$old" ]] || return 0
+    if [[ -e "$new" || -L "$new" ]]; then
+        if [[ -d "$old" && -d "$new" ]]; then
+            if [[ $DRY_RUN != 1 ]]; then
+                cp -a --update=none -- "$old/." "$new/" 2>/dev/null || cp -an -- "$old/." "$new/" 2>/dev/null || true
+                bak="$(backup_path "$old")"
+            fi
+            mig_note "Scalono $old → $new${bak:+ (stary katalog: $bak)}"
+        else
+            [[ $DRY_RUN == 1 ]] || bak="$(backup_path "$old")"
+            mig_note "$new już istnieje – $old odłożony${bak:+ jako $bak}"
+        fi
+        return 0
+    fi
+    if [[ $DRY_RUN != 1 ]]; then
+        mkdir -p "$(dirname -- "$new")"
+        mv -- "$old" "$new"
+    fi
+    mig_note "Przeniesiono $old → $new"
+}
+
+# mig_rewrite <file> <description> <sed arguments…>: edit in place when sed changes anything
+# (a backup is kept for user files; generated files are rewritten without one).
+mig_rewrite() {
+    local file="$1" desc="$2" tmp bak=""
+    shift 2
+    [[ -f "$file" ]] || return 0
+    tmp="$(mktemp)"
+    sed "$@" -- "$file" >"$tmp" 2>/dev/null || { rm -f -- "$tmp"; return 0; }
+    if cmp -s -- "$file" "$tmp"; then rm -f -- "$tmp"; return 0; fi
+    if [[ $DRY_RUN == 1 ]]; then rm -f -- "$tmp"; mig_note "$desc: $file"; return 0; fi
+    if [[ "${MIG_NO_BACKUP:-0}" != 1 ]]; then
+        bak="${file}.bak-$(timestamp)"
+        cp -a -- "$file" "$bak"
+    fi
+    cat -- "$tmp" >"$file"
+    rm -f -- "$tmp"
+    mig_note "$desc: $file${bak:+ (kopia: $bak)}"
+}
+
+# In a dry run nothing is moved, so later steps look at the old path.
+mig_path() { if [[ $DRY_RUN == 1 && ! -e "$2" && -e "$1" ]]; then printf '%s' "$1"; else printf '%s' "$2"; fi; }
+
+migrate_old_install() {
+    old_install_present || return 0
+    local o="$HS_OLD_NAME" n="$HS_NAME" f p walls="" w
+    step "Migracja: $o → $n"
+    info "Znaleziono instalację pod starą nazwą projektu ($o, przed 0.5.0) – przenoszę ją."
+
+    # A running old instance would lose its files under its feet.
+    if [[ $DRY_RUN != 1 ]] && command -v qs >/dev/null && qs list -c "$o" >/dev/null 2>&1; then
+        qs kill -c "$o" >/dev/null 2>&1 || true
+        mig_note "Zatrzymano działającą instancję $o (uruchom nową: qs -c $n -n -d)"
+    fi
+
+    # Settings (settings.json, own themes, prompt), state (theme, wallpaper, notes, timers,
+    # first-run flag, Quickshell build manifest) and cache.
+    mig_move "$XDG_CONFIG_HOME/$o" "$XDG_CONFIG_HOME/$n"
+    mig_move "$XDG_STATE_HOME/$o" "$XDG_STATE_HOME/$n"
+    mig_move "$XDG_CACHE_HOME/$o" "$XDG_CACHE_HOME/$n"
+    mig_move "$HS_HYPR_DIR/$o-settings.conf" "$HS_HYPR_DIR/$n-settings.conf"
+    mig_move "$HS_HYPR_DIR/$o-settings.lua" "$HS_HYPR_DIR/$n-settings.lua"
+
+    # Bundled wallpapers copied to ~/Pictures/Wallpapers under the old file names.
+    for f in "$SCRIPT_DIR"/config/assets/wallpapers/"$n"-*.jpg; do
+        [[ -f "$f" ]] || continue
+        w="${f##*/"$n"-}"; w="${w%.jpg}"
+        walls+="${walls:+\\|}$w"
+        mig_move "$WALLPAPER_DIR/$o-$w.jpg" "$WALLPAPER_DIR/$n-$w.jpg"
+    done
+
+    # Paths stored in JSON: ~/.config/quickshell/<old>/…, ~/.config/<old>/…, <old>-aurora.jpg.
+    local -a js=(-e "s#/$o/#/$n/#g")
+    [[ -z "$walls" ]] || js+=(-e "s#/$o-\\($walls\\)\\.jpg#/$n-\\1.jpg#g")
+    for p in "$(mig_path "$XDG_CONFIG_HOME/$o" "$XDG_CONFIG_HOME/$n")" \
+             "$(mig_path "$XDG_STATE_HOME/$o" "$XDG_STATE_HOME/$n")"; do
+        [[ -d "$p" ]] || continue
+        while IFS= read -r -d '' f; do
+            MIG_NO_BACKUP=1 mig_rewrite "$f" "Zaktualizowano ścieżki" "${js[@]}"
+        done < <(find "$p" -maxdepth 2 -name '*.json' -type f -print0 2>/dev/null)
+    done
+
+    # Hyprland: source / require lines, the installer's marker, IPC calls and env variables.
+    local marker_old marker_new
+    marker_old="$(printf '%s' "$HS_OLD_MARKER" | sed 's/[][\.*^$#]/\\&/g')"
+    marker_new="$(printf '%s' "$LUASHELL_MARKER" | sed 's/[\&#]/\\&/g')"
+    mig_rewrite "$HS_HYPR_DIR/hyprland.conf" "Hyprland: $o → $n" \
+        -e "s#^$marker_old\$#$marker_new#" \
+        -e "s#^\\([[:space:]]*source[[:space:]]*=.*/\\)$o\\(\\.conf\\|-settings\\.conf\\)#\\1$n\\2#" \
+        -e "s#qs -c $o\\b#qs -c $n#g" -e "s#HYPRSHELL_#LUASHELL_#g"
+    mig_rewrite "$HS_HYPR_DIR/hyprland.lua" "Hyprland (Lua): $o → $n" \
+        -e "s#^$marker_old\$#$marker_new#" \
+        -e "s#require[[:space:]]*(\\?[[:space:]]*[\"']${o}[\"'][[:space:]]*)\\?#require(\"$n\")#g" \
+        -e "s#/$o-settings\\.lua#/$n-settings.lua#g" \
+        -e "s#qs -c $o\\b#qs -c $n#g" -e "s#HYPRSHELL_#LUASHELL_#g"
+    # The old integration files: install_config puts the new ones next to them.
+    for f in "$HS_HYPR_DIR/$o.conf" "$HS_HYPR_DIR/$o.lua"; do
+        [[ -e "$f" ]] || continue
+        if [[ $DRY_RUN == 1 ]]; then mig_note "Stary $f → kopia zapasowa (zastąpi go $n.${f##*.})"
+        else mig_note "Stary $f → kopia zapasowa $(backup_path "$f")"
+        fi
+    done
+
+    # Settings panel → Terminal: kitty / foot includes, prompt snippets, rc-file blocks.
+    mig_move "$XDG_CONFIG_HOME/kitty/$o.conf" "$XDG_CONFIG_HOME/kitty/$n.conf"
+    mig_move "$XDG_CONFIG_HOME/foot/$o-colors.ini" "$XDG_CONFIG_HOME/foot/$n-colors.ini"
+    mig_move "$XDG_CONFIG_HOME/fish/conf.d/$o-prompt.fish" "$XDG_CONFIG_HOME/fish/conf.d/$n-prompt.fish"
+    for f in "$(mig_path "$XDG_CONFIG_HOME/kitty/$o.conf" "$XDG_CONFIG_HOME/kitty/$n.conf")" \
+             "$(mig_path "$XDG_CONFIG_HOME/foot/$o-colors.ini" "$XDG_CONFIG_HOME/foot/$n-colors.ini")" \
+             "$(mig_path "$XDG_CONFIG_HOME/fish/conf.d/$o-prompt.fish" "$XDG_CONFIG_HOME/fish/conf.d/$n-prompt.fish")"; do
+        MIG_NO_BACKUP=1 mig_rewrite "$f" "Zaktualizowano wygenerowany plik" -e "s#$o#$n#g"
+    done
+    p="$(mig_path "$XDG_CONFIG_HOME/$o" "$XDG_CONFIG_HOME/$n")/prompt"
+    for f in "$p"/prompt.bash "$p"/prompt.zsh "$p"/prompt.fish "$p"/starship.toml; do
+        MIG_NO_BACKUP=1 mig_rewrite "$f" "Zaktualizowano wygenerowany plik" -e "s#$o#$n#g"
+    done
+    for f in "$XDG_CONFIG_HOME/kitty/kitty.conf" "$XDG_CONFIG_HOME/foot/foot.ini" \
+             "$HOME/.bashrc" "${ZDOTDIR:-$HOME}/.zshrc"; do
+        mig_rewrite "$f" "Blok $o → $n" -e "/^# >>> $o >>>/,/^# <<< $o <<<\$/ s#$o#$n#g"
+    done
+
+    # Last: the old Quickshell config (install_config installs the new one).
+    if [[ -e "$XDG_CONFIG_HOME/quickshell/$o" ]]; then
+        if [[ $DRY_RUN == 1 ]]; then
+            mig_note "Stara konfiguracja $XDG_CONFIG_HOME/quickshell/$o → kopia zapasowa"
+        else
+            mig_note "Stara konfiguracja $XDG_CONFIG_HOME/quickshell/$o → kopia zapasowa $(backup_path "$XDG_CONFIG_HOME/quickshell/$o")"
+        fi
+    fi
+    summary "Migracja $o → $n – zmiany: ${#MIG_LOG[@]} (szczegóły wyżej, kopie zapasowe *.bak-*)"
+}
+
+# --no-config keeps the old Quickshell config (and with it the old name) in place: then
+# nothing is migrated and the starting preferences go to the old settings/state folders.
+PREFS_CONFIG_DIR="$XDG_CONFIG_HOME/$HS_NAME"
+PREFS_STATE_DIR="$HS_STATE_DIR"
+migrate_or_warn() {
+    if [[ $DO_CONFIG == 1 ]]; then migrate_old_install; return; fi
+    old_install_present || return 0
+    if [[ -d "$XDG_CONFIG_HOME/quickshell/$HS_OLD_NAME" && ! -d "$HS_CONFIG_DST" ]]; then
+        PREFS_CONFIG_DIR="$XDG_CONFIG_HOME/$HS_OLD_NAME"
+        PREFS_STATE_DIR="$XDG_STATE_HOME/$HS_OLD_NAME"
+    fi
+    warn "Znaleziono instalację pod starą nazwą ($HS_OLD_NAME). --no-config: pomijam migrację –"
+    warn "uruchom ./install.sh --no-deps, żeby przenieść ją na $HS_NAME."
 }
 
 # ------------------------------------------------------------ preferences --
@@ -824,8 +1004,8 @@ theme_colors_json() {
 apply_prefs() {
     [[ -n "$BAR_STYLE" || -n "$THEME_ID" ]] || return 0
     step "Ustawienia startowe"
-    local settings="$XDG_CONFIG_HOME/hyprshell/settings.json"
-    local theme_state="$HS_STATE_DIR/theme.json" wp_state="$HS_STATE_DIR/wallpaper.json"
+    local settings="$PREFS_CONFIG_DIR/settings.json"
+    local theme_state="$PREFS_STATE_DIR/theme.json" wp_state="$PREFS_STATE_DIR/wallpaper.json"
     if [[ -n "$BAR_STYLE" ]]; then
         if [[ $DRY_RUN == 1 ]]; then
             sim; ok "[symulacja] $settings ← \"barStyle\": \"$BAR_STYLE\""
@@ -860,10 +1040,10 @@ apply_prefs() {
 }
 
 # ----------------------------------------------------------------- dry run --
-sim() { sleep "${HYPRSHELL_DRY_DELAY:-0.25}"; }
+sim() { sleep "${LUASHELL_DRY_DELAY:-0.25}"; }
 
 # May the dry run ask the real package manager? Not when simulating another distribution.
-dry_can_query() { [[ -z "${HYPRSHELL_OS_RELEASE:-}" ]] && pm_present; }
+dry_can_query() { [[ -z "${LUASHELL_OS_RELEASE:-}" ]] && pm_present; }
 
 # Walks through the same steps as main() without changing anything; prints the exact
 # package manager commands for the detected (or simulated) distribution.
@@ -1006,12 +1186,13 @@ dry_run_main() {
         info "Pobieranie JetBrainsMono Nerd Font (github.com/ryanoasis/nerd-fonts)…"; sim; sim
         ok "[symulacja] Zainstalowano do $NERD_FONT_DIR"
     fi
+    migrate_or_warn
     if [[ $DO_CONFIG == 1 ]]; then
         step "Konfiguracja $HS_NAME"; sim
         ok "[symulacja] Konfiguracja Quickshell → $HS_CONFIG_DST"; sim
         ok "[symulacja] VERSION ($(head -n1 "$SCRIPT_DIR/VERSION" 2>/dev/null || echo '?')) → $HS_CONFIG_DST/VERSION"
-        ok "[symulacja] hyprshell.conf → $HS_HYPR_DIR/hyprshell.conf"
-        ok "[symulacja] hyprshell.lua → $HS_HYPR_DIR/hyprshell.lua"
+        ok "[symulacja] luashell.conf → $HS_HYPR_DIR/luashell.conf"
+        ok "[symulacja] luashell.lua → $HS_HYPR_DIR/luashell.lua"
         if [[ -e "$HS_HYPR_SETTINGS_CONF" ]]; then
             ok "[symulacja] $(basename -- "$HS_HYPR_SETTINGS_CONF") już istnieje – bez zmian"
         else
@@ -1026,9 +1207,9 @@ dry_run_main() {
     if [[ $DO_HYPR_CONFIG == 1 ]]; then
         step "Integracja z konfiguracją Hyprlanda"; sim
         if [[ -f "$HS_HYPR_DIR/hyprland.lua" ]]; then
-            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.lua: require(\"hyprshell\")"
+            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.lua: require(\"luashell\")"
         else
-            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.conf: source = $HS_HYPR_DIR/hyprshell.conf"
+            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.conf: source = $HS_HYPR_DIR/luashell.conf"
         fi
     fi
     print_summary
@@ -1042,17 +1223,17 @@ print_summary() {
     printf '\n%sNastępne kroki:%s\n' "$C_BOLD" "$C_RESET"
     if [[ $DO_HYPR_CONFIG == 0 ]]; then
         printf '  1. Dołącz skróty i autostart do konfiguracji Hyprlanda:\n'
-        printf '       hyprland.conf:  %ssource = %s/hyprshell.conf%s\n' "$C_CYAN" "$HS_HYPR_DIR" "$C_RESET"
-        printf '       hyprland.lua:   %srequire("hyprshell")%s\n' "$C_CYAN" "$C_RESET"
+        printf '       hyprland.conf:  %ssource = %s/luashell.conf%s\n' "$C_CYAN" "$HS_HYPR_DIR" "$C_RESET"
+        printf '       hyprland.lua:   %srequire("luashell")%s\n' "$C_CYAN" "$C_RESET"
         printf '     (albo uruchom: ./install.sh --no-deps --hypr-config)\n'
     else
         printf '  1. Konfiguracja Hyprlanda zaktualizowana.\n'
     fi
-    printf '  2. Zaloguj się do sesji Hyprland (albo w działającej sesji: %sqs -c hyprshell -n -d%s).\n' "$C_CYAN" "$C_RESET"
+    printf '  2. Zaloguj się do sesji Hyprland (albo w działającej sesji: %sqs -c luashell -n -d%s).\n' "$C_CYAN" "$C_RESET"
     printf '  3. SUPER+D – launcher, SUPER+Escape – menu zasilania, SUPER+T – motywy, SUPER+W – tapety,\n'
     printf '     SUPER+/ (lub SUPER+F1) – ściąga ze wszystkimi skrótami.\n'
-    printf '  4. Własne motywy (JSON): %s~/.config/hyprshell/themes/%s, czcionki: %s/common/Theme.qml\n' "$C_CYAN" "$C_RESET" "$HS_CONFIG_DST"
-    printf '\n  Logi: %sqs log -c hyprshell%s   Odinstalowanie: %s./uninstall.sh%s\n' \
+    printf '  4. Własne motywy (JSON): %s~/.config/luashell/themes/%s, czcionki: %s/common/Theme.qml\n' "$C_CYAN" "$C_RESET" "$HS_CONFIG_DST"
+    printf '\n  Logi: %sqs log -c luashell%s    Odinstalowanie: %s./uninstall.sh%s\n' \
         "$C_CYAN" "$C_RESET" "$C_CYAN" "$C_RESET"
 }
 
@@ -1074,6 +1255,7 @@ main() {
         info "Pomijam menedżer pakietów i instalację Quickshell."
     fi
     if [[ $DO_FONTS == 1 ]]; then install_fonts; fi
+    migrate_or_warn
     if [[ $DO_CONFIG == 1 ]]; then install_config; fi
     if [[ $DO_WALLPAPERS == 1 ]]; then install_wallpapers; fi
     apply_prefs

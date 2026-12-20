@@ -77,7 +77,7 @@ Singleton {
             }
         }
         stderr: SplitParser {
-            onRead: data => console.warn("hyprshell: cava:", data)
+            onRead: data => console.warn("luashell: cava:", data)
         }
         onExited: (code, status) => {
             root.values = root.zeros();

@@ -170,7 +170,7 @@ function headerLines(name, comment, what) {
 function kittyConf(opts) {
     const p = opts.palette || ansiPalette(null);
     const o = termOptions(opts.options);
-    const name = opts.name || "hyprshell";
+    const name = opts.name || "luashell";
     let s = headerLines(name, "#", "Included at the end of kitty.conf; „Przywróć” in the panel removes the include.");
     s += "# Colours: " + (opts.themeName || "shell theme") + "\n\n";
     if (o.font !== "") s += "font_family " + o.font + "\n";
@@ -201,7 +201,7 @@ function footColors(opts) {
     const p = opts.palette || ansiPalette(null);
     const o = termOptions(opts.options);
     const h = x => x.replace(/^#/, "");
-    let s = headerLines(opts.name || "hyprshell", "#", "Included at the top of foot.ini; „Przywróć” in the panel removes the include.");
+    let s = headerLines(opts.name || "luashell", "#", "Included at the top of foot.ini; „Przywróć” in the panel removes the include.");
     s += "\n[colors]\nalpha=" + o.opacity + "\nforeground=" + h(p.fg) + "\nbackground=" + h(p.bg) + "\n"
        + "selection-foreground=" + h(p.selectionFg) + "\nselection-background=" + h(p.selectionBg) + "\n";
     for (let i = 0; i < 8; i++) s += "regular" + i + "=" + h(p.ansi[i]) + "\n";
@@ -575,7 +575,7 @@ function starshipToml(items, opts, name) {
         }
     };
     emit(items);
-    let s = headerLines(name || "hyprshell", "#", "Used through STARSHIP_CONFIG by the generated prompt snippet; your own starship.toml is not touched.");
+    let s = headerLines(name || "luashell", "#", "Used through STARSHIP_CONFIG by the generated prompt snippet; your own starship.toml is not touched.");
     s += "add_newline = false\nformat = " + tomlStr(fmt) + "\n";
     if (mods.username) s += "\n[username]\nshow_always = true\nformat = " + tomlStr("[$user](" + starshipStyle(mods.username) + ")") + "\n";
     if (mods.hostname) s += "\n[hostname]\nssh_only = false\nformat = " + tomlStr("[$hostname](" + starshipStyle(mods.hostname) + ")") + "\n";
@@ -600,7 +600,7 @@ function starshipToml(items, opts, name) {
 //   shell: "bash" | "zsh" | "fish"
 function promptSnippet(shell, engine, body, starshipPath, name) {
     const c = "#";
-    let s = headerLines(name || "hyprshell", c, "Sourced from your shell's rc file; „Przywróć” in the panel removes that line.");
+    let s = headerLines(name || "luashell", c, "Sourced from your shell's rc file; „Przywróć” in the panel removes that line.");
     if (engine === "starship") {
         if (shell === "fish") {
             return s + "if command -q starship\n    set -gx STARSHIP_CONFIG '" + fishEsc(starshipPath) + "'\n"

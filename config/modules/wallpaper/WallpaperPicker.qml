@@ -15,7 +15,7 @@ import "carousel.js" as CM
 //            live, dimmed preview of the focused wallpaper (WallpaperCarousel.qml). The old
 //            grid (with the crop frame for portrait / ultrawide monitors) is one key away.
 // Open/close via ShellState.wallpaperPickerOpen / ShellState.toggleAppearance(tab)
-// (qs -c hyprshell ipc call theme togglePicker | wallpaper togglePicker).
+// (qs -c luashell ipc call theme togglePicker | wallpaper togglePicker).
 //
 // Keys (both tabs): 1 / 2 or Ctrl+Tab – switch tab, / or Ctrl+F – search, Esc – clear the
 // search / close, Enter – apply and close.
@@ -99,7 +99,7 @@ Scope {
             anchors { top: true; bottom: true; left: true; right: true }
             exclusionMode: ExclusionMode.Ignore
 
-            WlrLayershell.namespace: "hyprshell-appearance"
+            WlrLayershell.namespace: "luashell-appearance"
             WlrLayershell.layer: WlrLayer.Overlay
             // While closing: no keyboard grab, clicks go through.
             WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

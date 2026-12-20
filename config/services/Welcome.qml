@@ -6,10 +6,10 @@ import "../common"
 
 // First-run welcome (modules/welcome/Welcome.qml) and the shell version.
 //
-// State: ~/.local/state/hyprshell/welcome.json ($XDG_STATE_HOME respected)
+// State: ~/.local/state/luashell/welcome.json ($XDG_STATE_HOME respected)
 //   { "welcomeShown": true, "version": "0.4.0" }
 // When the file is missing or welcomeShown is false the welcome opens a few seconds after
-// start (ShellState.welcomeOpen). Replay: qs -c hyprshell ipc call shell showWelcome, or
+// start (ShellState.welcomeOpen). Replay: qs -c luashell ipc call shell showWelcome, or
 // "Pokaż powitanie ponownie" in the settings panel (O programie).
 //
 // Version: the VERSION file next to shell.qml (installed copy) or one folder up (the repo,
@@ -17,7 +17,7 @@ import "../common"
 Singleton {
     id: root
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/hyprshell"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/luashell"
     readonly property string path: root.stateDir + "/welcome.json"
     property bool loaded: false
     readonly property bool shown: adapter.welcomeShown

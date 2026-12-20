@@ -49,7 +49,7 @@ Item {
             compare(HyprSettings.newRuleSyntax, true);
             const first = lastHyprWrite();
             verify(first.length > 0, "include written at startup (also creates it)");
-            compare(first[5], "/home/jan/.config/hypr/hyprshell-settings.conf");
+            compare(first[5], "/home/jan/.config/hypr/luashell-settings.conf");
             verify(!/decoration|windowrule/.test(first[6]), "nothing managed yet: " + first[6]);
             Settings.windowOpacityManaged = true;
             Settings.windowInactiveOpacity = 0.85;
@@ -57,7 +57,7 @@ Item {
             tryVerify(() => /windowrule = match:class \^\(kitty\)\$, opacity 0.9 override 0.8 override 1 override/.test(lastHyprWrite()[6]), 2000);
             const w = lastHyprWrite();
             verify(/inactive_opacity = 0.85/.test(w[6]), w[6]);
-            verify(/hl\.window_rule\(\{ name = "hyprshell-opacity-1"/.test(w[8]), w[8]);
+            verify(/hl\.window_rule\(\{ name = "luashell-opacity-1"/.test(w[8]), w[8]);
             compare(w[9], "1");
             // Live preview on open kitty windows only.
             Quickshell.calls = [];
@@ -119,18 +119,18 @@ Item {
             compare(callsMatching(/^bash \/shell\/scripts\/userfiles\.sh/).length, 0, "nothing written before Zastosuj");
             Terminal.applyTerminal();
             tryVerify(() => callsMatching(/kitty-reload/).length === 1, 2000);
-            const inc = lastWrite("/home/jan/.config/kitty/hyprshell.conf");
+            const inc = lastWrite("/home/jan/.config/kitty/luashell.conf");
             verify(/^background #1e1e2e$/m.test(inc), inc);
-            verify(callsMatching(/block-add \/home\/jan\/.config\/kitty\/kitty.conf # >>> hyprshell >>> # <<< hyprshell <<< [\s\S]*include hyprshell.conf/).length === 1);
+            verify(callsMatching(/block-add \/home\/jan\/.config\/kitty\/kitty.conf # >>> luashell >>> # <<< luashell <<< [\s\S]*include luashell.conf/).length === 1);
             verify(callsMatching(/block-add \/home\/jan\/.config\/foot\/foot.ini [\s\S]* top$/).length === 1);
             // Live while managed: opacity, then a theme switch (follow the shell theme).
             Settings.terminalOpacity = 0.9;
-            tryVerify(() => /^background_opacity 0.9$/m.test(lastWrite("/home/jan/.config/kitty/hyprshell.conf")), 2000);
+            tryVerify(() => /^background_opacity 0.9$/m.test(lastWrite("/home/jan/.config/kitty/luashell.conf")), 2000);
             Theme.colors = Object.assign({ dark: true }, ThemeService.find("tokyo-night").colors);
-            tryVerify(() => /^background #1a1b26$/m.test(lastWrite("/home/jan/.config/kitty/hyprshell.conf")), 2000);
+            tryVerify(() => /^background #1a1b26$/m.test(lastWrite("/home/jan/.config/kitty/luashell.conf")), 2000);
             // Independent theme.
             Settings.terminalTheme = "gruvbox-dark";
-            tryVerify(() => /^background #282828$/m.test(lastWrite("/home/jan/.config/kitty/hyprshell.conf")), 2000);
+            tryVerify(() => /^background #282828$/m.test(lastWrite("/home/jan/.config/kitty/luashell.conf")), 2000);
             Settings.terminalTheme = "";
             Theme.colors = Object.assign({ dark: true }, ThemeService.find("catppuccin-mocha").colors);
         }
@@ -143,11 +143,11 @@ Item {
             compare(callsMatching(/prompt\.zsh/).length, 0, "prompt not managed yet");
             Terminal.applyPrompt();
             tryVerify(() => callsMatching(/block-add \/home\/jan\/.zshrc/).length === 1, 2000);
-            const zsh = lastWrite("/home/jan/.config/hyprshell/prompt/prompt.zsh");
+            const zsh = lastWrite("/home/jan/.config/luashell/prompt/prompt.zsh");
             verify(/add-zsh-hook precmd __hs_prompt/.test(zsh), zsh);
             verify(/%n/.test(zsh));
             const rc = callsMatching(/block-add \/home\/jan\/.zshrc/)[0];
-            verify(/\[ -f '\/home\/jan\/.config\/hyprshell\/prompt\/prompt.zsh' \]/.test(rc[6]), rc[6]);
+            verify(/\[ -f '\/home\/jan\/.config\/luashell\/prompt\/prompt.zsh' \]/.test(rc[6]), rc[6]);
             compare(callsMatching(/\.bashrc/).length, 0, "only the login shell's rc file");
             if ("@SHOTS@" !== "") {
                 Settings.terminalOpacity = 0.92; Settings.promptTime = true; Settings.terminalFontSize = 12;
@@ -160,7 +160,7 @@ Item {
             tryVerify(() => callsMatching(/kitty-reload/).length === 1, 2000);
             verify(callsMatching(/block-remove \/home\/jan\/.zshrc/).length === 1);
             verify(callsMatching(/block-remove \/home\/jan\/.config\/kitty\/kitty.conf/).length === 1);
-            verify(callsMatching(/remove .*kitty\/hyprshell.conf/).length === 1);
+            verify(callsMatching(/remove .*kitty\/luashell.conf/).length === 1);
             compare(Settings.terminalManaged, false);
             compare(Settings.promptManaged, false);
         }

@@ -3,7 +3,7 @@
     "name": "Catppuccin Macchiato",
     "dark": true,
     "order": 15,
-    "wallpaper": "../assets/wallpapers/hyprshell-macchiato.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-macchiato.jpg",
     "colors": {
         "bg": "#24273a",
         "bgAlt": "#1e2030",

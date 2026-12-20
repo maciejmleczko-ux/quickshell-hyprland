@@ -7,7 +7,7 @@ import "../../services"
 
 // Left sidebar with tools. Open/close via ShellState.sidebarOpen; ShellState.sidebarTab picks
 // the tool: "timer" | "stopwatch" | "pomodoro" (→ "Czas" with that tab), "notes", "calendar",
-// "system".   qs -c hyprshell ipc call shell openSidebarTab notes
+// "system".   qs -c luashell ipc call shell openSidebarTab notes
 //
 // A glass sheet attached to the left screen edge, between the bar and the screen's other
 // edge (the window respects exclusive zones, so with Settings.barPosition "bottom" it sits
@@ -103,7 +103,7 @@ Scope {
             // dock's) exclusive zones, wherever they are, without reserving space itself.
             exclusiveZone: 0
 
-            WlrLayershell.namespace: "hyprshell-sidebar"
+            WlrLayershell.namespace: "luashell-sidebar"
             // Top: above windows; notifications (Overlay) still show above the sidebar.
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.keyboardFocus: win.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None

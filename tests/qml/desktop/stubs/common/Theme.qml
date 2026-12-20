@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 // Theme stub with the tokens the desktop widgets use (Catppuccin Mocha).
 QtObject {
-    readonly property string shellName: "hyprshell"
+    readonly property string shellName: "luashell"
     property bool dark: true
     property color bg: "#1e1e2e"
     property color bgAlt: "#181825"

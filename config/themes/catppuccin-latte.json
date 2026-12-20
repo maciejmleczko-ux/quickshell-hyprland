@@ -3,7 +3,7 @@
     "name": "Catppuccin Latte",
     "dark": false,
     "order": 20,
-    "wallpaper": "../assets/wallpapers/hyprshell-latte.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-latte.jpg",
     "colors": {
         "bg": "#eff1f5",
         "bgAlt": "#e6e9ef",

@@ -3,7 +3,7 @@
     "name": "One Dark",
     "dark": true,
     "order": 100,
-    "wallpaper": "../assets/wallpapers/hyprshell-one-dark.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-one-dark.jpg",
     "colors": {
         "bg": "#282c34",
         "bgAlt": "#21252b",

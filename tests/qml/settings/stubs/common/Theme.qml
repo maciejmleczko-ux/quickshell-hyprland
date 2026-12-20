@@ -2,7 +2,7 @@ pragma Singleton
 import QtQuick
 // Theme stub (Catppuccin Mocha) for the settings pages; `colors` like the real Theme.
 QtObject {
-    readonly property string shellName: "hyprshell"
+    readonly property string shellName: "luashell"
     property var colors: ({ dark: true, bg: "#1e1e2e", bgAlt: "#181825", surface: "#313244", surfaceHi: "#45475a",
         fg: "#cdd6f4", fgDim: "#a6adc8", accent: "#89b4fa", accentAlt: "#cba6f7", good: "#a6e3a1", warn: "#f9e2af", bad: "#f38ba8" })
     readonly property bool dark: colors.dark !== false

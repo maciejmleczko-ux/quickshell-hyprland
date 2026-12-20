@@ -1,6 +1,6 @@
 //@ pragma UseQApplication
 //@ pragma IconTheme Adwaita
-// Hyprshell – entry point. Run with: qs -c hyprshell
+// luashell – entry point. Run with: qs -c luashell
 //
 // Icon theme for app icons (launcher, tray, notifications): the `IconTheme` pragma above
 // (Quickshell reads `//@ pragma` lines only before the first import; the QS_ICON_THEME

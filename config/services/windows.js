@@ -131,7 +131,7 @@ function header(name, comment, file) {
 }
 
 function confFile(s) {
-    const name = s.name || "hyprshell";
+    const name = s.name || "luashell";
     let out = header(name, "#", "conf");
     const e = decorationEntries(s);
     if (e.length > 0) {
@@ -161,7 +161,7 @@ function luaStr(v) {
 }
 
 function luaFile(s) {
-    const name = s.name || "hyprshell";
+    const name = s.name || "luashell";
     let out = header(name, "--", "lua");
     const e = decorationEntries(s);
     if (e.length > 0) {

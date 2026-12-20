@@ -3,7 +3,7 @@
     "name": "Everforest",
     "dark": true,
     "order": 70,
-    "wallpaper": "../assets/wallpapers/hyprshell-everforest.jpg",
+    "wallpaper": "../assets/wallpapers/luashell-everforest.jpg",
     "colors": {
         "bg": "#2d353b",
         "bgAlt": "#232a2e",
