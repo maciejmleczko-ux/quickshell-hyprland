@@ -1,0 +1,21 @@
+{
+    "id": "dracula",
+    "name": "Dracula",
+    "dark": true,
+    "order": 80,
+    "wallpaper": "../assets/wallpapers/hyprshell-dracula.jpg",
+    "colors": {
+        "bg": "#282a36",
+        "bgAlt": "#21222c",
+        "surface": "#343746",
+        "surfaceHi": "#44475a",
+        "fg": "#f8f8f2",
+        "fgDim": "#bcc2d8",
+        "accent": "#bd93f9",
+        "accentAlt": "#ff79c6",
+        "good": "#50fa7b",
+        "warn": "#f1fa8c",
+        "bad": "#ff5555",
+        "islandBg": "#16171d"
+    }
+}

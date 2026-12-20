@@ -1,0 +1,21 @@
+{
+    "id": "kanagawa",
+    "name": "Kanagawa",
+    "dark": true,
+    "order": 90,
+    "wallpaper": "../assets/wallpapers/hyprshell-kanagawa.jpg",
+    "colors": {
+        "bg": "#1f1f28",
+        "bgAlt": "#16161d",
+        "surface": "#2a2a37",
+        "surfaceHi": "#363646",
+        "fg": "#dcd7ba",
+        "fgDim": "#c8c093",
+        "accent": "#7e9cd8",
+        "accentAlt": "#957fb8",
+        "good": "#98bb6c",
+        "warn": "#e6c384",
+        "bad": "#e46876",
+        "islandBg": "#0f0f14"
+    }
+}

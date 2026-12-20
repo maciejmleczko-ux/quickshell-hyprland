@@ -1,0 +1,21 @@
+{
+    "id": "gruvbox-light",
+    "name": "Gruvbox Light",
+    "dark": false,
+    "order": 120,
+    "wallpaper": "../assets/wallpapers/hyprshell-gruvbox-light.jpg",
+    "colors": {
+        "bg": "#fbf1c7",
+        "bgAlt": "#f2e5bc",
+        "surface": "#ebdbb2",
+        "surfaceHi": "#d5c4a1",
+        "fg": "#3c3836",
+        "fgDim": "#665c54",
+        "accent": "#076678",
+        "accentAlt": "#8f3f71",
+        "good": "#79740e",
+        "warn": "#b57614",
+        "bad": "#9d0006",
+        "islandBg": "#e8d8ad"
+    }
+}

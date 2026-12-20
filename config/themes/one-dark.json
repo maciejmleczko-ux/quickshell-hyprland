@@ -1,0 +1,21 @@
+{
+    "id": "one-dark",
+    "name": "One Dark",
+    "dark": true,
+    "order": 100,
+    "wallpaper": "../assets/wallpapers/hyprshell-one-dark.jpg",
+    "colors": {
+        "bg": "#282c34",
+        "bgAlt": "#21252b",
+        "surface": "#2f343f",
+        "surfaceHi": "#3e4451",
+        "fg": "#abb2bf",
+        "fgDim": "#8b929e",
+        "accent": "#61afef",
+        "accentAlt": "#c678dd",
+        "good": "#98c379",
+        "warn": "#e5c07b",
+        "bad": "#e06c75",
+        "islandBg": "#16181d"
+    }
+}

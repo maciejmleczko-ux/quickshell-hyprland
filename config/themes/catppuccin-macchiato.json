@@ -1,0 +1,21 @@
+{
+    "id": "catppuccin-macchiato",
+    "name": "Catppuccin Macchiato",
+    "dark": true,
+    "order": 15,
+    "wallpaper": "../assets/wallpapers/hyprshell-macchiato.jpg",
+    "colors": {
+        "bg": "#24273a",
+        "bgAlt": "#1e2030",
+        "surface": "#363a4f",
+        "surfaceHi": "#494d64",
+        "fg": "#cad3f5",
+        "fgDim": "#a5adcb",
+        "accent": "#8aadf4",
+        "accentAlt": "#c6a0f6",
+        "good": "#a6da95",
+        "warn": "#eed49f",
+        "bad": "#ed8796",
+        "islandBg": "#11121b"
+    }
+}

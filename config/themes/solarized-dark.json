@@ -1,0 +1,21 @@
+{
+    "id": "solarized-dark",
+    "name": "Solarized Dark",
+    "dark": true,
+    "order": 110,
+    "wallpaper": "../assets/wallpapers/hyprshell-solarized.jpg",
+    "colors": {
+        "bg": "#002b36",
+        "bgAlt": "#00232c",
+        "surface": "#073642",
+        "surfaceHi": "#0f4a58",
+        "fg": "#eee8d5",
+        "fgDim": "#93a1a1",
+        "accent": "#268bd2",
+        "accentAlt": "#2aa198",
+        "good": "#859900",
+        "warn": "#b58900",
+        "bad": "#dc322f",
+        "islandBg": "#001a21"
+    }
+}

@@ -45,7 +45,8 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
-  7 wbudowanych (Catppuccin Mocha/Latte, Tokyo Night, Gruvbox, Nord, Rosé Pine, Everforest),
+  14 wbudowanych (Catppuccin Mocha/Macchiato/Latte, Tokyo Night, Gruvbox Dark/Light, Nord, Rosé Pine,
+  Everforest, Dracula, Kanagawa, One Dark, Solarized Dark, Ayu Mirage),
   własne motywy w JSON, tryb **„Z tapety”** (paleta liczona z bieżącej tapety), płynne
   przejście kolorów i ramki okien Hyprlanda w kolorach motywu.
 - **Każdy monitor i każda rozdzielczość**: monitory pionowe, ultrawide, małe ekrany i HiDPI.
@@ -759,6 +760,13 @@ i kolory ramek okien Hyprlanda.
 | `nord` | Nord | ciemny | `hyprshell-nord.jpg` |
 | `rose-pine` | Rosé Pine | ciemny | `hyprshell-rose-pine.jpg` |
 | `everforest` | Everforest | ciemny | `hyprshell-everforest.jpg` |
+| `dracula` | Dracula | ciemny | `hyprshell-dracula.jpg` |
+| `kanagawa` | Kanagawa | ciemny | `hyprshell-kanagawa.jpg` |
+| `catppuccin-macchiato` | Catppuccin Macchiato | ciemny | `hyprshell-macchiato.jpg` |
+| `one-dark` | One Dark | ciemny | `hyprshell-one-dark.jpg` |
+| `solarized-dark` | Solarized Dark | ciemny | `hyprshell-solarized.jpg` |
+| `gruvbox-light` | Gruvbox Light | jasny | `hyprshell-gruvbox-light.jpg` |
+| `ayu-mirage` | Ayu Mirage | ciemny | `hyprshell-ayu-mirage.jpg` |
 
 **Panel „Wygląd”** – `SUPER` + `T` otwiera kartę *Motywy*, `SUPER` + `W` kartę *Tapety*.
 Każda karta motywu pokazuje miniaturę tapety, podgląd okna i 5 próbek kolorów; aktywny

@@ -1,0 +1,21 @@
+{
+    "id": "ayu-mirage",
+    "name": "Ayu Mirage",
+    "dark": true,
+    "order": 130,
+    "wallpaper": "../assets/wallpapers/hyprshell-ayu-mirage.jpg",
+    "colors": {
+        "bg": "#1f2430",
+        "bgAlt": "#1a1f29",
+        "surface": "#242936",
+        "surfaceHi": "#33415e",
+        "fg": "#cccac2",
+        "fgDim": "#8a9199",
+        "accent": "#ffcc66",
+        "accentAlt": "#73d0ff",
+        "good": "#87d96c",
+        "warn": "#ffad66",
+        "bad": "#f28779",
+        "islandBg": "#12151c"
+    }
+}
