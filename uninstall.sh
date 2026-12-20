@@ -9,6 +9,7 @@ source "$SCRIPT_DIR/scripts/common.sh"
 ASSUME_YES=0
 PURGE_QS=0
 KEEP_HYPR=0
+DRY_RUN="${HYPRSHELL_DRY_RUN:-0}"
 
 usage() {
     cat <<EOF
@@ -21,6 +22,7 @@ Użycie: ./uninstall.sh [opcje]
                          (pliki z manifestu instalacji CMake) lub pakiet apt 'quickshell'
   --keep-hypr            nie ruszaj ~/.config/hypr (hyprshell.conf/.lua i dołączeń)
   --yes, -y              nie pytaj o potwierdzenie
+  --dry-run              pokaż, co zostałoby usunięte, niczego nie zmieniaj
 EOF
 }
 
@@ -30,13 +32,14 @@ while [[ $# -gt 0 ]]; do
         --purge-quickshell) PURGE_QS=1 ;;
         --keep-hypr) KEEP_HYPR=1 ;;
         -y|--yes) ASSUME_YES=1 ;;
+        --dry-run) DRY_RUN=1 ;;
         *) usage >&2; die "Nieznana opcja: $1" ;;
     esac
     shift
 done
 export ASSUME_YES
 
-[[ $EUID -ne 0 ]] || die "Nie uruchamiaj jako root."
+[[ $EUID -ne 0 || $DRY_RUN == 1 ]] || die "Nie uruchamiaj jako root."
 
 stop_shell() {
     if command -v qs >/dev/null && qs list -c hyprshell >/dev/null 2>&1; then
@@ -130,7 +133,29 @@ purge_quickshell() {
     rmdir -- "$HS_STATE_DIR" 2>/dev/null || true
 }
 
+dry_run_main() {
+    printf '%s%s hyprshell – deinstalator %s%s(symulacja – nic nie zostanie zmienione)%s\n' \
+        "$C_BOLD" "$C_MAGENTA" "$C_RESET" "$C_DIM" "$C_RESET"
+    local f
+    step "Konfiguracja Quickshell"; sleep 0.3
+    ok "[symulacja] Usunięto $HS_CONFIG_DST"
+    if [[ $KEEP_HYPR == 0 ]]; then
+        step "Konfiguracja Hyprlanda"; sleep 0.3
+        for f in hyprland.conf hyprland.lua; do
+            if [[ -f "$HS_HYPR_DIR/$f" ]]; then ok "[symulacja] Usunięto dołączenie hyprshell z $HS_HYPR_DIR/$f"; fi
+        done
+        ok "[symulacja] Usunięto $HS_HYPR_DIR/hyprshell{.conf,.lua,-settings.lua}"
+    fi
+    if [[ $PURGE_QS == 1 ]]; then
+        step "Quickshell"; sleep 0.3
+        ok "[symulacja] Usunięto Quickshell (manifest CMake lub pakiet apt)"
+    fi
+    step "Gotowe"
+    info "Pakiety apt instalowane jako zależności nie zostały usunięte."
+}
+
 main() {
+    if [[ $DRY_RUN == 1 ]]; then dry_run_main; return; fi
     printf '%s%s hyprshell – deinstalator %s\n' "$C_BOLD" "$C_MAGENTA" "$C_RESET"
     remove_config
     if [[ $KEEP_HYPR == 0 ]]; then remove_hypr; fi

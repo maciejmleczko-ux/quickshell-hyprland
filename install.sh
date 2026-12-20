@@ -25,10 +25,22 @@ DO_BUILD=1
 DO_REBUILD=0
 DO_HYPR_CONFIG=0
 DO_FONTS=1
+DO_CONFIG=1
+DO_WALLPAPERS=1
 FROM_SOURCE=0
 FORCE=0
 ASSUME_YES=0
+DRY_RUN="${HYPRSHELL_DRY_RUN:-0}"
+BAR_STYLE=""
+THEME_ID=""
+LOG_FILE=""
 QS_REF="$QS_REF_DEFAULT"
+
+# No arguments in an interactive terminal: start the TUI (scripts/tui.sh).
+# Any option (e.g. --no-tui or --yes) keeps the classic, scriptable installer.
+if [[ $# -eq 0 && -t 1 && -z "${HYPRSHELL_NO_TUI:-}" && -r "$SCRIPT_DIR/scripts/tui.sh" ]]; then
+    exec bash "$SCRIPT_DIR/scripts/tui.sh"
+fi
 
 SUMMARY=()
 summary() { SUMMARY+=("$*"); }
@@ -49,17 +61,31 @@ Użycie: ./install.sh [opcje]
   --hypr-config             dopisz dołączenie hyprshell do hyprland.conf / hyprland.lua
                             (z kopią zapasową)
   --no-fonts                nie pobieraj JetBrainsMono Nerd Font
+  --no-apt                  pomiń apt i instalację Quickshell (czcionki i konfiguracja – tak)
+  --no-config               nie kopiuj konfiguracji powłoki ani hyprshell.conf/.lua
+  --no-wallpapers           nie kopiuj domyślnych tapet do ~/Pictures/Wallpapers
+  --bar-style <styl>        styl paska na start: island (wyspa) | flat (płaski)
+                            (zapisywany w ~/.config/hyprshell/settings.json)
+  --theme <id>              motyw startowy, np. tokyo-night (lista: config/themes/*.json)
+  --log <plik>              dopisuj całe wyjście instalatora do pliku
+  --dry-run                 symulacja: pokaż, co zostałoby zrobione, niczego nie zmieniaj
   --yes, -y                 tryb nieinteraktywny (odpowiada "tak" na pytania)
   --force                   pozwól na nieobsługiwaną dystrybucję / wersję
+  --tui                     wymuś interaktywny instalator (TUI)
+  --no-tui                  nie uruchamiaj TUI (domyślnie TUI startuje tylko bez opcji)
+
+Bez żadnych opcji w terminalu uruchamia się interaktywny instalator (TUI).
 
 Zmienne środowiskowe:
   HYPRSHELL_QS_REPO   repozytorium git Quickshell (domyślnie: ${QS_REPO})
   HYPRSHELL_PREFIX    prefiks instalacji Quickshell (domyślnie: ${QS_PREFIX})
   HYPRSHELL_JOBS      liczba równoległych zadań kompilacji (domyślnie: nproc)
+  HYPRSHELL_DRY_RUN   1 = jak --dry-run
 EOF
 }
 
 # -------------------------------------------------------------------- args --
+ORIG_ARGS="$*"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         -h|--help) usage; exit 0 ;;
@@ -71,6 +97,23 @@ while [[ $# -gt 0 ]]; do
         --no-fonts) DO_FONTS=0 ;;
         -y|--yes) ASSUME_YES=1 ;;
         --force) FORCE=1 ;;
+        --no-apt) DO_DEPS=0; DO_BUILD=0 ;;
+        --no-config) DO_CONFIG=0 ;;
+        --no-wallpapers) DO_WALLPAPERS=0 ;;
+        --dry-run) DRY_RUN=1 ;;
+        --no-tui) ;;
+        --tui) exec bash "$SCRIPT_DIR/scripts/tui.sh" ;;
+        --bar-style|--theme|--log)
+            [[ $# -ge 2 && -n "$2" ]] || die "$1 wymaga argumentu"
+            case "$1" in
+                --bar-style) BAR_STYLE="$2" ;;
+                --theme) THEME_ID="$2" ;;
+                --log) LOG_FILE="$2" ;;
+            esac
+            shift ;;
+        --bar-style=*) BAR_STYLE="${1#*=}" ;;
+        --theme=*) THEME_ID="${1#*=}" ;;
+        --log=*) LOG_FILE="${1#*=}" ;;
         --quickshell-ref)
             [[ $# -ge 2 && -n "$2" ]] || die "--quickshell-ref wymaga argumentu"
             QS_REF="$2"; shift ;;
@@ -82,22 +125,38 @@ done
 export ASSUME_YES
 
 # ------------------------------------------------------------------ checks --
-[[ $EUID -ne 0 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
+[[ $EUID -ne 0 || $DRY_RUN == 1 ]] || die "Nie uruchamiaj jako root – skrypt sam wywoła sudo tam, gdzie trzeba."
 [[ -f "$SCRIPT_DIR/config/shell.qml" ]] || die "Brak $SCRIPT_DIR/config/shell.qml – uruchom skrypt z katalogu repozytorium."
+case "$BAR_STYLE" in
+    ""|island|flat) ;;
+    wyspa) BAR_STYLE=island ;;
+    plaski|płaski) BAR_STYLE=flat ;;
+    *) die "--bar-style: nieznany styl '$BAR_STYLE' (dozwolone: island, flat)" ;;
+esac
+if [[ -n "$THEME_ID" && ! -f "$SCRIPT_DIR/config/themes/$THEME_ID.json" ]]; then
+    die "--theme: nie ma motywu '$THEME_ID' (dostępne: $(find "$SCRIPT_DIR/config/themes" -maxdepth 1 -name '*.json' -printf '%f\n' | sed 's/\.json$//' | sort | tr '\n' ' '))"
+fi
+if [[ -n "$LOG_FILE" ]]; then
+    mkdir -p "$(dirname -- "$LOG_FILE")"
+    printf '\n=== hyprshell install.sh %s (%s) ===\n' "$(date '+%F %T')" "$ORIG_ARGS" >>"$LOG_FILE"
+    exec > >(tee -a "$LOG_FILE") 2>&1
+fi
 
 OS_ID=unknown OS_LIKE='' OS_VERSION='' OS_CODENAME='' OS_NAME=unknown
 detect_os() {
-    if [[ -r /etc/os-release ]]; then
+    # HYPRSHELL_OS_RELEASE: alternative os-release file (tests / --dry-run demos).
+    local f="${HYPRSHELL_OS_RELEASE:-/etc/os-release}"
+    if [[ -r "$f" ]]; then
         # shellcheck source=/dev/null
-        OS_ID="$(. /etc/os-release; printf '%s' "${ID:-unknown}")"
+        OS_ID="$(. "$f"; printf '%s' "${ID:-unknown}")"
         # shellcheck source=/dev/null
-        OS_LIKE="$(. /etc/os-release; printf '%s' "${ID_LIKE:-}")"
+        OS_LIKE="$(. "$f"; printf '%s' "${ID_LIKE:-}")"
         # shellcheck source=/dev/null
-        OS_VERSION="$(. /etc/os-release; printf '%s' "${VERSION_ID:-}")"
+        OS_VERSION="$(. "$f"; printf '%s' "${VERSION_ID:-}")"
         # shellcheck source=/dev/null
-        OS_CODENAME="$(. /etc/os-release; printf '%s' "${VERSION_CODENAME:-}")"
+        OS_CODENAME="$(. "$f"; printf '%s' "${VERSION_CODENAME:-}")"
         # shellcheck source=/dev/null
-        OS_NAME="$(. /etc/os-release; printf '%s' "${PRETTY_NAME:-$OS_ID}")"
+        OS_NAME="$(. "$f"; printf '%s' "${PRETTY_NAME:-$OS_ID}")"
     fi
 }
 
@@ -141,7 +200,9 @@ check_os() {
 }
 
 # ------------------------------------------------------------------- apt ----
-SUDO=sudo
+# The TUI sets HYPRSHELL_SUDO="sudo -n": it asks for the password itself beforehand, and a
+# background job must fail instead of waiting for a password prompt it cannot show.
+SUDO="${HYPRSHELL_SUDO:-sudo}"
 apt_updated=0
 apt_update() {
     if [[ $apt_updated == 0 ]]; then
@@ -498,6 +559,175 @@ check_conflicts() {
     fi
 }
 
+# ------------------------------------------------------------ preferences --
+# Merge "key": value pairs into a JSON object file without clobbering other keys.
+# Usage: json_merge <file> <python-literal-free JSON object text>
+json_merge() {
+    local file="$1" patch="$2" tmp
+    mkdir -p "$(dirname -- "$file")"
+    tmp="$(mktemp "${file}.XXXXXX")"
+    if command -v python3 >/dev/null; then
+        python3 - "$file" "$patch" >"$tmp" <<'PY' || { rm -f -- "$tmp"; return 1; }
+import json, sys
+path, patch = sys.argv[1], json.loads(sys.argv[2])
+try:
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("not an object")
+except FileNotFoundError:
+    data = {}
+data.update(patch)
+json.dump(data, sys.stdout, indent=4, ensure_ascii=False)
+sys.stdout.write("\n")
+PY
+    elif command -v jq >/dev/null; then
+        if [[ -s "$file" ]]; then
+            jq --argjson p "$patch" '. + $p' "$file" >"$tmp" || { rm -f -- "$tmp"; return 1; }
+        else
+            jq -n --argjson p "$patch" '$p' >"$tmp"
+        fi
+    elif [[ ! -s "$file" ]]; then
+        printf '%s\n' "$patch" >"$tmp"
+    else
+        rm -f -- "$tmp"
+        warn "Brak python3 i jq – nie mogę bezpiecznie scalić $file."
+        return 1
+    fi
+    mv -f -- "$tmp" "$file"
+}
+
+# Theme colours as a JSON object (+ "dark"), read from the theme file.
+theme_colors_json() {
+    local f="$SCRIPT_DIR/config/themes/$1.json"
+    if command -v python3 >/dev/null; then
+        python3 -c 'import json,sys; t=json.load(open(sys.argv[1])); c=dict(t["colors"]); c["dark"]=bool(t.get("dark", True)); print(json.dumps(c))' "$f"
+    elif command -v jq >/dev/null; then
+        jq -c '.colors + {dark: (.dark // true)}' "$f"
+    else
+        printf '{}'
+    fi
+}
+
+# Starting bar style / theme chosen with --bar-style / --theme (or in the TUI).
+apply_prefs() {
+    [[ -n "$BAR_STYLE" || -n "$THEME_ID" ]] || return 0
+    step "Ustawienia startowe"
+    local settings="$XDG_CONFIG_HOME/hyprshell/settings.json"
+    local theme_state="$HS_STATE_DIR/theme.json" wp_state="$HS_STATE_DIR/wallpaper.json"
+    if [[ -n "$BAR_STYLE" ]]; then
+        if [[ $DRY_RUN == 1 ]]; then
+            sim; ok "[symulacja] $settings ← \"barStyle\": \"$BAR_STYLE\""
+        elif json_merge "$settings" "{\"barStyle\": \"$BAR_STYLE\"}"; then
+            ok "Styl paska: $BAR_STYLE ($settings)"
+            summary "Styl paska: $BAR_STYLE"
+        fi
+    fi
+    if [[ -n "$THEME_ID" ]]; then
+        local name wp="" wpname
+        name="$(sed -n 's/^[[:space:]]*"name":[[:space:]]*"\(.*\)",*[[:space:]]*$/\1/p' "$SCRIPT_DIR/config/themes/$THEME_ID.json" | head -n1)"
+        wpname="$(sed -n 's/^[[:space:]]*"wallpaper":[[:space:]]*"\(.*\)",*[[:space:]]*$/\1/p' "$SCRIPT_DIR/config/themes/$THEME_ID.json" | head -n1)"
+        wpname="${wpname##*/}"
+        if [[ -n "$wpname" ]]; then
+            if [[ -f "$WALLPAPER_DIR/$wpname" ]]; then wp="$WALLPAPER_DIR/$wpname"
+            elif [[ -f "$HS_CONFIG_DST/assets/wallpapers/$wpname" ]]; then wp="$HS_CONFIG_DST/assets/wallpapers/$wpname"
+            fi
+        fi
+        if [[ $DRY_RUN == 1 ]]; then
+            sim; ok "[symulacja] $theme_state ← motyw \"$THEME_ID\" (${name:-$THEME_ID})"
+            [[ -z "$wpname" ]] || ok "[symulacja] $wp_state ← tapeta ${wp:-$WALLPAPER_DIR/$wpname}"
+            return 0
+        fi
+        if json_merge "$theme_state" "{\"theme\": \"$THEME_ID\", \"mode\": \"preset\", \"colors\": $(theme_colors_json "$THEME_ID")}"; then
+            ok "Motyw startowy: ${name:-$THEME_ID}"
+            summary "Motyw startowy: ${name:-$THEME_ID}"
+        fi
+        if [[ -n "$wp" ]] && json_merge "$wp_state" "{\"path\": \"$wp\"}"; then
+            ok "Tapeta motywu: $wp"
+        fi
+    fi
+}
+
+# ----------------------------------------------------------------- dry run --
+sim() { sleep "${HYPRSHELL_DRY_DELAY:-0.25}"; }
+
+# Walks through the same steps as main() without changing anything.
+dry_run_main() {
+    printf '%s%s hyprshell – instalator %s%s(symulacja – nic nie zostanie zmienione)%s\n' \
+        "$C_BOLD" "$C_MAGENTA" "$C_RESET" "$C_DIM" "$C_RESET"
+    local method=none n
+    if [[ $DO_DEPS == 1 ]]; then
+        step "Sprawdzanie systemu"
+        detect_os; sim
+        info "System: $OS_NAME${OS_CODENAME:+ ($OS_CODENAME)}"
+        case "$OS_ID:$OS_VERSION" in
+            ubuntu:26.04|ubuntu:26.10) ok "Obsługiwana wersja Ubuntu ($OS_VERSION)." ;;
+            *) warn "[symulacja] Prawdziwa instalacja wymaga Ubuntu 26.04 / 26.10 (wykryto: $OS_NAME)." ;;
+        esac
+        step "Zależności systemowe (apt)"
+        info "sudo apt-get update"; sim; sim
+        if [[ $DO_BUILD == 1 ]]; then
+            if command -v qs >/dev/null && [[ $DO_REBUILD == 0 ]]; then
+                ok "Quickshell już zainstalowany: $(command -v qs)"
+            elif [[ $FROM_SOURCE == 0 ]] && command -v apt-cache >/dev/null && pkg_available quickshell; then
+                method=apt; info "Ubuntu ma pakiet quickshell – instaluję z apt."
+            else
+                method=source
+            fi
+        fi
+        n=${#RUNTIME_PKGS[@]}
+        [[ $method == source ]] && n=$((n + ${#BUILD_PKGS[@]}))
+        [[ $method == apt ]] && n=$((n + 1))
+        info "Do zainstalowania ($n): ${RUNTIME_PKGS[*]:0:6} …"; sim
+        ok "[symulacja] sudo apt-get install -y … ($n pakietów)"
+        summary "apt: zainstalowano $n pakietów (symulacja)"
+        if [[ $method == source ]]; then
+            step "Budowanie Quickshell ($QS_REF) ze źródeł"
+            info "git clone $QS_REPO"; sim
+            info "cmake -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=$QS_PREFIX"; sim
+            info "Kompilacja ($(nproc 2>/dev/null || echo 4) wątków, może potrwać kilka–kilkanaście minut)…"
+            local i files=(core/qmlglobal core/generation core/popupanchor wayland/wlr_layershell
+                wayland/hyprland/ipc services/pipewire/qml services/notifications/server
+                services/upower/device services/mpris/player window/proxywindow launch/launch)
+            for i in "${!files[@]}"; do
+                printf '[%3d/%d] Building CXX object src/%s.cpp.o\n' $(( (i + 1) * 37 )) 412 "${files[$i]}"
+                sim
+            done
+            printf '[412/412] Linking CXX executable src/quickshell\n'; sim
+            info "sudo cmake --install"; sim
+            ok "Quickshell zainstalowany: $QS_REF (symulacja)"
+            summary "Quickshell $QS_REF zbudowany i zainstalowany w $QS_PREFIX (symulacja)"
+        fi
+    else
+        info "Pomijam apt i instalację Quickshell."
+    fi
+    if [[ $DO_FONTS == 1 ]]; then
+        step "Czcionki"
+        info "Pobieranie JetBrainsMono Nerd Font (github.com/ryanoasis/nerd-fonts)…"; sim; sim
+        ok "[symulacja] Zainstalowano do $NERD_FONT_DIR"
+    fi
+    if [[ $DO_CONFIG == 1 ]]; then
+        step "Konfiguracja hyprshell"; sim
+        ok "[symulacja] Konfiguracja Quickshell → $HS_CONFIG_DST"; sim
+        ok "[symulacja] hyprshell.conf → $HS_HYPR_DIR/hyprshell.conf"
+        ok "[symulacja] hyprshell.lua → $HS_HYPR_DIR/hyprshell.lua"
+    fi
+    if [[ $DO_WALLPAPERS == 1 ]]; then
+        step "Tapety"; sim
+        ok "[symulacja] Domyślne tapety → $WALLPAPER_DIR (tylko gdy katalog jest pusty)"
+    fi
+    apply_prefs
+    if [[ $DO_HYPR_CONFIG == 1 ]]; then
+        step "Integracja z konfiguracją Hyprlanda"; sim
+        if [[ -f "$HS_HYPR_DIR/hyprland.lua" ]]; then
+            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.lua: require(\"hyprshell\")"
+        else
+            ok "[symulacja] Dopisano do $HS_HYPR_DIR/hyprland.conf: source = $HS_HYPR_DIR/hyprshell.conf"
+        fi
+    fi
+    print_summary
+}
+
 # ----------------------------------------------------------------- summary --
 print_summary() {
     step "Gotowe!"
@@ -522,6 +752,7 @@ print_summary() {
 
 # -------------------------------------------------------------------- main --
 main() {
+    if [[ $DRY_RUN == 1 ]]; then dry_run_main; return; fi
     printf '%s%s hyprshell – instalator %s\n' "$C_BOLD" "$C_MAGENTA" "$C_RESET"
     if [[ $DO_DEPS == 1 ]]; then
         check_os
@@ -532,11 +763,12 @@ main() {
             apt) summary "Quickshell z apt: $(pkg_candidate quickshell)" ;;
         esac
     else
-        info "--no-deps: pomijam apt, budowanie Quickshell i czcionki."
+        info "Pomijam apt i instalację Quickshell."
     fi
     if [[ $DO_FONTS == 1 ]]; then install_fonts; fi
-    install_config
-    install_wallpapers
+    if [[ $DO_CONFIG == 1 ]]; then install_config; fi
+    if [[ $DO_WALLPAPERS == 1 ]]; then install_wallpapers; fi
+    apply_prefs
     if [[ $DO_HYPR_CONFIG == 1 ]]; then setup_hypr_config; fi
     check_wallpaper_autostart
     if command -v dpkg-query >/dev/null; then check_conflicts; fi

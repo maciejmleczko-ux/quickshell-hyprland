@@ -4,6 +4,12 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 [Hyprlanda](https://hypr.land), napisana w QML na silniku
 [Quickshell](https://quickshell.org). Instalator jest przygotowany pod **Ubuntu**.
 
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh)
+```
+
+Jedno polecenie uruchamia interaktywny instalator w terminalu – szczegóły w [Instalacja](#instalacja).
+
 ![Pulpit](docs/1-pulpit-2560x1440.jpg)
 
 _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
@@ -84,12 +90,55 @@ nagłówki Qt (w tym prywatne), `cmake`, `ninja-build`, `libcli11-dev`, `libpipe
 `libpam0g-dev`, `libpolkit-agent-1-dev`, `libjemalloc-dev`, `libgbm-dev`, `libvulkan-dev` itd.
 Dodatkowo do `~/.local/share/fonts` pobierany jest **JetBrainsMono Nerd Font** (ikony).
 
-## Szybka instalacja
+## Instalacja
+
+### Jednym poleceniem (zalecane)
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh)
+```
+
+Polecenie pobiera [`bootstrap.sh`](bootstrap.sh), który:
+
+1. sprawdza, czy jest `git` (jeśli nie – proponuje `sudo apt install git`),
+2. klonuje repozytorium (płytko, `--depth 1`) do `~/.local/share/hyprshell/src`
+   albo aktualizuje istniejącą kopię,
+3. uruchamia **interaktywny instalator (TUI)** – czysty bash, bez dodatkowych pakietów.
+
+![Instalator TUI](docs/tui.jpg)
+
+W TUI wybierasz w menu **Zainstaluj / Zaktualizuj / Odinstaluj**, potem:
+
+- **Co zainstalować?** – zależności (apt), Quickshell (pakiet lub build ze źródeł), czcionki,
+  konfigurację powłoki, domyślne tapety i dołączenie do `hyprland.conf` / `hyprland.lua`;
+- **Opcje** – źródło Quickshell (auto / zawsze ze źródeł), styl paska (wyspa / płaski) i motyw
+  startowy (14 motywów z podglądem palety);
+- **Podsumowanie** – lista kroków i dokładne polecenie `install.sh`, które zostanie uruchomione;
+- **instalacja** z paskiem postępu i podglądem logu (`~/.cache/hyprshell/install.log`); hasło
+  `sudo` podajesz raz, na początku.
+
+Klawisze: `↑↓` / `j k` – ruch, `spacja` – zaznacz, `a` – wszystko, `←→` / `Tab` – kolumna lub
+przycisk, `Enter` – dalej, `Esc` – wstecz, `q` – wyjście. TUI wymaga terminala co najmniej
+80×24, szanuje `NO_COLOR`, a przy `TERM=dumb` przechodzi na zwykłe pytania.
+
+Bez TUI (np. w skrypcie) – opcje po `--` trafiają prosto do `install.sh`:
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/maciejmleczko-ux/quickshell-hyprland/main/bootstrap.sh) -- --yes --hypr-config
+```
+
+Działa też `curl -fsSL …/bootstrap.sh | bash` (klawisze są wtedy czytane z `/dev/tty`).
+Zmienne: `HYPRSHELL_REF` (gałąź/tag, domyślnie `main`), `HYPRSHELL_DIR` (katalog na źródła).
+Chcesz najpierw zobaczyć, co się stanie? `HYPRSHELL_TUI_DEMO=1` przed `bash` uruchamia TUI
+w trybie symulacji (`install.sh --dry-run`) – nic nie zostanie zmienione.
+
+### Ręcznie (git clone)
 
 ```bash
 git clone https://github.com/maciejmleczko-ux/quickshell-hyprland.git
 cd quickshell-hyprland
-./install.sh --hypr-config
+./install.sh                 # bez opcji: interaktywny instalator (TUI)
+./install.sh --hypr-config   # z opcjami: klasyczny, skryptowalny instalator
 ```
 
 Skrypt nie może być uruchomiony jako root – sam poprosi o `sudo` przy apt i instalacji
@@ -131,8 +180,16 @@ Skrypt jest idempotentny – można go uruchamiać wielokrotnie (np. po `git pul
 | `--quickshell-ref <tag\|gałąź>` | Wersja Quickshell (domyślnie `v0.3.2`; `latest` = najnowszy tag) |
 | `--hypr-config` | Dopisuje `source = …/hyprshell.conf` do `hyprland.conf` lub `require("hyprshell")` do `hyprland.lua` |
 | `--no-fonts` | Nie pobiera JetBrainsMono Nerd Font |
+| `--no-apt` | Pomija apt i instalację Quickshell (czcionki i konfiguracja – tak) |
+| `--no-config` | Nie kopiuje konfiguracji powłoki ani `hyprshell.conf`/`.lua` |
+| `--no-wallpapers` | Nie kopiuje domyślnych tapet do `~/Pictures/Wallpapers` |
+| `--bar-style island\|flat` | Styl paska na start (zapisywany w `settings.json`, scalany z istniejącym) |
+| `--theme <id>` | Motyw startowy, np. `tokyo-night` (lista: `config/themes/*.json`) |
+| `--log <plik>` | Dopisuje całe wyjście instalatora do pliku |
+| `--dry-run` | Symulacja: pokazuje kroki, niczego nie zmienia (też `HYPRSHELL_DRY_RUN=1`) |
 | `--yes`, `-y` | Tryb nieinteraktywny |
 | `--force` | Pozwala na nieobsługiwaną dystrybucję/wersję |
+| `--tui` / `--no-tui` | Wymusza / wyłącza interaktywny instalator (bez opcji TUI startuje samo w terminalu) |
 
 Zmienne środowiskowe: `HYPRSHELL_QS_REPO` (repo Quickshell), `HYPRSHELL_PREFIX`
 (domyślnie `/usr/local`), `HYPRSHELL_JOBS` (wątki kompilacji – zmniejsz przy małej ilości RAM).
@@ -1060,8 +1117,9 @@ qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 | `--purge-quickshell` | Usuwa pliki Quickshell wg manifestu CMake (`~/.local/state/hyprshell/`) lub pakiet apt `quickshell` |
 | `--keep-hypr` | Nie zmienia `~/.config/hypr` |
 | `--yes`, `-y` | Bez pytań |
+| `--dry-run` | Pokazuje, co zostałoby usunięte, niczego nie zmienia |
 
-Zależności apt nie są usuwane.
+Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh` → **Odinstaluj**).
 
 ## Rozwiązywanie problemów
 
