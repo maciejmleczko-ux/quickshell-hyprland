@@ -468,6 +468,8 @@ przeładowania.
   kliknięcie ustawia motyw z jego tapetą, `Shift` + kliknięcie – same kolory, karta
   „Z tapety” dobiera kolory do bieżącej tapety. Przycisk **Otwórz Wygląd** prowadzi do
   menedżera tapet.
+- **Przejście tapet** (`wallpaperTransition`) – jak pulpit zmienia tapetę: **Zoom**
+  (domyślnie), **Zanik**, **Koło** albo **Brak** (zob. [Tapety](#tapety)).
 - **Skala interfejsu** (`uiScale`, 75–175 %) – pasek, panele, odstępy, promienie i tekst.
   Działa po puszczeniu suwaka (strzałki i kółko myszy – od razu); „Domyślna” wraca do 100 %.
   Jeśli ustawiona jest zmienna `HYPRSHELL_UI_SCALE`, ma ona pierwszeństwo – panel to
@@ -554,6 +556,7 @@ qs -c hyprshell ipc call settings path
 | `windowRounding` | `10` | Zaokrąglenie rogów okien Hyprlanda w px (0–30), stosowane tylko gdy `windowRoundingManaged` |
 | `windowRoundingManaged` | `false` | `true` – hyprshell ustawia `decoration:rounding`; `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
 | `shellRoundingFollow` | `false` | Promienie paneli powłoki rosną razem z `windowRounding` (2,2× / 1,4× / 0,8×; przy 10 px bez zmian) |
+| `wallpaperTransition` | `"zoom"` | Przejście przy zmianie tapety na pulpicie (karuzela, pokaz slajdów, IPC): `"zoom"` – nowa tapeta pojawia się, osiadając z 104 % do 100 %; `"fade"` – zwykłe przenikanie; `"wipe"` – koło rosnące od zastosowanej karty (z terminala / pokazu slajdów – od środka ekranu); `"none"` – bez animacji. Przy `HYPRSHELL_REDUCE_MOTION` zawsze krótkie przenikanie |
 
 ### Pasek u dołu
 
@@ -726,7 +729,9 @@ gdy wykryje taki program).
 
   | Klawisz / gest | Akcja |
   |---|---|
-  | `←` / `→`, kółko myszy, przeciąganie | Przewijanie (rzut z rozpędem) |
+  | `←` / `→` | Przewijanie (szybkie naciśnięcia łączą się w jeden płynny ruch) |
+  | przeciąganie myszą | Talia idzie 1:1 za kursorem; puszczenie z rozpędem rzuca ją dalej |
+  | kółko myszy / touchpad | Jedna karta na ząbek; touchpad przesuwa płynnie i dociąga do karty |
   | `Home` / `End`, `PgUp` / `PgDn` | Pierwsza / ostatnia, ±5 |
   | `Enter` | Ustaw i zamknij |
   | `Spacja` | Ustaw i zostań w karuzeli |
@@ -743,6 +748,35 @@ gdy wykryje taki program).
 
   W trybie motywu zmiana tapety nie zmienia kolorów; w trybie „Z tapety” kolory
   przeliczają się przy każdej zmianie tapety (zob. [Motywy](#motywy)).
+- **Animacje karuzeli** (wszystkie można przerwać – ruch zawsze zaczyna się od bieżącego
+  stanu):
+  - *Otwarcie* – podgląd w tle przybliża się lekko i ściemnia, pasek narzędzi wysuwa się
+    z wyspy, karty rozkładają się jak wachlarz spod zaznaczonej – po kolei, im dalej od
+    środka, tym później (najwyżej ~0,44 s także przy setkach tapet), a pochylenie narasta
+    w trakcie; podpis i podpowiedzi klawiszy wjeżdżają na końcu.
+  - *Zamknięcie* (`Esc`, przełączenie na „Motywy”, `G`) – ta sama droga w odwrotnej
+    kolejności, szybciej (~60 % czasu). Ponowne otwarcie w trakcie zawraca ruch.
+  - *Przewijanie* – klawisze, kółko i przeciąganie popychają tę samą sprężynę, więc ruch
+    nigdy nie skacze. Przeciąganie jest 1:1 od miejsca chwytu, po puszczeniu karuzela
+    „rzuca się” z prędkością palca (jak listy w iOS) i dociąga do najbliższej karty; za
+    pierwszą i ostatnią kartą stawia gumowy opór. Zaznaczona karta jest lekko uniesiona
+    (104 %, głębszy cień), obraz w kartach przesuwa się delikatnie w przeciwną stronę
+    (paralaksa), a przyciemnienie sąsiadów zmienia się płynnie wraz z odległością.
+  - *Filtr koloru, wyszukiwanie, „ostatnie”* – karty, które znikają, kurczą się i gasną,
+    pozostałe przesuwają się sprężyście na nowe miejsca, nowe wyrastają.
+  - *Zastosowanie* (`Enter` lub klik w środkową kartę) – karta rośnie do pełnego ekranu,
+    prostując się i tracąc zaokrąglenie, reszta karuzeli się zwija, a pod spodem pulpit
+    wykonuje swoje przejście do nowej tapety (`wallpaperTransition`; „Koło” startuje
+    dokładnie spod karty), więc przekazanie jest bez szwu.
+  - `HYPRSHELL_REDUCE_MOTION=1` – wszystko to staje się krótkim (≤ 150 ms) przenikaniem, bez
+    skalowania, przesuwania i paralaksy.
+- **Przejście tapety na pulpicie** (`wallpaperTransition` w [settings.json](#ustawienia-settingsjson)
+  albo w panelu ustawień → Wygląd): **Zoom** (domyślnie – nowa tapeta pojawia się,
+  osiadając ze 104 % do 100 %), **Zanik**, **Koło** (koło rosnące od zastosowanej karty,
+  przy pokazie slajdów i z terminala – od środka ekranu) albo **Brak**. Działa tak samo dla
+  karuzeli, pokazu slajdów, skrótów i `ipc call wallpaper set`. Szybka seria zmian nie
+  zostawia półprzezroczystego stanu: trwające przejście kończy się przyspieszone od miejsca,
+  w którym jest, a potem pokazuje się najnowsza tapeta.
 - **Filtr kolorów**: dominujący kolor każdej tapety (czerwony, pomarańczowy, żółty,
   zielony, niebieski, fioletowy, różowy, szary) jest liczony w tle przy pierwszej
   potrzebie (otwarcie karuzeli, pokaz slajdów z filtrem) i zapisywany w

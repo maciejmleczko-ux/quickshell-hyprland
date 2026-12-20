@@ -60,6 +60,8 @@ Singleton {
     property alias windowRounding: adapter.windowRounding  // px, 0 … 30
     property alias windowRoundingManaged: adapter.windowRoundingManaged
     property alias shellRoundingFollow: adapter.shellRoundingFollow // shell panel radii follow windowRounding
+    // How the desktop changes wallpaper (modules/wallpaper/Background.qml): picker, slideshow, IPC.
+    property alias wallpaperTransition: adapter.wallpaperTransition // "zoom" | "fade" | "wipe" | "none"
 
     // Defaults of the keys the settings panel can reset ("Przywróć domyślne").
     // Keep in sync with the JsonAdapter below.
@@ -73,7 +75,8 @@ Singleton {
         githubUser: "",
         lyricsEnabled: true, visualizerEnabled: true,
         uiScale: 1.0, fontScale: 1.0, uiFont: "", monoFont: "",
-        windowRounding: 10, windowRoundingManaged: false, shellRoundingFollow: false
+        windowRounding: 10, windowRoundingManaged: false, shellRoundingFollow: false,
+        wallpaperTransition: "zoom"
     })
 
     // Set `keys` back to their defaults (objects are copied, so later edits don't touch `defaults`).
@@ -133,6 +136,7 @@ Singleton {
             property int windowRounding: 10
             property bool windowRoundingManaged: false
             property bool shellRoundingFollow: false
+            property string wallpaperTransition: "zoom"
         }
     }
 

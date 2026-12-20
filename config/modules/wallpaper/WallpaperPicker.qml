@@ -6,6 +6,7 @@ import Quickshell.Widgets
 import "../../common"
 import "../../services"
 import "hue.js" as Hue
+import "carousel.js" as CM
 
 // Appearance panel ("Wygląd") with two tabs:
 //   Motywy – colour themes (palette + paired wallpaper) and "Z tapety" (colours from the
@@ -23,6 +24,18 @@ import "hue.js" as Hue
 //           R – random (of the shown ones), G – grid ⇄ carousel, H – recently used,
 //           P – slideshow on/off, [ / ] – colour filter, C – clear filters.
 // Mouse: click on a side card – focus it, click on the focused card – apply and close.
+//
+// Motion of the Tapety stage (all interruptible; Theme.reduceMotion → ≤ 150 ms cross-fades):
+//   open   – the backdrop (live preview) settles from 1.05 while the scrim dims it, the
+//            toolbar drops out of the island (GlassPanel), the cards fan out of a stack behind
+//            the focused one with a stagger by distance (WallpaperCarousel / carousel.js), the
+//            caption and key hints rise last (Reveal + lateProgress);
+//   close  – the same path backwards in ~60 % of the time; re-opening mid-way turns around;
+//   apply  – (Enter / click on the focused card) the card morphs into the full screen –
+//            growing, de-shearing, losing its corner radius – while the rest of the stage
+//            folds away and the desktop's own transition (Background.qml, Settings
+//            .wallpaperTransition, "wipe" starts at the card) runs underneath; the morph then
+//            fades and hands over to the real wallpaper.
 Scope {
     id: root
 
@@ -38,6 +51,9 @@ Scope {
     readonly property var slideshowSteps: [5, 10, 15, 30, 60, 120, 240]
 
     function close(): void { ShellState.wallpaperPickerOpen = false }
+
+    // The apply morph is running: the window stays a little longer before it is unloaded.
+    property bool applying: false
 
     function cycleHue(step: int): void {
         const ids = Hue.BUCKETS.map(b => b.id);
@@ -67,6 +83,8 @@ Scope {
     Presence {
         id: presence
         open: ShellState.wallpaperPickerOpen
+        // Exit of the stage (Reveal closeMs 264 ms) or the apply morph (≈ 560 ms).
+        interval: root.applying ? 700 : Math.max(Theme.exitMs, 320)
     }
 
     LazyLoader {
@@ -91,7 +109,12 @@ Scope {
             property bool ready: false
             // Open and past the first frame (drives the enter / exit animation).
             readonly property bool presented: win.ready && ShellState.wallpaperPickerOpen
-            onPresentedChanged: if (win.presented) win.focusMain()
+            onPresentedChanged: {
+                if (!win.presented) return;
+                // Re-opened during the apply morph: drop it, the stage turns around.
+                if (root.applying) morph.cancel();
+                win.focusMain();
+            }
 
             // Card geometry of the grids: thumbnails get `thumbRadius`, the selection pill
             // around a card (inset by Theme.gap) is concentric with it.
@@ -235,6 +258,23 @@ Scope {
                 if (closeAfter) root.close();
             }
 
+            // Apply and close with the morph: the focused card grows into the screen. Falls
+            // back to apply() where there is no card to grow (grid, reduced motion, no delegate).
+            function applyAnimated(path: string): void {
+                if (path === "") return;
+                const r = Theme.reduceMotion || root.gridMode || win.tab !== 1 || path !== win.selected
+                    ? null : carousel.cardRect(win.wallIndex);
+                if (!r) { win.apply(path, true); return; }
+                const from = { x: carousel.x + r.x, y: carousel.y + r.y, w: r.w, h: r.h, skew: r.skew, radius: r.radius };
+                morph.start(path, from);
+                carousel.hiddenIndex = win.wallIndex;
+                root.applying = true;
+                Wallpaper.setFrom(path, win.screen?.name ?? "",
+                                  (from.x + from.w / 2) / Math.max(1, win.width),
+                                  (from.y + from.h / 2) / Math.max(1, win.height));
+                root.close();
+            }
+
             function applyTheme(t: var, withWallpaper: bool, closeAfter: bool): void {
                 if (t) {
                     if (t.auto) ThemeService.fromWallpaper();
@@ -315,7 +355,7 @@ Scope {
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
                     if (win.tab === 0) win.applyTheme(win.selectedTheme, !shift, true);
-                    else win.apply(win.selected, true);
+                    else win.applyAnimated(win.selected);
                     return true;
                 case Qt.Key_Space:
                     if (typing || !walls) return false;
@@ -364,6 +404,11 @@ Scope {
                 anchors.fill: parent
                 opacity: win.presented ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: win.presented ? Theme.animMs : Theme.fadeOutMs } }
+                // The backdrop settles from slightly zoomed in as it fades in (and recedes the
+                // same way on exit) – depth without a blur pass over the full screen.
+                property real enterK: win.presented ? 1 : 0
+                Behavior on enterK { enabled: !Theme.reduceMotion; PanelSpring { epsilon: 0.001 } }
+                scale: Theme.reduceMotion ? 1 : 1.05 - 0.05 * previewLayer.enterK
 
                 property int front: 0
                 // URLs as we set them (Image.source is a QUrl whose string form may differ).
@@ -791,10 +836,21 @@ Scope {
                 id: stage
                 anchors.fill: parent
                 readonly property bool shown: win.presented && win.tab === 1
-                // Visible as soon as it is shown (not when the fade passes 0): focus needs it.
-                visible: stage.shown || stage.opacity > 0.001
-                opacity: stage.shown ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: stage.shown ? Theme.fadeInMs : Theme.fadeOutMs; easing.type: Easing.OutCubic } }
+                // Visible as soon as it is shown (focus needs it) and until every part has left.
+                visible: stage.shown || stageReveal.value > 0 || carousel.reveal > 0
+                    || toolbar.opacity > 0.001 || gridPanel.opacity > 0.001
+
+                // One linear driver for the parts without their own motion (caption, hints,
+                // empty state); the deck has its own (it also folds away for the grid).
+                Reveal {
+                    id: stageReveal
+                    open: stage.shown
+                    openMs: CM.ENTER.totalMs
+                    closeMs: Math.round(CM.ENTER.totalMs * 0.6)
+                }
+                // Caption and key hints: in last, out first, rising 12 px.
+                readonly property real lateCaption: CM.lateProgress(stageReveal.value, 0.45)
+                readonly property real lateHints: CM.lateProgress(stageReveal.value, 0.6)
 
                 readonly property int margin: Math.max(Theme.px(16), Math.round(win.width * 0.025))
                 readonly property int contentTop: toolbar.y + toolbar.height + Theme.gap * 2
@@ -1067,7 +1123,7 @@ Scope {
                     y: Math.round(stage.contentTop + (stage.availH - carousel.cardHeight * 1.14) / 2)
                     height: implicitHeight
                     // Stays visible when empty: it holds the keyboard focus (Esc, shortcuts).
-                    visible: !root.gridMode
+                    visible: !root.gridMode || carousel.reveal > 0
                     focus: win.tab === 1 && !root.gridMode
                     model: win.shown
                     currentIndex: Math.max(0, win.wallIndex)
@@ -1075,20 +1131,20 @@ Scope {
                     portrait: win.portrait
                     dpr: win.dpr
                     onIndexRequested: index => win.selectWall(index)
-                    onActivated: index => win.apply(win.shown[index] ?? "", true)
+                    onActivated: index => win.applyAnimated(win.shown[index] ?? "")
                     Keys.onPressed: event => win.gridKey(event)
-
-                    // Enter: the deck slides up a little and settles (with the toolbar).
-                    opacity: stage.shown ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.fadeInMs } }
-                    transform: Translate {
-                        y: stage.shown || Theme.reduceMotion ? 0 : Theme.px(24)
-                        Behavior on y { enabled: !Theme.reduceMotion; PanelSpring {} }
-                    }
+                    // Cards fan out on open, fold back on close and for the grid (G).
+                    open: stage.shown && !root.gridMode
                 }
 
                 // Caption under the focused card: index, colour, state – on a dark pill so it
                 // reads on bright wallpapers too.
+                Item {
+                id: captionGroup
+                anchors.fill: parent
+                opacity: stage.lateCaption
+                visible: opacity > 0.001
+                transform: Translate { y: Theme.reduceMotion ? 0 : (1 - stage.lateCaption) * Theme.px(12) }
                 Rectangle {
                     visible: caption.visible
                     x: caption.x - Theme.px(14)
@@ -1166,6 +1222,7 @@ Scope {
                             font.pixelSize: Theme.fontSizeSmall - 1
                         }
                     }
+                }
                 }
 
                 // ── Grid (G): the classic view, with the crop frame for this monitor
@@ -1335,6 +1392,7 @@ Scope {
                     y: stage.contentTop + (stage.contentBottom - stage.contentTop - height) / 2
                     width: Math.min(parent.width - 40, 520)
                     visible: win.shown.length === 0 && !Wallpaper.scanning
+                    opacity: stageReveal.value
                     spacing: Theme.gap
 
                     Text {
@@ -1379,6 +1437,8 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: win.height - height - Math.max(Theme.px(18), Math.round(win.height * 0.025))
                     spacing: Theme.gap * 2.5
+                    opacity: stage.lateHints
+                    transform: Translate { y: Theme.reduceMotion ? 0 : (1 - stage.lateHints) * Theme.px(12) }
                     Repeater {
                         model: {
                             const all = [["←→", root.gridMode ? "wybierz" : "przewiń"], ["↵", "zastosuj"],
@@ -1394,6 +1454,93 @@ Scope {
                             label: modelData[1]
                             labelColor: Qt.rgba(1, 1, 1, 0.75)
                         }
+                    }
+                }
+            }
+
+            // ─────────────────────────────────────────────── apply morph
+            // The applied card, drawn on top of everything, grows from its rect in the deck to
+            // the full screen: position and size interpolate along springCurve (≈ 1 %
+            // overshoot), the shear and the corner radius go to 0 on the way. Once it covers
+            // the screen it fades, revealing the desktop whose Background has been running its
+            // own transition underneath since the start.
+            Item {
+                id: morph
+                z: 100
+                property string path: ""
+                property var from: ({ x: 0, y: 0, w: 0, h: 0, skew: 0, radius: 0 })
+                property real u: 0               // linear time 0 → 1
+                property real fade: 1
+                readonly property real p: CM.springCurve(morph.u)
+                readonly property var r: CM.lerpRect(morph.from, { x: 0, y: 0, w: win.width, h: win.height }, morph.p)
+                readonly property real skew: morph.from.skew * (1 - Math.min(1, morph.p))
+
+                visible: morph.path !== "" && morph.fade > 0.001
+                x: morph.r.x
+                y: morph.r.y
+                width: morph.r.w
+                height: morph.r.h
+                opacity: morph.fade
+
+                function start(path: string, from: var): void {
+                    anim.stop();
+                    morph.from = from;
+                    morph.path = path;
+                    morph.u = 0;
+                    morph.fade = 1;
+                    anim.start();
+                }
+                function cancel(): void {
+                    anim.stop();
+                    morph.path = "";
+                    carousel.hiddenIndex = -1;
+                    root.applying = false;
+                }
+
+                transform: Matrix4x4 {
+                    matrix: Qt.matrix4x4(1, morph.skew, 0, -morph.skew * morph.height / 2,
+                                         0, 1, 0, 0,
+                                         0, 0, 1, 0,
+                                         0, 0, 0, 1)
+                }
+
+                ParallelAnimation {
+                    id: anim
+                    NumberAnimation { target: morph; property: "u"; from: 0; to: 1; duration: 420 }
+                    SequentialAnimation {
+                        PauseAnimation { duration: 340 }
+                        NumberAnimation { target: morph; property: "fade"; to: 0; duration: 220; easing.type: Easing.InOutQuad }
+                    }
+                    onFinished: morph.cancel()
+                }
+
+                ClippingRectangle {
+                    anchors.fill: parent
+                    radius: morph.from.radius * (1 - Math.min(1, morph.p))
+                    color: Theme.bgAlt
+
+                    // The card's own thumbnail (same URL and decode size → straight from the
+                    // pixmap cache), then a screen-sized decode on top once it is ready.
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: false
+                        cache: true
+                        smooth: true
+                        sourceSize.height: 512
+                        source: Wallpaper.toUrl(morph.path)
+                    }
+                    Image {
+                        id: morphHi
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        cache: false
+                        smooth: true
+                        sourceSize: Qt.size(Math.round(win.width * win.dpr / 2), Math.round(win.height * win.dpr / 2))
+                        source: Wallpaper.toUrl(morph.path)
+                        opacity: status === Image.Ready ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 120 } }
                     }
                 }
             }

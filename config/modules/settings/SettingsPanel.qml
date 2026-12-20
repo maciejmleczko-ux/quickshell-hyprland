@@ -37,7 +37,8 @@ Scope {
     ]
     // Keys reset by "Przywróć domyślne" in each section (Settings.defaults).
     readonly property var sectionKeys: ({
-        appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "windowRounding", "windowRoundingManaged", "shellRoundingFollow"],
+        appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "windowRounding", "windowRoundingManaged", "shellRoundingFollow",
+                     "wallpaperTransition"],
         bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount", "barApps", "barAppsScope", "barAppsGroup"],
         desktop: ["dockEnabled", "dockAutoHide", "clockWidget", "githubWidget", "githubUser"],
         services: ["weatherEnabled", "weatherCity", "weatherUnits", "lyricsEnabled", "visualizerEnabled"]
@@ -391,6 +392,21 @@ Scope {
                                                 onClicked: ShellState.toggleAppearance(1)
                                             }
                                         }
+                                        SettingsRow {
+                                            label: "Przejście tapet"
+                                            description: Theme.reduceMotion
+                                                ? "HYPRSHELL_REDUCE_MOTION jest włączone – zawsze krótkie przenikanie"
+                                                : "Zmiana tapety na pulpicie: z karuzeli, pokazu slajdów i z terminala. "
+                                                  + "„Koło” rośnie od zastosowanej karty"
+                                            SegmentedControl {
+                                                id: transitionSeg
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                readonly property var keys: ["zoom", "fade", "wipe", "none"]
+                                                model: ["Zoom", "Zanik", "Koło", "Brak"]
+                                                currentIndex: Math.max(0, transitionSeg.keys.indexOf(Settings.wallpaperTransition))
+                                                onSelected: i => Settings.wallpaperTransition = transitionSeg.keys[i]
+                                            }
+                                        }
                                     }
 
                                     // ── Skalowanie
@@ -569,7 +585,7 @@ Scope {
                                     }
 
                                     SectionReset {
-                                        note: "Skala, czcionki i zaokrąglenie. Motyw i tapeta zostają bez zmian."
+                                        note: "Skala, czcionki, zaokrąglenie i przejście tapet. Motyw i tapeta zostają bez zmian."
                                         onConfirmed: Settings.reset(root.sectionKeys.appearance)
                                     }
                                 }

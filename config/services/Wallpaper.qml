@@ -100,6 +100,23 @@ Singleton {
         root._apply(path, false);
     }
 
+    // Like set(), but remembers where on which monitor the change came from (nx / ny = 0…1 of
+    // the screen, e.g. the centre of the applied card in the picker): Background.qml starts its
+    // "wipe" transition there, so the new wallpaper grows out of the card.
+    function setFrom(path: string, screenName: string, nx: real, ny: real): void {
+        root._origin = { screen: screenName, x: Math.max(0, Math.min(1, nx)), y: Math.max(0, Math.min(1, ny)), at: Date.now() };
+        root._apply(path, false);
+    }
+
+    // Origin of the latest change for monitor `screenName`, or null (other monitor, too old,
+    // or a change without one: slideshow, IPC, keybinds – those start from the centre).
+    function originFor(screenName: string): var {
+        const o = root._origin;
+        if (!o || o.screen !== screenName || Date.now() - o.at > 3000) return null;
+        return o;
+    }
+    property var _origin: null
+
     function _apply(path: string, viaSlideshow: bool): void {
         let p = root.expand(String(path || "").trim());
         if (p.startsWith("file://")) p = decodeURIComponent(p.slice(7));

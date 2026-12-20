@@ -104,14 +104,68 @@ function pxPerCard(m) {
     return Math.max(40, spanAtInt(1, m) * 0.5);
 }
 
-// Apple-style release: project where the deck would coast to (UIScrollView "normal"
-// deceleration 0.998/ms → distance = v · 0.998 / (1 − 0.998) / 1000 ≈ 0.5 s · v), then snap
-// to the nearest card. velocity in cards per second.
+// ------------------------------------------------------------- card looks --
+// All continuous in t (distance from the centre, fractional while the deck moves), so a
+// card brightens, lifts and loses its parallax exactly as fast as it travels.
+
+function smoothstep(a, b, x) {
+    var u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+}
+
+// Black overlay on the side cards (0 at the centre, 0.55 max).
+function dimAt(t) {
+    return Math.min(0.55, t * 0.32 + 0.08 * smoothstep(0.3, 0.7, t));
+}
+
+// Scale of the card: the focused one is lifted toward the viewer (1.04).
+var LIFT = 0.04;
+function liftAt(t) {
+    return 1 + LIFT * (1 - smoothstep(0, 1, t));
+}
+
+// Parallax inside a card, −1 … 1 for signed offset d = i − position. The image is drawn
+// `pad` wider on both sides and shifted by −pad·(1 + parallaxAt(d)), i.e. against the
+// card's motion, so the picture seems to sit a little deeper than the card frame.
+function parallaxAt(d) {
+    return Math.max(-1, Math.min(1, d / 1.5));
+}
+
+// ------------------------------------------------------------------ motion --
+
+// UIScrollView "normal" deceleration rate (per ms).
+var DECEL = 0.998;
+
+// Apple's projection: where a flick with `velocity` (units per second) would coast to under
+// exponential deceleration `decel` per ms: v / 1000 · d / (1 − d)  (≈ 0.5 s · v for 0.998).
+function projection(velocity, decel) {
+    var d = decel === undefined ? DECEL : decel;
+    return velocity / 1000 * d / (1 - d);
+}
+
+// Apple-style release: project where the deck would coast to, then snap to the nearest
+// card. velocity in cards per second.
 function projectedIndex(position, velocity, count) {
     if (count <= 0) return 0;
-    var decel = 0.998;
-    var projected = position + velocity * decel / (1 - decel) / 1000;
+    var projected = position + projection(velocity);
     return Math.max(0, Math.min(count - 1, Math.round(projected)));
+}
+
+// Rubber band past the first / last card (UIScrollView): `over` = how far the finger went
+// past the end, `dim` = the limit the band approaches, c = 0.55. f(0) = 0, f'(0) = c,
+// f(∞) → dim, so the first pixels follow the finger at about half speed and it never runs off.
+function rubberBand(over, dim) {
+    if (over <= 0) return 0;
+    var c = 0.55;
+    return (1 - 1 / (over * c / dim + 1)) * dim;
+}
+
+// Clamp a dragged / wheeled position into [0, count − 1] with a rubber band at both ends.
+function rubberPosition(p, count) {
+    var last = Math.max(0, count - 1);
+    if (p < 0) return -rubberBand(-p, 1.1);
+    if (p > last) return last + rubberBand(p - last, 1.1);
+    return p;
 }
 
 // One step of a damped spring (semi-implicit Euler, a few sub-steps per frame).
@@ -127,4 +181,72 @@ function springStep(x, v, target, dt, response, dampingRatio) {
         x += v * h;
     }
     return [x, v];
+}
+
+// Step response of a damped spring (ζ = 0.82, ~1 % overshoot) on normalised time u ∈ [0, 1]:
+// 0 at u = 0, settled (< 0.6 % off) at u = 1 and exactly 1 after it. Used where a spring has
+// to fit a fixed time budget (the staggered entrance), so the same curve can be played
+// backwards on exit – the cards leave along the path they came in.
+var CURVE_ZETA = 0.82;
+function springCurve(u) {
+    if (u <= 0) return 0;
+    if (u >= 1) return 1;
+    var z = CURVE_ZETA;
+    var w = 5.2 / z;                       // e^(−ζω) ≈ 0.55 % left at u = 1
+    var wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * u) * (Math.cos(wd * u) + z * w / wd * Math.sin(wd * u));
+}
+
+// ---------------------------------------------------------------- entrance --
+//
+// The stage has one linear driver `reveal` (0 → 1 in ENTER.totalMs when opening, back in
+// ≈ 60 % of that when closing; reversing mid-way continues from the current value). Every
+// card maps it to its own progress: it starts `stepMs` later per card of distance from the
+// focused one (capped at maxSteps, so 15+ wallpapers still finish within totalMs) and then
+// follows springCurve. Played backwards the far cards fold in first, the focused one last.
+
+var ENTER = { totalMs: 440, stepMs: 30, maxSteps: 5 };
+
+function enterDelay(dist) {
+    return Math.min(Math.abs(dist), ENTER.maxSteps) * ENTER.stepMs;
+}
+
+// Progress (0 … ~1.01) of a card `dist` cards away from the focused one at `reveal` (0 … 1).
+function enterProgress(reveal, dist) {
+    var dur = ENTER.totalMs - ENTER.maxSteps * ENTER.stepMs;
+    var u = (reveal * ENTER.totalMs - enterDelay(dist)) / dur;
+    return springCurve(Math.max(0, Math.min(1, u)));
+}
+
+// Progress of a group that comes in after the cards (caption, key hints): starts at `from`
+// of the reveal, eased out. Linear in reverse, so it is the first thing to go on exit.
+function lateProgress(reveal, from) {
+    var u = Math.max(0, Math.min(1, (reveal - from) / (1 - from)));
+    return 1 - Math.pow(1 - u, 3);
+}
+
+function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// Geometry of a card on its way in: e = 0 – stacked small and upright behind the focused
+// card, e = 1 – its place in the fanned deck (g = card()). Position, scale and shear all
+// grow out of the centre, so the deck fans out like a hand of cards; the shear eases in.
+// Returns { x, y, w, h, scale, skew, opacity } (x/y/w/h unscaled; scale is around the centre).
+function enterCard(g, e, m) {
+    var cx = g.x + g.w / 2;
+    var ex = m.W / 2 + (cx - m.W / 2) * e;
+    return {
+        x: ex - g.w / 2,
+        y: g.y + (1 - e) * m.h0 * 0.06,
+        w: g.w,
+        h: g.h,
+        scale: 0.86 + 0.14 * e,
+        skew: m.skew * e,
+        opacity: g.opacity * clamp01(e * 1.8)
+    };
+}
+
+// Linear interpolation of two rects {x, y, w, h} (the apply morph: card → screen).
+function lerpRect(a, b, t) {
+    return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), h: lerp(a.h, b.h, t) };
 }
