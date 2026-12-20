@@ -168,6 +168,64 @@ qs -c hyprshell -n -d
 
 Skrypt jest idempotentny – można go uruchamiać wielokrotnie (np. po `git pull`).
 
+### Drzewo plików po instalacji
+
+Instalator zawsze kopiuje **oba** pliki integracji (`hyprshell.conf` i `hyprshell.lua`),
+a Hyprland używa tego, który pasuje do Twojej konfiguracji:
+
+- **Hyprland ≤ 0.54 (hyprlang, `hyprland.conf`)**: działa `hyprshell.conf`, dołączony linią
+  `source = ~/.config/hypr/hyprshell.conf`.
+- **Hyprland 0.55+ (Lua, `hyprland.lua`)**: działa `hyprshell.lua`, dołączony linią
+  `require("hyprshell")`.
+
+```text
+~/.config/
+├── hypr/
+│   ├── hyprland.conf            # Twoja konfiguracja (hyprlang) – z --hypr-config dopisane:
+│   │                            #   source = ~/.config/hypr/hyprshell.conf   (+ kopia .bak-DATA)
+│   ├── hyprland.lua             # …albo Twoja konfiguracja Lua (0.55+) – dopisane:
+│   │                            #   require("hyprshell")                     (+ kopia .bak-DATA)
+│   ├── hyprshell.conf           # skróty, autostart `qs -c hyprshell`, rozmycie warstw (hyprlang)
+│   ├── hyprshell.lua            # to samo dla konfiguracji Lua
+│   └── hyprshell-settings.lua   # tylko Lua: generowany przez panel Ustawień (zaokrąglenie okien)
+├── quickshell/
+│   └── hyprshell/               # sama powłoka (kopia config/ z repo)
+│       ├── shell.qml            #   punkt wejścia: qs -c hyprshell
+│       ├── common/              #   Theme.qml (kolory, czcionki, skala), ShellState.qml
+│       ├── services/            #   Settings, ThemeService, Wallpaper, Media, Weather, …
+│       ├── modules/             #   island, launcher, settings, wallpaper, sidebar, media, …
+│       ├── themes/              #   14 wbudowanych motywów (*.json)
+│       └── assets/wallpapers/   #   tapety dobrane do motywów
+└── hyprshell/
+    ├── settings.json            # ustawienia (panel Ustawień, SUPER+,)
+    └── themes/                  # (opcjonalnie) Twoje własne motywy *.json
+
+~/.local/state/hyprshell/
+├── theme.json                   # wybrany motyw i tryb („Z tapety”)
+├── wallpaper.json               # bieżąca tapeta, ostatnie, pokaz slajdów
+├── notes.json                   # notatki z panelu bocznego
+├── timers.json                  # minutnik / stoper / Pomodoro
+└── github-<user>-<rok>.json     # pamięć podręczna widżetu GitHub
+
+~/.cache/hyprshell/
+├── install.log                  # log instalatora (TUI); poprzedni: install.log.1
+├── wallpaper-colors.json        # kolory tapet (filtr kolorów w karuzeli)
+└── quickshell-src/              # źródła Quickshell, gdy jest budowany ze źródeł
+
+~/.local/share/
+├── hyprshell/src/               # repo pobrane przez bootstrap.sh (instalacja jednym poleceniem)
+└── fonts/JetBrainsMonoNerd/     # JetBrainsMono Nerd Font (ikony paska)
+
+~/Pictures/Wallpapers/           # domyślne tapety (kopiowane tylko do pustego katalogu)
+
+/usr/local/bin/qs                # Quickshell zbudowany ze źródeł (z pakietu apt: /usr/bin/qs)
+```
+
+Pliki w `~/.config/quickshell/hyprshell`, `hyprshell.conf` i `hyprshell.lua` są nadpisywane
+przy każdej instalacji/aktualizacji (stara wersja powłoki trafia do kopii `.bak-DATA`).
+Własne zmiany trzymaj w `hyprland.conf` / `hyprland.lua`, `settings.json` i
+`~/.config/hyprshell/themes/`.
+
 ## Opcje `install.sh`
 
 | Opcja | Opis |
