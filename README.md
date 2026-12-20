@@ -4,7 +4,7 @@ Lekka powłoka pulpitu (pasek, launcher, powiadomienia, OSD, menu zasilania) dla
 [Hyprlanda](https://hypr.land), napisana w QML na silniku
 [Quickshell](https://quickshell.org). Instalator jest przygotowany pod **Ubuntu**.
 
-![Launcher](docs/1-launcher-2560x1440.jpg)
+![Pulpit](docs/1-pulpit-2560x1440.jpg)
 
 _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 
@@ -453,7 +453,7 @@ qs -c hyprshell ipc call settings path
 | `dockAutoHide` | `true` | Autoukrywanie docka; wyłączone – dock rezerwuje miejsce |
 | `dockPinned` | `["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]` | Przypięte aplikacje – id plików `.desktop` (bez `.desktop`) |
 | `clockWidget` | `{ "enabled": true, "x": 0.72, "y": 0.22 }` | Zegar na pulpicie; `x`/`y` – lewy górny róg jako ułamek ekranu (0–1) |
-| `githubWidget` | `{ "enabled": false, "x": 0.55, "y": 0.12 }` | Karta kontrybucji GitHub na pulpicie |
+| `githubWidget` | `{ "enabled": false, "x": 0.06, "y": 0.56 }` | Karta kontrybucji GitHub na pulpicie |
 | `githubUser` | `""` | Nazwa użytkownika GitHub dla karty |
 | `pomodoroWork` | `25` | Pomodoro: praca (min) |
 | `pomodoroShortBreak` | `5` | Pomodoro: krótka przerwa (min) |

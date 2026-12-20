@@ -73,7 +73,7 @@ Singleton {
             property var dockPinned: ["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]
 
             property var clockWidget: ({ enabled: true, x: 0.72, y: 0.22 })
-            property var githubWidget: ({ enabled: false, x: 0.55, y: 0.12 })
+            property var githubWidget: ({ enabled: false, x: 0.06, y: 0.56 })
             property string githubUser: ""
 
             property int pomodoroWork: 25

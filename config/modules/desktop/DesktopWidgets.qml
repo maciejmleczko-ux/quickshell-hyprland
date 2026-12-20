@@ -89,8 +89,8 @@ PanelWindow {
             maxWidth: win.width * 0.94
             width: implicitWidth
             height: implicitHeight
-            x: win.clampX(Settings.githubWidget?.x ?? 0.55, width)
-            y: win.clampY(Settings.githubWidget?.y ?? 0.12, height)
+            x: win.clampX(Settings.githubWidget?.x ?? 0.06, width)
+            y: win.clampY(Settings.githubWidget?.y ?? 0.56, height)
 
             DragHandler {
                 id: ghDrag
@@ -102,8 +102,8 @@ PanelWindow {
                 cursorShape: Qt.ClosedHandCursor
                 onActiveChanged: if (!active) {
                     win.savePos("githubWidget", gh);
-                    gh.x = Qt.binding(() => win.clampX(Settings.githubWidget?.x ?? 0.55, gh.width));
-                    gh.y = Qt.binding(() => win.clampY(Settings.githubWidget?.y ?? 0.12, gh.height));
+                    gh.x = Qt.binding(() => win.clampX(Settings.githubWidget?.x ?? 0.06, gh.width));
+                    gh.y = Qt.binding(() => win.clampY(Settings.githubWidget?.y ?? 0.56, gh.height));
                 }
             }
         }
