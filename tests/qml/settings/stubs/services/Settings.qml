@@ -33,5 +33,7 @@ QtObject {
     property bool promptTime: false
     property string promptPath: "short"
     property string monoFont: ""
+    property string performanceMode: "auto"
+    property bool hyprEcoManaged: false
     function reset(keys) {}
 }

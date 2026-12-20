@@ -54,9 +54,12 @@ Item {
     ]
 
     // ── Material ────────────────────────────────────────────
+    // The shadow holds two offscreen layers (shadow + knock-out mask) as big as the panel
+    // plus the blur: it only exists while the panel is visible, and not at all in the low
+    // performance mode (Theme.shadows).
     Loader {
         anchors.fill: parent
-        active: root.material && root.shadow
+        active: root.material && root.shadow && root.visible && Theme.shadows
         source: Qt.resolvedUrl("GlassShadow.qml")
         onLoaded: {
             item.radius = Qt.binding(() => root.radius);

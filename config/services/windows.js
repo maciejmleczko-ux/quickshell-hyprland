@@ -31,6 +31,22 @@ function newRuleSyntax(tag) {
     return major > 0 || minor >= 53;
 }
 
+// Hyprland version tag at least major.minor? Unknown / unparsable → true (current releases).
+function versionAtLeast(tag, major, minor) {
+    const m = /(\d+)\.(\d+)/.exec(String(tag || ""));
+    if (!m) return true;
+    const a = Number(m[1]), b = Number(m[2]);
+    return a > major || (a === major && b >= minor);
+}
+
+// Low performance mode with "Oszczędzaj efekty Hyprlanda" (Settings.hyprEcoManaged):
+// one blur pass and no window shadows. Keys are relative to `decoration:`.
+// Shadows moved to decoration:shadow:enabled in Hyprland 0.45 (before: drop_shadow).
+function ecoEntries(versionTag) {
+    return [["blur:passes", "1"],
+            versionAtLeast(versionTag, 0, 45) ? ["shadow:enabled", "false"] : ["drop_shadow", "false"]];
+}
+
 // An app class usable in a rule: no characters that would break the config line.
 function validClass(c) {
     const s = String(c ?? "").trim();
@@ -88,7 +104,8 @@ function opacityValue(r) {
 
 // Generated include content.
 //   s = { name, rounding: int|null, opacity: { active, inactive, fullscreen }|null,
-//         dim: { enabled, strength }|null, rules: [...], newSyntax: bool }
+//         dim: { enabled, strength }|null, rules: [...], newSyntax: bool,
+//         eco: { versionTag }|null  (low performance mode effects, see ecoEntries) }
 // null = not managed by the shell (the user's own config value stays).
 function decorationEntries(s) {
     const e = [];
@@ -122,6 +139,10 @@ function confFile(s) {
         for (const [k, v] of e) out += "    " + k + " = " + v + "\n";
         out += "}\n";
     }
+    if (s.eco) {
+        out += "\n# Low performance mode (" + name + " → Pulpit → Wydajność)\n";
+        for (const [k, v] of ecoEntries(s.eco.versionTag)) out += "decoration:" + k + " = " + v + "\n";
+    }
     const rules = normalizeRules(s.rules);
     if (rules.length > 0) {
         out += "\n# Per-app opacity\n";
@@ -146,6 +167,19 @@ function luaFile(s) {
     if (e.length > 0) {
         out += "\nhl.config({ decoration = { "
              + e.map(([k, v]) => k + " = " + v).join(", ") + " } })\n";
+    }
+    if (s.eco) {
+        // { "blur:passes": 1 } → blur = { passes = 1 }
+        const groups = {}, flat = [];
+        for (const [k, v] of ecoEntries(s.eco.versionTag)) {
+            const i = k.indexOf(":");
+            if (i < 0) { flat.push(k + " = " + v); continue; }
+            const g = k.slice(0, i);
+            (groups[g] = groups[g] || []).push(k.slice(i + 1) + " = " + v);
+        }
+        const parts = flat.concat(Object.keys(groups).map(g => g + " = { " + groups[g].join(", ") + " }"));
+        out += "\n-- Low performance mode (" + name + " → Pulpit → Wydajność)\n"
+             + "hl.config({ decoration = { " + parts.join(", ") + " } })\n";
     }
     const rules = normalizeRules(s.rules);
     if (rules.length > 0) {

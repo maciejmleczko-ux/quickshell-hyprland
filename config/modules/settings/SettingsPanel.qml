@@ -33,7 +33,7 @@ Scope {
         { id: "bar", name: "Pasek", code: 0xF035C,         // menu
           desc: "Wyspa lub płaski pasek, położenie, zegar, aplikacje" },
         { id: "desktop", name: "Pulpit", code: 0xF0379,    // monitor
-          desc: "Dock, widżety na pulpicie i informacje o programie" },
+          desc: "Dock, widżety na pulpicie, wydajność i informacje o programie" },
         { id: "services", name: "Usługi", code: 0xF0590,   // weather-cloudy
           desc: "Pogoda, teksty piosenek, wizualizer" },
         { id: "windows", name: "Okna", code: 0xF05AD,      // window-maximize
@@ -48,7 +48,8 @@ Scope {
                   "windowActiveOpacity", "windowInactiveOpacity", "windowFullscreenOpacity", "windowDimManaged",
                   "windowDimInactive", "windowDimStrength", "windowAppOpacity"],
         bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount", "barApps", "barAppsScope", "barAppsGroup"],
-        desktop: ["dockEnabled", "dockAutoHide", "desktopWidgets", "desktopEditButton", "githubUser"],
+        desktop: ["dockEnabled", "dockAutoHide", "desktopWidgets", "desktopEditButton", "githubUser",
+                  "performanceMode", "hyprEcoManaged"],
         services: ["weatherEnabled", "weatherCity", "weatherUnits", "lyricsEnabled", "visualizerEnabled"]
     })
     readonly property int sectionIndex: Math.max(0, root.sections.findIndex(s => s.id === ShellState.settingsSection))
@@ -397,7 +398,8 @@ Scope {
                                         SettingsRow {
                                             label: "Przejście tapet"
                                             description: Theme.reduceMotion
-                                                ? "HYPRSHELL_REDUCE_MOTION jest włączone – zawsze krótkie przenikanie"
+                                                ? (Theme.envReduceMotion ? "HYPRSHELL_REDUCE_MOTION jest włączone" : "Tryb oszczędny (Pulpit → Wydajność)")
+                                                  + " – zawsze krótkie przenikanie"
                                                 : "Zmiana tapety na pulpicie: z karuzeli, pokazu slajdów i z terminala. "
                                                   + "„Koło” rośnie od zastosowanej karty"
                                             SegmentedControl {
@@ -720,6 +722,43 @@ Scope {
                                         }
                                     }
 
+                                    // ── Wydajność (services/Performance.qml, perf.js)
+                                    SettingsGroup {
+                                        title: "Wydajność"
+                                        footer: "Oszczędny: bez animacji sprężynowych, paralaksy i obracania płyty, panele prawie "
+                                              + "nieprzezroczyste i bez cieni, wizualizer 30 kl./s, statystyki co 5 s, mniejsze miniatury tapet. "
+                                              + "Okna (te w ogóle nieotwarte) nie zajmują pamięci w żadnym trybie."
+                                        SettingsRow {
+                                            label: "Tryb wydajności"
+                                            description: {
+                                                const now = Performance.low ? "teraz: oszczędny" : "teraz: pełny";
+                                                if (Performance.mode === "auto")
+                                                    return "„Auto” – oszczędny na baterii, pełny na zasilaczu (" + now
+                                                         + (Performance.onBattery ? ", na baterii)" : ")");
+                                                return Performance.mode === "low" ? "Zawsze oszczędny – mniej CPU, GPU i pamięci"
+                                                                                  : "Zawsze pełny wygląd i animacje";
+                                            }
+                                            SegmentedControl {
+                                                id: perfSeg
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                readonly property var keys: ["auto", "balanced", "low"]
+                                                model: ["Auto", "Pełny", "Oszczędny"]
+                                                currentIndex: Math.max(0, perfSeg.keys.indexOf(Performance.mode))
+                                                onSelected: i => Settings.performanceMode = perfSeg.keys[i]
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Oszczędzaj efekty Hyprlanda"
+                                            description: "Gdy tryb oszczędny działa: 1 przebieg rozmycia i bez cieni okien "
+                                                       + "(plik hyprshell-settings, jak w sekcji Okna); wyłączone – Twoja konfiguracja"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.hyprEcoManaged === true
+                                                onToggled: v => Settings.hyprEcoManaged = v
+                                            }
+                                        }
+                                    }
+
                                     // ── O programie
                                     SettingsGroup {
                                         title: "O programie"
@@ -736,7 +775,7 @@ Scope {
                                     }
 
                                     SectionReset {
-                                        note: "Dock i widżety (wraca domyślny zestaw: zegar, przegląd systemu, wizualizer)."
+                                        note: "Dock, widżety (wraca domyślny zestaw: zegar, przegląd systemu, wizualizer) i tryb wydajności."
                                         onConfirmed: Settings.reset(root.sectionKeys.desktop)
                                     }
                                 }
@@ -814,18 +853,26 @@ Scope {
                                 }
 
                                 // ════════════════════════ Okna ════════════════════════
-                                WindowsPage {
-                                    visible: root.sections[root.sectionIndex].id === "windows"
+                                // The two biggest pages exist only while shown (the others are
+                                // small and kept, so switching back to them is instant).
+                                Loader {
+                                    active: root.sections[root.sectionIndex].id === "windows"
+                                    visible: active
                                     Layout.fillWidth: true
-                                    escapeTarget: keyRoot
-                                    onResetRequested: Settings.reset(root.sectionKeys.windows)
+                                    sourceComponent: WindowsPage {
+                                        escapeTarget: keyRoot
+                                        onResetRequested: Settings.reset(root.sectionKeys.windows)
+                                    }
                                 }
 
                                 // ════════════════════════ Terminal ════════════════════════
-                                TerminalPage {
-                                    visible: root.sections[root.sectionIndex].id === "terminal"
+                                Loader {
+                                    active: root.sections[root.sectionIndex].id === "terminal"
+                                    visible: active
                                     Layout.fillWidth: true
-                                    escapeTarget: keyRoot
+                                    sourceComponent: TerminalPage {
+                                        escapeTarget: keyRoot
+                                    }
                                 }
                             }
                         }

@@ -18,7 +18,10 @@ Singleton {
     id: root
 
     readonly property int bars: 32
-    readonly property int framerate: 60
+    // 60 fps, 30 in the low performance mode (services/Performance.qml). A change restarts
+    // a running cava with the new config.
+    readonly property int framerate: Performance.cavaFps > 0 ? Performance.cavaFps : 60
+    onFramerateChanged: if (proc.running) { proc.running = false; restart.restart(); }
     readonly property int maxRange: 100
 
     // false until `command -v cava` succeeded.
@@ -81,6 +84,13 @@ Singleton {
             // Crashed while still wanted (e.g. no audio server yet): retry later.
             if (root.wanted && code !== 0) retry.restart();
         }
+    }
+
+    // Restart after a framerate change (once the old process is gone).
+    Timer {
+        id: restart
+        interval: 100
+        onTriggered: if (root.wanted && !proc.running) proc.running = true
     }
 
     Timer {

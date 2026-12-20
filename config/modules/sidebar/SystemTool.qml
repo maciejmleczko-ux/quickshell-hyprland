@@ -1,38 +1,33 @@
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
-import Quickshell.Io
 import "../../common"
+import "../../services"
 
-// "System": CPU, RAM, disk /, temperature, uptime and load. Sampled only while this page
-// exists (sidebar open on this tool): /proc/stat, /proc/meminfo, /proc/uptime and
-// /proc/loadavg every 2 s, temperature every 4 s, `df /` every 30 s.
+// "System": CPU, RAM, disk /, temperature, uptime and load. The values come from the shared
+// sampler (services/SystemStats.qml) – the same one the desktop widgets use, so the sidebar
+// and the widgets never sample twice. It runs only while a consumer exists: this page
+// acquires it while it is loaded (sidebar open on this tool).
 Item {
     id: root
 
-    readonly property int historyLength: 40
+    Component.onCompleted: SystemStats.acquire()
+    Component.onDestruction: SystemStats.release()
 
-    property real cpu: 0            // 0..1
-    property var cpuHistory: []
-    property real memTotal: 0       // KiB
-    property real memUsed: 0
-    property real swapTotal: 0
-    property real swapUsed: 0
-    property var memHistory: []
-    property real diskUsed: 0       // bytes
-    property real diskSize: 0
-    property real temp: -1          // °C, -1 = unknown
-    property var tempHistory: []
-    property real uptime: 0         // s
-    property string load: ""
+    readonly property real cpu: SystemStats.cpu            // 0..1
+    readonly property var cpuHistory: SystemStats.cpuHistory
+    readonly property real memTotal: SystemStats.memTotal  // KiB
+    readonly property real memUsed: SystemStats.memUsed
+    readonly property real swapTotal: SystemStats.swapTotal
+    readonly property real swapUsed: SystemStats.swapUsed
+    readonly property var memHistory: SystemStats.memHistory
+    readonly property var rootDisk: SystemStats.disk("/")
+    readonly property real diskUsed: root.rootDisk?.used ?? 0   // bytes
+    readonly property real diskSize: root.rootDisk?.size ?? 0
+    readonly property real temp: SystemStats.hasTemp ? SystemStats.temp : -1 // °C, -1 = unknown
+    readonly property var tempHistory: SystemStats.tempHistory
+    readonly property real uptime: SystemStats.uptime      // s
+    readonly property string load: SystemStats.load
 
-    property var _prevCpu: null
-
-    function push(arr, v): var {
-        const a = Array.from(arr);
-        a.push(v);
-        return a.length > root.historyLength ? a.slice(a.length - root.historyLength) : a;
-    }
     function gib(kib: real): string { return (kib / 1048576).toFixed(1) }
     function bytes(b: real): string {
         if (b >= 1e12) return (b / 1e12).toFixed(2) + " TB";
@@ -46,114 +41,6 @@ Item {
     }
     function levelColor(f: real): color {
         return f >= 0.9 ? Theme.bad : f >= 0.7 ? Theme.warn : Theme.accent;
-    }
-
-    function sample(): void {
-        statFile.reload();
-        memFile.reload();
-        upFile.reload();
-        loadFile.reload();
-    }
-
-    Timer {
-        interval: 2000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: root.sample()
-    }
-    Timer {
-        interval: 4000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: if (!tempProc.running) tempProc.running = true
-    }
-    Timer {
-        interval: 30000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: if (!dfProc.running) dfProc.running = true
-    }
-
-    FileView {
-        id: statFile
-        path: "/proc/stat"
-        printErrors: false
-        onLoaded: {
-            const line = statFile.text().split("\n")[0] || "";
-            const v = line.trim().split(/\s+/).slice(1, 9).map(Number);
-            if (v.length < 4) return;
-            const total = v.reduce((a, b) => a + b, 0);
-            const idle = v[3] + (v[4] || 0);
-            const p = root._prevCpu;
-            if (p && total > p.total) {
-                root.cpu = Math.max(0, Math.min(1, 1 - (idle - p.idle) / (total - p.total)));
-                root.cpuHistory = root.push(root.cpuHistory, root.cpu);
-            }
-            root._prevCpu = { total: total, idle: idle };
-        }
-    }
-    FileView {
-        id: memFile
-        path: "/proc/meminfo"
-        printErrors: false
-        onLoaded: {
-            const m = {};
-            for (const l of memFile.text().split("\n")) {
-                const r = /^(\w+):\s+(\d+)/.exec(l);
-                if (r) m[r[1]] = Number(r[2]);
-            }
-            if (!m.MemTotal) return;
-            root.memTotal = m.MemTotal;
-            root.memUsed = m.MemTotal - (m.MemAvailable ?? (m.MemFree + (m.Buffers || 0) + (m.Cached || 0)));
-            root.swapTotal = m.SwapTotal || 0;
-            root.swapUsed = (m.SwapTotal || 0) - (m.SwapFree || 0);
-            root.memHistory = root.push(root.memHistory, root.memUsed / root.memTotal);
-        }
-    }
-    FileView {
-        id: upFile
-        path: "/proc/uptime"
-        printErrors: false
-        onLoaded: root.uptime = parseFloat(upFile.text()) || 0
-    }
-    FileView {
-        id: loadFile
-        path: "/proc/loadavg"
-        printErrors: false
-        onLoaded: root.load = loadFile.text().split(" ").slice(0, 3).join("  ")
-    }
-
-    // CPU package temperature: hwmon coretemp / k10temp / zenpower / cpu_thermal first,
-    // then the x86_pkg_temp thermal zone, then the hottest thermal zone. Prints m°C.
-    Process {
-        id: tempProc
-        command: ["sh", "-c",
-            "for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); "
-            + "case \"$n\" in coretemp|k10temp|zenpower|cpu_thermal|soc_thermal) cat \"$h/temp1_input\" 2>/dev/null && exit 0;; esac; done; "
-            + "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat \"$z/type\" 2>/dev/null)\" = x86_pkg_temp ] && cat \"$z/temp\" && exit 0; done; "
-            + "cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -n1"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const v = parseInt(this.text.trim(), 10);
-                if (isNaN(v) || v <= 0) { root.temp = -1; return; }
-                root.temp = v / 1000;
-                root.tempHistory = root.push(root.tempHistory, root.temp);
-            }
-        }
-    }
-    Process {
-        id: dfProc
-        command: ["df", "-B1", "--output=used,size", "/"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const l = this.text.trim().split("\n");
-                const v = (l[l.length - 1] || "").trim().split(/\s+/).map(Number);
-                if (v.length >= 2 && v[1] > 0) { root.diskUsed = v[0]; root.diskSize = v[1]; }
-            }
-        }
     }
 
     // ── UI ──
@@ -353,7 +240,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.topMargin: Theme.px(2)
                 wrapMode: Text.Wrap
-                text: "Odświeżane co 2 s, tylko gdy ta karta jest otwarta."
+                text: "Odświeżane co " + (Performance.low ? "5" : "1,5") + " s, tylko gdy ta karta (albo widżet systemu na pulpicie) jest widoczna."
                 opacity: 0.7
             }
         }

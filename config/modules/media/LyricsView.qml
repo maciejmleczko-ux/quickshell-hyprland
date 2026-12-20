@@ -46,7 +46,8 @@ Item {
         contentHeight: col.height + col.y * 2
         boundsBehavior: Flickable.StopAtBounds
         flickableDirection: Flickable.VerticalFlick
-        layer.enabled: true
+        // Edge fades through two offscreen layers – none in the low performance mode.
+        layer.enabled: !Theme.reduceTransparency
         layer.effect: OpacityMask { maskSource: fadeMask }
 
         // Glide to the current line; never fight the user's own scrolling.
@@ -121,7 +122,7 @@ Item {
         id: fadeMask
         anchors.fill: flick
         visible: false
-        layer.enabled: true
+        layer.enabled: flick.layer.enabled
         readonly property real edge: Math.min(0.2, Theme.px(28) / Math.max(1, height))
         Rectangle {
             anchors.fill: parent

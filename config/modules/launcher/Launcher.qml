@@ -263,8 +263,9 @@ Scope {
                             keyNavigationEnabled: false
                             highlightFollowsCurrentItem: false
 
-                            // Scroll edge fade instead of a hard cut (mask below).
-                            layer.enabled: true
+                            // Scroll edge fade instead of a hard cut (mask below); two offscreen
+                            // layers, so none in the low performance mode (plain clip).
+                            layer.enabled: !Theme.reduceTransparency
                             layer.effect: OpacityMask { maskSource: fadeMask }
 
                             // Selected row: a surface pill that glides with a spring.
@@ -368,7 +369,7 @@ Scope {
                             id: fadeMask
                             anchors.fill: list
                             visible: false
-                            layer.enabled: true
+                            layer.enabled: list.layer.enabled
 
                             readonly property real fade: Math.min(Theme.px(18), height / 4)
                             readonly property real edge: height > 0 ? fade / height : 0

@@ -27,6 +27,9 @@ QtObject {
     function tracking(s) { return 0 }
     property bool reduceMotion: false
     property bool reduceTransparency: false
+    property bool envReduceMotion: false
+    property bool shadows: true
+    property int thumbHeight: 512
     property bool barAtBottom: false
     property int islandBottom: 40
     property int gap: 8

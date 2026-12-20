@@ -7,3 +7,4 @@ singleton GitHub 1.0 GitHub.qml
 singleton ThemeService 1.0 ThemeService.qml
 singleton Wallpaper 1.0 Wallpaper.qml
 singleton Welcome 1.0 Welcome.qml
+singleton Performance 1.0 Performance.qml

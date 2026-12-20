@@ -4,6 +4,10 @@ import Quickshell
 import Quickshell.Io
 
 // Backlight brightness through `brightnessctl`.
+// External changes (other tools, auto-brightness, Fn keys handled elsewhere) are picked up
+// every 5 s by re-reading /sys/class/backlight/<device>/brightness in-process (FileView),
+// with the device and its maximum taken from the first `brightnessctl -m`; only when that
+// file is not readable (non-backlight class) does it fall back to running brightnessctl.
 Singleton {
     id: root
 
@@ -52,6 +56,9 @@ Singleton {
                 if (f.length >= 5 && max > 0 && !isNaN(cur)) {
                     root.brightness = cur / max;
                     root.available = true;
+                    root._max = max;
+                    root._sysPath = f[1] === "backlight" && /^[\w.:-]+$/.test(f[0])
+                        ? "/sys/class/backlight/" + f[0] + "/brightness" : "";
                 } else {
                     root.available = false;
                 }
@@ -73,11 +80,30 @@ Singleton {
         }
     }
 
+    // sysfs file of the backlight ("" = unknown → poll with brightnessctl).
+    property string _sysPath: ""
+    property int _max: 0
+    FileView {
+        id: sysFile
+        path: root._sysPath
+        printErrors: false
+        onLoaded: {
+            const cur = parseInt(sysFile.text().trim(), 10);
+            if (!isNaN(cur) && root._max > 0 && !writer.running && root._pending < 0)
+                root.brightness = Math.max(0, Math.min(1, cur / root._max));
+        }
+        onLoadFailed: root._sysPath = ""
+    }
+
     // Pick up changes made outside the shell (e.g. other tools, auto-brightness).
     Timer {
         interval: 5000
         running: root.available
         repeat: true
-        onTriggered: if (!writer.running) root.refresh()
+        onTriggered: {
+            if (writer.running) return;
+            if (root._sysPath !== "") sysFile.reload();
+            else root.refresh();
+        }
     }
 }

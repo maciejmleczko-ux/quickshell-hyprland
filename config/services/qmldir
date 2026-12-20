@@ -17,3 +17,5 @@ singleton HyprSettings 1.0 HyprSettings.qml
 singleton SystemStats 1.0 SystemStats.qml
 singleton Welcome 1.0 Welcome.qml
 singleton Terminal 1.0 Terminal.qml
+singleton Performance 1.0 Performance.qml
+singleton NetworkState 1.0 NetworkState.qml

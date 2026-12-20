@@ -67,6 +67,8 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   czcionka, przezroczystość, kursor, karty i 6 stylów znaku zachęty z podglądem dla
   bash / zsh / fish / starship (zob. [Terminal (kitty) i znak zachęty](#terminal-kitty-i-znak-zachęty)).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
+- **Lekka**: panele ładowane dopiero przy otwarciu, próbkowanie tylko tego, co widać, i **tryb
+  oszczędny** (automatycznie na baterii) – zob. [Wydajność](#wydajność).
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
   14 wbudowanych (Catppuccin Mocha/Macchiato/Latte, Tokyo Night, Gruvbox Dark/Light, Nord, Rosé Pine,
@@ -672,6 +674,80 @@ hl.env("HYPRSHELL_REDUCE_MOTION", "1")
 hl.env("HYPRSHELL_REDUCE_TRANSPARENCY", "1")
 ```
 
+## Wydajność
+
+Powłoka stara się nie robić nic, czego nie widać:
+
+- **Panele nie istnieją, gdy są zamknięte.** Launcher, panel „Wygląd”, ustawienia, menu
+  zasilania, ściąga, panel boczny, panel multimediów, edycja pulpitu, OSD i powitanie są
+  ładowane przy otwarciu i zwalniane po animacji zamknięcia (`LazyLoader`); w panelu
+  ustawień największe sekcje („Okna”, „Terminal”) istnieją tylko, gdy są pokazane.
+- **Próbkowanie tylko dla widocznych odbiorców.** Statystyki systemu (`/proc`, czytane w
+  procesie, bez uruchamiania programów) działają tylko, gdy widać widżet systemu albo kartę
+  „System” w panelu bocznym – jedno wspólne próbkowanie dla wszystkich; `cava` tylko, gdy
+  widać wizualizer **i** coś gra; wszystko pauzuje, gdy okna zasłaniają pulpit.
+- **Mało procesów w tle.** Stan sieci przychodzi zdarzeniami z `nmcli monitor` (jeden proces
+  na całą powłokę zamiast `nmcli` co 5 s na każdym monitorze), jasność i temperatura są
+  czytane z `/sys` bez uruchamiania `brightnessctl` / `sh`; co 30 s zostaje tylko `df`.
+- **Obrazy dekodowane w potrzebnym rozmiarze.** Tapeta jest dekodowana raz na monitor w jego
+  rozdzielczości (stara jest zwalniana po przejściu), miniatury karuzeli mają 512 px
+  wysokości (wspólna pamięć podręczna), ostre podglądy tylko dla karty w środku.
+- **Cienie i maski tylko na widoku.** Miękki cień szklanego panelu (dwie warstwy poza
+  ekranem) istnieje tylko, gdy panel jest widoczny.
+
+### Tryb wydajności
+
+**Ustawienia** (`SUPER` + `,`) → **Pulpit** → **Wydajność**, klucz `performanceMode`:
+
+| Tryb | Co robi |
+|---|---|
+| **Auto** (`"auto"`, domyślnie) | na baterii (UPower) – oszczędny, na zasilaczu – pełny; przełącza się na żywo |
+| **Pełny** (`"balanced"`) | pełny wygląd: sprężyny, paralaksa, obracająca się płyta, cienie, wizualizer 60 kl./s |
+| **Oszczędny** (`"low"`) | jak `HYPRSHELL_REDUCE_MOTION` + `HYPRSHELL_REDUCE_TRANSPARENCY` (krótkie przenikania zamiast sprężyn, bez paralaksy i obracania płyty, tapeta zmienia się krótkim przenikaniem, panele prawie nieprzezroczyste); bez cieni paneli i kart, bez zanikających krawędzi list (launcher, teksty piosenek); wizualizer `cava` 30 kl./s; bez „oddychania” wizualizerów, gdy nic nie gra, i bez animowanego korektora na pasku; statystyki systemu co 5 s zamiast 1,5 s; miniatury tapet 360 px zamiast 512 px |
+
+Przełącznik **Oszczędzaj efekty Hyprlanda** (`hyprEcoManaged`, domyślnie wyłączony) dopisuje do
+generowanego `~/.config/hypr/hyprshell-settings.conf` / `.lua` (zob.
+[Przezroczystość okien](#przezroczystość-okien)) – **tylko gdy tryb oszczędny działa** –
+`decoration:blur:passes = 1` i wyłączenie cieni okien (`decoration:shadow:enabled = false`, na
+Hyprlandzie < 0.45 `decoration:drop_shadow = false`), a po powrocie do trybu pełnego usuwa
+je i przeładowuje Hyprlanda, więc wraca Twoja konfiguracja. Rozmycie i cienie liczy
+kompozytor, więc to one najbardziej obciążają słabe GPU.
+
+Szacunek (nie pomiar): miniatura 16:9 zdekodowana na 512 px wysokości to ok. 910 × 512 × 4 B ≈
+1,8 MiB tekstury, na 360 px – ok. 0,9 MiB; karuzela trzyma kilka–kilkanaście miniatur naraz.
+Rzeczywiste zużycie RAM / VRAM zależy od sterownika, liczby monitorów i widżetów –
+sprawdź je sam, np. `ps -o rss,cmd -C qs` albo `nvtop` / `intel_gpu_top`.
+
+### Wskazówki dla Hyprlanda
+
+Te opcje są w Twoim `hyprland.conf` (powłoka ich nie zmienia, poza przełącznikiem wyżej):
+
+```ini
+# hyprland.conf – słabsze GPU / bateria
+decoration {
+    blur {
+        passes = 1          # każdy przebieg rozmycia to kolejne renderowanie tła
+    }
+    shadow {
+        enabled = false     # Hyprland < 0.45: drop_shadow = false
+    }
+}
+misc {
+    vfr = true              # mniej klatek, gdy nic się nie zmienia (domyślnie włączone)
+}
+```
+
+- Ułamkowe skalowanie (np. `1.25`) kosztuje więcej niż całkowite (`1`, `2`) – przy
+  przycięciach spróbuj skali całkowitej i dostrój `uiScale` w powłoce.
+- Wyłączenie wizualizera (Ustawienia → Usługi) albo usunięcie widżetów wizualizera
+  zatrzymuje `cava` całkowicie.
+- `QT_QUICK_BACKEND=software` nie jest zalecane – rysowanie na CPU jest wolniejsze i nie
+  obsługuje efektów, z których korzysta powłoka.
+
+Sprawdzenie statyczne kodu pod kątem kosztownych wzorców (obrazy bez `sourceSize`, warstwy
+zawsze włączone, timery i animacje bez warunku widoczności, panele ładowane na stałe):
+`python3 tests/perf_audit.py -v`.
+
 ## Monitory pionowe i rozdzielczości
 
 hyprshell dopasowuje się do monitora, na którym jest – liczy się jego **logiczny** rozmiar,
@@ -791,7 +867,8 @@ Monitor / Wszystkie, grupowanie okien aplikacji).
 **Pulpit** – dock (domyślnie wyłączony) i jego autoukrywanie, „Widżety pulpitu: N · Dostosuj pulpit”
 (otwiera [edycję pulpitu](#edycja-pulpitu-i-widżety)), przycisk „Dostosuj pulpit” na pustym pulpicie
 (włącz / wyłącz), login GitHuba (gdy jest widżet GitHub) i grupa **O programie** – wersja (plik
-`VERSION`) i „Pokaż powitanie ponownie”.
+`VERSION`) i „Pokaż powitanie ponownie”, a także **Wydajność** – tryb Auto / Pełny / Oszczędny i
+„Oszczędzaj efekty Hyprlanda” (zob. [Wydajność](#wydajność)).
 **Usługi** – pogoda (włącz / wyłącz, miasto, jednostki), teksty piosenek (LRCLIB),
 wizualizer (cava).
 **Okna** – zaokrąglenie rogów, przezroczystość wszystkich okien i pojedynczych aplikacji,
@@ -987,6 +1064,8 @@ qs -c hyprshell ipc call settings path
 | `promptUserHost`, `promptGit`, `promptStatus`, `promptTime` | `false`, `true`, `true`, `false` | Elementy znaku zachęty: user@host, gałąź git, kolor statusu, godzina |
 | `promptPath` | `"short"` | Ścieżka: `"short"` (`~/…`), `"full"`, `"last"` (ostatni katalog) |
 | `wallpaperTransition` | `"zoom"` | Przejście przy zmianie tapety na pulpicie (karuzela, pokaz slajdów, IPC): `"zoom"` – nowa tapeta pojawia się, osiadając z 104 % do 100 %; `"fade"` – zwykłe przenikanie; `"wipe"` – koło rosnące od zastosowanej karty (z terminala / pokazu slajdów – od środka ekranu); `"none"` – bez animacji. Przy `HYPRSHELL_REDUCE_MOTION` zawsze krótkie przenikanie |
+| `performanceMode` | `"auto"` | Tryb wydajności: `"auto"` – oszczędny na baterii (UPower), pełny na zasilaczu; `"balanced"` – zawsze pełny; `"low"` – zawsze oszczędny (bez sprężyn, paralaksy i cieni, panele prawie nieprzezroczyste, wizualizer 30 kl./s, statystyki co 5 s, mniejsze miniatury) – zob. [Wydajność](#wydajność) |
+| `hyprEcoManaged` | `false` | W trybie oszczędnym także `decoration:blur:passes = 1` i wyłączone cienie okien w generowanym `hyprshell-settings.conf` / `.lua` |
 
 ### Pasek u dołu
 
@@ -1611,8 +1690,10 @@ Zależności apt nie są usuwane. Odinstalować można też z TUI (`./install.sh
   `brightnessctl set 5%+`; ewentualnie `sudo usermod -aG video $USER` i zaloguj się ponownie.
 - **Dwie tapety / tapeta nie zmienia się**: działa `hyprpaper`, `swww-daemon` lub `swaybg`
   (`pgrep -a 'hyprpaper|swww|swaybg'`) – zatrzymaj go i usuń z autostartu Hyprlanda.
-- **Sieć**: moduł korzysta z NetworkManagera (`nmcli`). Na systemach z samym
+- **Sieć**: moduł korzysta z NetworkManagera (`nmcli monitor` + `nmcli device`). Na systemach z samym
   `systemd-networkd` (np. serwerowe Ubuntu) wskaźnik nie pokaże danych.
+- **Wszystko nagle bez animacji i cieni**: na baterii działa tryb oszczędny (`performanceMode`
+  = `"auto"`). Ustawienia → Pulpit → Wydajność → **Pełny**, jeśli wolisz pełny wygląd zawsze.
 - **Blokada ekranu**: menu wywołuje `loginctl lock-session`, a gdy to nie zadziała –
   `hyprlock`. Na Ubuntu 25.x `hyprlock` nie jest w repo – skonfiguruj `hypridle`/inny locker.
 - **Błąd budowy „Qt … version 6.x”**: Twoja dystrybucja ma za stare Qt – patrz tabela wymagań.

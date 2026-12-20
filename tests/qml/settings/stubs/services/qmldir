@@ -2,3 +2,4 @@ singleton Settings 1.0 Settings.qml
 singleton ThemeService 1.0 ThemeService.qml
 singleton HyprSettings 1.0 HyprSettings.qml
 singleton Terminal 1.0 Terminal.qml
+singleton Performance 1.0 Performance.qml

@@ -29,13 +29,21 @@ Row {
             // Different period per bar so they don't move in lockstep.
             readonly property int period: 380 + (bar.index * 137) % 260
 
+            // Only while it can be seen; none in reduced motion / the low performance mode
+            // (static bars then) – an endless animation repaints the bar every frame.
             SequentialAnimation on height {
-                running: root.playing
+                running: root.playing && root.visible && !Theme.reduceMotion
                 loops: Animation.Infinite
                 NumberAnimation { to: root.maxHeight; duration: bar.period; easing.type: Easing.InOutSine }
                 NumberAnimation { to: root.maxHeight * 0.3; duration: bar.period * 0.8; easing.type: Easing.InOutSine }
                 NumberAnimation { to: root.maxHeight * 0.7; duration: bar.period * 0.6; easing.type: Easing.InOutSine }
                 NumberAnimation { to: 3; duration: bar.period * 0.7; easing.type: Easing.InOutSine }
+            }
+
+            // Reduced motion: still bars of different heights, so "playing" stays readable.
+            Binding on height {
+                when: root.playing && Theme.reduceMotion
+                value: root.maxHeight * [0.6, 1, 0.45, 0.8][bar.index % 4]
             }
 
             // Settle back down when playback stops.

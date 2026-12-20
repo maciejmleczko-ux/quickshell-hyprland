@@ -106,6 +106,10 @@ Singleton {
     property alias promptPath: adapter.promptPath              // "short" (~/…) | "full" | "last"
     // How the desktop changes wallpaper (modules/wallpaper/Background.qml): picker, slideshow, IPC.
     property alias wallpaperTransition: adapter.wallpaperTransition // "zoom" | "fade" | "wipe" | "none"
+    // Performance (services/Performance.qml, perf.js): "auto" = low on battery, "balanced", "low".
+    property alias performanceMode: adapter.performanceMode
+    // Low mode also lowers Hyprland's blur passes and turns window shadows off (HyprSettings).
+    property alias hyprEcoManaged: adapter.hyprEcoManaged
 
     // Defaults of the keys the settings panel can reset ("Przywróć domyślne").
     // Keep in sync with the JsonAdapter below.
@@ -127,7 +131,8 @@ Singleton {
         terminalCursor: "beam", terminalCursorBlink: true, terminalTabBar: "powerline",
         promptPreset: "minimal", promptEngine: "auto", promptUserHost: false, promptGit: true, promptStatus: true,
         promptTime: false, promptPath: "short",
-        wallpaperTransition: "zoom"
+        wallpaperTransition: "zoom",
+        performanceMode: "auto", hyprEcoManaged: false
     })
 
     // Set `keys` back to their defaults (objects are copied, so later edits don't touch `defaults`).
@@ -224,6 +229,8 @@ Singleton {
             property bool promptTime: false
             property string promptPath: "short"
             property string wallpaperTransition: "zoom"
+            property string performanceMode: "auto"
+            property bool hyprEcoManaged: false
         }
     }
 

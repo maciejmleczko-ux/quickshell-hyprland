@@ -89,6 +89,23 @@ Item {
             }
         }
 
+        function test_2b_eco_effects() {
+            // Opt-in only: the low mode alone leaves Hyprland's effects alone.
+            Performance.low = true;
+            wait(600);
+            verify(!/blur|shadow/.test(lastHyprWrite()[6]), lastHyprWrite()[6]);
+            Settings.hyprEcoManaged = true;
+            tryVerify(() => /^decoration:blur:passes = 1$/m.test(lastHyprWrite()[6]), 2000);
+            const w = lastHyprWrite();
+            verify(/^decoration:shadow:enabled = false$/m.test(w[6]), w[6]);
+            verify(/^hl\.config\(\{ decoration = \{ blur = \{ passes = 1 \}, shadow = \{ enabled = false \} \} \}\)$/m.test(w[8]), w[8]);
+            compare(w[9], "1");
+            // Back to the balanced profile: the user's own values return (file without them + reload).
+            Performance.low = false;
+            tryVerify(() => !/blur|shadow/.test(lastHyprWrite()[6]), 2000);
+            Settings.hyprEcoManaged = false;
+        }
+
         function test_3_terminal_apply() {
             ShellState.settingsSection = "terminal";
             // The first detection ran before initTestCase set the fake output.

@@ -1527,7 +1527,7 @@ Scope {
                         asynchronous: false
                         cache: true
                         smooth: true
-                        sourceSize.height: 512
+                        sourceSize.height: Theme.thumbHeight
                         source: Wallpaper.toUrl(morph.path)
                     }
                     Image {

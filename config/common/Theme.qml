@@ -92,12 +92,21 @@ Singleton {
     // ── Accessibility switches (environment, read at startup; restart qs) ──────────
     //   env = HYPRSHELL_REDUCE_MOTION,1        springs → short cross-fades, no scale / slide
     //   env = HYPRSHELL_REDUCE_TRANSPARENCY,1  glass panels almost opaque (alpha 0.97)
+    // The low performance mode (Settings.performanceMode, services/Performance.qml) turns
+    // both on as well, live.
     function envFlag(name: string): bool {
         const v = (Quickshell.env(name) ?? "").toString().trim().toLowerCase();
         return v !== "" && v !== "0" && v !== "false" && v !== "no" && v !== "off";
     }
-    readonly property bool reduceMotion: root.envFlag("HYPRSHELL_REDUCE_MOTION")
-    readonly property bool reduceTransparency: root.envFlag("HYPRSHELL_REDUCE_TRANSPARENCY")
+    readonly property bool envReduceMotion: root.envFlag("HYPRSHELL_REDUCE_MOTION")
+    readonly property bool envReduceTransparency: root.envFlag("HYPRSHELL_REDUCE_TRANSPARENCY")
+    readonly property bool reduceMotion: root.envReduceMotion || Performance.reduceMotion
+    readonly property bool reduceTransparency: root.envReduceTransparency || Performance.reduceTransparency
+    // Performance knobs (services/Performance.qml): glass shadows (GlassPanel) and the decode
+    // height of the wallpaper carousel thumbnails (CarouselCard + the picker's apply morph –
+    // both must use the same value, so the morph gets the thumbnail from the pixmap cache).
+    readonly property bool shadows: Performance.shadows
+    readonly property int thumbHeight: Performance.thumbHeight
 
     // ── Geometry ────────────────────────────────────────────
     // Bar style (Settings.barStyle): "flat" = edge-to-edge bar, "island" = floating pill.

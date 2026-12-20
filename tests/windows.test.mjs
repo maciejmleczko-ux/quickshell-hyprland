@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const path = (p) => fileURLToPath(new URL(p, import.meta.url));
 const src = readFileSync(path("../config/services/windows.js"), "utf8").replace(/^\.pragma library.*$/m, "");
 const names = ["newRuleSyntax", "validClass", "classRegex", "normalizeRules", "setRule", "removeRule", "opacityValue",
-    "confFile", "luaFile", "setpropBatch"];
+    "confFile", "luaFile", "setpropBatch", "versionAtLeast", "ecoEntries"];
 const W = new Function(src + "\nreturn {" + names.join(",") + "};")();
 
 test("rule syntax by Hyprland version", () => {
@@ -69,4 +69,22 @@ test("setprop live preview: only hex addresses, both property spellings", () => 
     assert.match(b, /alphainactive 0.7/);
     assert.doesNotMatch(b, /rm/);
     assert.equal(W.setpropBatch([], 1, 1), "");
+});
+
+test("low performance mode effects (eco)", () => {
+    assert.equal(W.versionAtLeast("v0.45.0", 0, 45), true);
+    assert.equal(W.versionAtLeast("0.44.1", 0, 45), false);
+    assert.equal(W.versionAtLeast("1.0", 0, 45), true);
+    assert.equal(W.versionAtLeast("", 0, 45), true);
+    assert.deepEqual(W.ecoEntries("v0.53.1"), [["blur:passes", "1"], ["shadow:enabled", "false"]]);
+    assert.deepEqual(W.ecoEntries("v0.41.2"), [["blur:passes", "1"], ["drop_shadow", "false"]]);
+    const base = { name: "xshell", rounding: null, opacity: null, dim: null, rules: [] };
+    const conf = W.confFile(Object.assign({ eco: { versionTag: "v0.53.1" } }, base));
+    assert.match(conf, /^decoration:blur:passes = 1$/m);
+    assert.match(conf, /^decoration:shadow:enabled = false$/m);
+    assert.doesNotMatch(W.confFile(base), /blur|shadow/);
+    assert.match(W.confFile(Object.assign({ eco: { versionTag: "0.41.2" } }, base)), /^decoration:drop_shadow = false$/m);
+    const lua = W.luaFile(Object.assign({ eco: { versionTag: "v0.55.0" } }, base));
+    assert.match(lua, /^hl\.config\(\{ decoration = \{ blur = \{ passes = 1 \}, shadow = \{ enabled = false \} \} \}\)$/m);
+    assert.doesNotMatch(W.luaFile(base), /blur|shadow/);
 });

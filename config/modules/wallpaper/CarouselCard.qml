@@ -10,7 +10,8 @@ import "carousel.js" as CM
 // counter-sheared (it leans with the card, like a printed slat).
 //
 // Side cards (t ≥ 1) are dimmed; the focused card (t → 0) gets a sharper, screen-sized
-// decode on top of the shared 512 px thumbnail once the deck has come to rest.
+// decode on top of the shared thumbnail (Theme.thumbHeight: 512 px, 360 px in the low
+// performance mode) once the deck has come to rest.
 // Dimming, the shadow's depth and the parallax of the picture follow t / offset
 // continuously (carousel.js dimAt / liftAt / parallaxAt), so they track the deck's motion
 // exactly; only hover and press have their own short animations. The carousel sets the
@@ -84,9 +85,9 @@ Item {
             asynchronous: true
             cache: true
             smooth: true
-            // Only the height: the whole image is decoded (512 px tall) so the same
+            // Only the height: the whole image is decoded (Theme.thumbHeight px tall) so the same
             // cached thumbnail serves a narrow side slat and the wide centre card.
-            sourceSize.height: 512
+            sourceSize.height: Theme.thumbHeight
             source: Wallpaper.toUrl(card.path)
             opacity: status === Image.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.animMs } }

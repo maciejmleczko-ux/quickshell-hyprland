@@ -11,6 +11,8 @@ import "windows.js" as Win
 //   opacity           decoration:active/inactive/fullscreen_opacity (Settings.windowOpacityManaged)
 //   dim inactive      decoration:dim_inactive + dim_strength    (Settings.windowDimManaged)
 //   per-app opacity   window rules, Settings.windowAppOpacity   [{ class, active, inactive, opaqueFullscreen }]
+//   eco effects       decoration:blur:passes 1 + shadows off, only while the low performance
+//                     mode is active (Performance.low) and Settings.hyprEcoManaged is on
 //
 // One mechanism for all of them: a generated include, rewritten atomically and followed by
 // `hyprctl reload` (services/windows.js builds the text):
@@ -50,6 +52,7 @@ Singleton {
     readonly property bool dimInactive: Settings.windowDimInactive === true
     readonly property real dimStrength: Math.max(0, Math.min(1, Number(Settings.windowDimStrength) || 0))
     readonly property var appRules: Win.normalizeRules(Settings.windowAppOpacity)
+    readonly property bool eco: Settings.hyprEcoManaged === true && Performance.low
 
     // Hyprland's current values (hyprctl getoption), shown while an option is not managed.
     // -1 = unknown (Lua mode may not answer).
@@ -154,6 +157,9 @@ Singleton {
             m.dim_inactive = root.dimInactive ? "true" : "false";
             m.dim_strength = root.dimStrength;
         }
+        if (root.eco) {
+            for (const [k, v] of Win.ecoEntries(root.versionTag)) m[k] = v;
+        }
         return m;
     }
 
@@ -165,7 +171,8 @@ Singleton {
                 ? { active: root.activeOpacity, inactive: root.inactiveOpacity, fullscreen: root.fullscreenOpacity } : null,
             dim: root.dimManaged ? { enabled: root.dimInactive, strength: root.dimStrength } : null,
             rules: root.appRules,
-            newSyntax: root.newRuleSyntax
+            newSyntax: root.newRuleSyntax,
+            eco: root.eco ? { versionTag: root.versionTag } : null
         };
     }
 

@@ -8,10 +8,16 @@ import Quickshell.Io
 // it becomes live (desktop not covered by windows, or the editor is open) and release()
 // when it stops – the same pattern as Cava.
 //
+// Consumers: the desktop widgets and the sidebar's "System" page – one sampler for all.
+//
 //   every 1.5 s  /proc/stat (CPU), /proc/meminfo, /proc/net/dev, /proc/uptime, /proc/loadavg
+//                (5 s in the low performance mode, services/Performance.qml)
 //   every 5 s    CPU temperature (hwmon coretemp / k10temp / zenpower / cpu_thermal, else
 //                x86_pkg_temp, else the hottest thermal zone; hasTemp = false when none)
 //   every 30 s   `df` of the watched mount points, battery (/sys/class/power_supply/BAT*)
+// Everything but `df` is read in-process (FileView): the temperature sensor and the battery
+// are looked up once by a small shell probe, then their sysfs files are re-read directly –
+// no process is spawned per sample.
 Singleton {
     id: root
 
@@ -77,7 +83,7 @@ Singleton {
     onActiveChanged: if (root.active) { root._prevNet = null; }
 
     Timer {
-        interval: 1500
+        interval: Performance.statsMs > 0 ? Performance.statsMs : 1500
         repeat: true
         running: root.active
         triggeredOnStart: true
@@ -94,7 +100,10 @@ Singleton {
         repeat: true
         running: root.active
         triggeredOnStart: true
-        onTriggered: if (!tempProc.running) tempProc.running = true
+        onTriggered: {
+            if (root.tempPath !== "") tempFile.reload();
+            else if (!root.tempProbed && !tempProbe.running) tempProbe.running = true;
+        }
     }
     Timer {
         interval: 30000
@@ -103,7 +112,8 @@ Singleton {
         triggeredOnStart: true
         onTriggered: {
             root.runDf();
-            if (!batProc.running) batProc.running = true;
+            if (root.batPath !== "") { batCapFile.reload(); batStatusFile.reload(); }
+            else if (!root.batProbed && !batProbe.running) batProbe.running = true;
         }
     }
 
@@ -179,37 +189,72 @@ Singleton {
         onLoaded: root.load = loadFile.text().split(" ").slice(0, 3).join("  ")
     }
 
+    // ── Temperature: probe once for the sensor file, then read it directly ──
+    property string tempPath: ""
+    property bool tempProbed: false
+    function setTemp(raw: string): void {
+        const v = parseInt(String(raw).trim(), 10);
+        if (isNaN(v) || v <= 0) { root.temp = -1; root.hasTemp = false; return; }
+        root.temp = v / 1000;
+        root.hasTemp = true;
+        root.tempHistory = root.push(root.tempHistory, root.temp);
+    }
     Process {
-        id: tempProc
+        id: tempProbe
+        // Prints the path of the CPU temperature file (m°C), or nothing.
         command: ["sh", "-c",
             "for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); "
-            + "case \"$n\" in coretemp|k10temp|zenpower|cpu_thermal|soc_thermal) cat \"$h/temp1_input\" 2>/dev/null && exit 0;; esac; done; "
-            + "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat \"$z/type\" 2>/dev/null)\" = x86_pkg_temp ] && cat \"$z/temp\" && exit 0; done; "
-            + "cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -n1"]
+            + "case \"$n\" in coretemp|k10temp|zenpower|cpu_thermal|soc_thermal) [ -r \"$h/temp1_input\" ] && echo \"$h/temp1_input\" && exit 0;; esac; done; "
+            + "for z in /sys/class/thermal/thermal_zone*; do [ \"$(cat \"$z/type\" 2>/dev/null)\" = x86_pkg_temp ] && echo \"$z/temp\" && exit 0; done; "
+            + "best=; max=-1; for z in /sys/class/thermal/thermal_zone*/temp; do v=$(cat \"$z\" 2>/dev/null) || continue; "
+            + "[ \"$v\" -gt \"$max\" ] 2>/dev/null && max=$v && best=$z; done; [ -n \"$best\" ] && echo \"$best\""]
         stdout: StdioCollector {
             onStreamFinished: {
-                const v = parseInt(this.text.trim(), 10);
-                if (isNaN(v) || v <= 0) { root.temp = -1; root.hasTemp = false; return; }
-                root.temp = v / 1000;
-                root.hasTemp = true;
-                root.tempHistory = root.push(root.tempHistory, root.temp);
+                root.tempProbed = true;
+                root.tempPath = this.text.trim().split("\n")[0] || "";
+                if (root.tempPath === "") { root.temp = -1; root.hasTemp = false; }
             }
         }
     }
+    FileView {
+        id: tempFile
+        path: root.tempPath
+        printErrors: false
+        onLoaded: root.setTemp(tempFile.text())
+        // Sensor gone (driver reloaded …): look it up again on the next tick.
+        onLoadFailed: { root.tempPath = ""; root.tempProbed = false; }
+    }
+
+    // ── Battery: probe once for the BAT* directory, then read capacity + status ──
+    property string batPath: ""
+    property bool batProbed: false
     Process {
-        id: batProc
-        command: ["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -r \"$b/capacity\" ] && "
-            + "printf '%s %s\\n' \"$(cat \"$b/capacity\")\" \"$(cat \"$b/status\" 2>/dev/null | tr ' ' _)\" && exit 0; done; exit 1"]
+        id: batProbe
+        command: ["sh", "-c", "for b in /sys/class/power_supply/BAT*; do [ -r \"$b/capacity\" ] && echo \"$b\" && exit 0; done; exit 0"]
         stdout: StdioCollector {
             onStreamFinished: {
-                const p = this.text.trim().split(/\s+/);
-                const c = parseInt(p[0], 10);
-                root.hasBattery = !isNaN(c);
-                if (!root.hasBattery) return;
-                root.battery = Math.max(0, Math.min(1, c / 100));
-                root.batteryStatus = (p[1] || "").replace(/_/g, " ");
+                root.batProbed = true;
+                root.batPath = this.text.trim().split("\n")[0] || "";
+                root.hasBattery = root.batPath !== "";
             }
         }
+    }
+    FileView {
+        id: batCapFile
+        path: root.batPath !== "" ? root.batPath + "/capacity" : ""
+        printErrors: false
+        onLoaded: {
+            const c = parseInt(batCapFile.text().trim(), 10);
+            root.hasBattery = !isNaN(c);
+            if (root.hasBattery) root.battery = Math.max(0, Math.min(1, c / 100));
+        }
+        onLoadFailed: { root.batPath = ""; root.batProbed = false; root.hasBattery = false; }
+    }
+    FileView {
+        id: batStatusFile
+        path: root.batPath !== "" ? root.batPath + "/status" : ""
+        printErrors: false
+        onLoaded: root.batteryStatus = batStatusFile.text().trim()
     }
     Process {
         id: dfProc

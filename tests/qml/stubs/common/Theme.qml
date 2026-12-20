@@ -3,6 +3,9 @@ import QtQuick
 QtObject {
     property bool reduceMotion: false
     property bool reduceTransparency: false
+    property bool envReduceMotion: false
+    property bool shadows: true
+    property int thumbHeight: 512
     property int radius: 14
     property int animMs: 180
     property int pressMs: 100
