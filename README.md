@@ -10,11 +10,22 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 
 ## Funkcje
 
-- **Pasek jako dynamiczna wyspa** (na każdym monitorze): pływająca pigułka u góry
-  ekranu z obszarami roboczymi, tytułem okna, zegarem, mini-odtwarzaczem (MPRIS),
-  trayem, głośnością (PipeWire), siecią (`nmcli`), baterią (UPower), DND i przyciskiem
-  zasilania. Płynnie zmienia kształt w rozwinięty odtwarzacz, podgląd powiadomienia
-  albo wskaźnik głośności/jasności.
+- **Pasek z dynamiczną wyspą** (na każdym monitorze) w dwóch stylach
+  (`barStyle` w [settings.json](#ustawienia-settingsjson)): **płaski** (domyślny) – pasek
+  od krawędzi do krawędzi, którego środek (zegar, minutnik, pogoda) jest wyspą, albo
+  **wyspa** – pływająca pigułka z całym paskiem. U góry albo u dołu ekranu
+  (`barPosition`). Obszary robocze, tytuł okna, mini-odtwarzacz (MPRIS), tray, układ
+  klawiatury, Bluetooth, głośność (PipeWire), sieć (`nmcli`), bateria (UPower), DND
+  i zasilanie. Wyspa płynnie zmienia kształt w rozwinięty odtwarzacz, kartę pogody,
+  podgląd powiadomienia albo wskaźnik głośności/jasności.
+- **Pogoda** na pasku i w karcie na wyspie (Open-Meteo, bez klucza API, zob. [Pogoda](#pogoda)).
+- **Panel boczny** z narzędziami: minutnik, stoper, Pomodoro, notatki, kalendarz,
+  monitor systemu (zob. [Panel boczny](#panel-boczny)).
+- **Widżety pulpitu**: zegar analogowy i kalendarz kontrybucji GitHub, przeciągane myszą
+  (zob. [Widżety pulpitu](#widżety-pulpitu)).
+- **Panel multimediów**: winyl z okładką, pasek przewijania, korektor (cava) i
+  zsynchronizowane teksty piosenek (zob. [Panel multimediów](#panel-multimediów)).
+- **Dock** z przypiętymi i uruchomionymi aplikacjami, z autoukrywaniem (zob. [Dock](#dock)).
 - **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`), ikonami aplikacji
   (oryginalne ikony aplikacji, zapasowo kafelek z inicjałem) i kategorią.
 - **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
@@ -23,7 +34,8 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 - **Menu zasilania**: blokada (`loginctl lock-session` / `hyprlock`), wylogowanie,
   uśpienie, restart, wyłączenie (`systemctl`).
 - **Tapety** rysowane przez samą powłokę (bez `swww`/`hyprpaper`) z płynnym przejściem
-  i **menedżerem tapet** (siatka miniatur, podgląd, filtr, losowanie).
+  i **karuzelą tapet** (podgląd na żywo, siatka, filtr kolorów, ostatnio używane,
+  wyszukiwanie, pokaz slajdów – zob. [Tapety](#tapety)).
 - **Szkło i animacje w stylu Apple**: launcher, panel „Wygląd”, menu zasilania i ściąga
   wyrastają z wyspy i chowają się z powrotem do niej (sprężyny, przerywalne w połowie),
   półprzezroczyste panele z rozmyciem tła, czcionka Inter (zob. [Wygląd i animacje](#wygląd-i-animacje)).
@@ -54,10 +66,12 @@ Możesz jednak zainstalować Quickshell samodzielnie i użyć `./install.sh --no
 
 Instalowane zależności (apt): moduły QML Qt 6 (`qml6-module-qtquick*`,
 `qml6-module-qtquick-effects`, `qml6-module-qt5compat-graphicaleffects`, …), `qt6-wayland`,
-`pipewire`, `wireplumber`, `upower`, `network-manager`, `brightnessctl`, czcionki
+`qml6-module-qtquick-shapes`, `pipewire`, `wireplumber`, `upower`, `network-manager`,
+`brightnessctl`, `bluez` (Bluetooth), `libnotify-bin` (`notify-send` – minutniki),
+`sound-theme-freedesktop` (dźwięk minutnika), `cava` (korektor), czcionki
 `fonts-inter` (tekst interfejsu) i `fonts-jetbrains-mono`, motywy ikon
 (`papirus-icon-theme`, `adwaita-icon-theme`, `hicolor-icon-theme`), opcjonalnie
-`hyprlock`, `hyprland` (gdy go brak, a jest w repo) oraz – przy budowie ze źródeł –
+`pipewire-bin` (`pw-play`), `zenity` (okno wyboru pliku `.lrc`), `hyprlock`, `hyprland` (gdy go brak, a jest w repo) oraz – przy budowie ze źródeł –
 nagłówki Qt (w tym prywatne), `cmake`, `ninja-build`, `libcli11-dev`, `libpipewire-0.3-dev`,
 `libpam0g-dev`, `libpolkit-agent-1-dev`, `libjemalloc-dev`, `libgbm-dev`, `libvulkan-dev` itd.
 Dodatkowo do `~/.local/share/fonts` pobierany jest **JetBrainsMono Nerd Font** (ikony).
@@ -156,6 +170,7 @@ w `config/modules/cheatsheet/Cheatsheet.qml` – zmieniając skrót, popraw wszy
 | `SUPER` + `SHIFT` + `W` | Losowa tapeta |
 | `SUPER` + `CTRL` + `W` | Następna tapeta |
 | `SUPER` + `CTRL` + `SHIFT` + `W` | Poprzednia tapeta |
+| `SUPER` + `CTRL` + `ALT` + `W` | Pokaz slajdów tapet – włącz / wyłącz |
 
 **Powiadomienia**
 
@@ -180,16 +195,36 @@ w `config/modules/cheatsheet/Cheatsheet.qml` – zmieniając skrót, popraw wszy
 | `XF86AudioMicMute` / `SUPER` + `ALT` + `SHIFT` + `M` | Wycisz mikrofon (domyślne źródło PipeWire) |
 | `XF86MonBrightnessUp` / `SUPER` + `ALT` + `SHIFT` + `↑` | Jaśniej |
 | `XF86MonBrightnessDown` / `SUPER` + `ALT` + `SHIFT` + `↓` | Ciemniej |
+| `SUPER` + `O` | Panel multimediów |
+| `SUPER` + `SHIFT` + `O` | Panel multimediów – karta „Tekst” |
 
 Klawisze `XF86…` działają też przy zablokowanym ekranie; głośność i jasność powtarzają się
 przy przytrzymaniu klawisza.
 
-**Wyspa (górny pasek)**
+**Wyspa (pasek)**
 
 | Skrót | Akcja |
 |---|---|
 | `SUPER` + `I` | Rozwiń / zwiń odtwarzacz na wyspie (monitor z fokusem) |
-| `SUPER` + `SHIFT` + `B` | Ukryj / pokaż pasek (zwalnia miejsce u góry; podglądy dalej się pojawiają) |
+| `SUPER` + `SHIFT` + `B` | Ukryj / pokaż pasek (zwalnia miejsce; podglądy dalej się pojawiają) |
+| `SUPER` + `ALT` + `W` | Karta pogody na wyspie |
+
+**Narzędzia**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `A` | Panel boczny |
+| `SUPER` + `SHIFT` + `A` | Panel boczny – notatki |
+| `SUPER` + `CTRL` + `A` | Panel boczny – kalendarz |
+| `SUPER` + `ALT` + `P` | Pomodoro: start / pauza |
+| `SUPER` + `ALT` + `S` | Stoper: start / pauza |
+| `SUPER` + `CTRL` + `P` | Minutnik 25 min (od nowa) |
+
+**Dock**
+
+| Skrót | Akcja |
+|---|---|
+| `SUPER` + `SHIFT` + `D` | Pokaż / ukryj dock (`dockEnabled`) |
 
 **System**
 
@@ -212,9 +247,11 @@ przypadkiem) – jeśli chcesz, dodaj je w swoim `hyprland.conf`, np.
 `bind = SUPER CTRL SHIFT, P, exec, qs -c hyprshell ipc call power shutdown`.
 
 **Konflikty**: skróty nie pokrywają się z domyślną konfiguracją Hyprlanda (`SUPER` + `Q`,
-`C`, `M`, `E`, `V`, `R`, `P`, `J`, `S`, strzałki, `1`–`0`). Jeśli w Twoim configu
-`SUPER` + `SPACE`, `SUPER` + `SHIFT` + `R` (np. submapa zmiany rozmiaru) albo
-`SUPER` + `ALT` + strzałki są już zajęte, Hyprland wykona obie akcje – usuń jeden z bindów.
+`C`, `M`, `E`, `V`, `R`, `P`, `J`, `S`, strzałki, `1`–`0`) – dlatego panel multimediów
+ma `SUPER` + `O`, a nie `SUPER` + `M` (wyjście z Hyprlanda). Jeśli w Twoim configu
+`SUPER` + `SPACE`, `SUPER` + `A`, `SUPER` + `O`, `SUPER` + `SHIFT` + `R` (np. submapa
+zmiany rozmiaru) albo `SUPER` + `ALT` + strzałki są już zajęte, Hyprland wykona obie
+akcje – usuń jeden z bindów.
 W **launcherze** działa: pisanie – szukaj, `↑`/`↓`/`Tab` – wybór, `PgUp`/`PgDn`, `Enter` –
 uruchom, `Esc` – zamknij.
 
@@ -260,7 +297,7 @@ i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instal
 
 ## Wygląd i animacje
 
-**Wszystko wychodzi z wyspy.** Launcher (arkusz tuż pod wyspą), panel „Wygląd”, menu
+**Wszystko wychodzi z wyspy.** Launcher (arkusz tuż pod paskiem), panel „Wygląd”, menu
 zasilania i ściąga skalują się (0.94 → 1) i pojawiają z dolnej krawędzi wyspy, a przy
 zamykaniu wracają do niej tą samą drogą. Animacje to sprężyny (krytycznie tłumione dla
 paneli, z lekkim odbiciem tylko dla samej wyspy) – zaczynają od bieżącego stanu, więc
@@ -274,14 +311,15 @@ warstw z `hyprshell.conf` / `hyprshell.lua`:
 
 ```ini
 # hyprland.conf (Hyprland 0.53+)
-layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$, blur on, ignore_alpha 0.5, no_anim on
+layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$, blur on, ignore_alpha 0.5, no_anim on
+layerrule = match:namespace ^hyprshell-widgets$, no_anim on
 ```
 
 ```lua
 -- hyprland.lua (Hyprland 0.55+)
 hl.layer_rule({
     name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$" },
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
@@ -292,7 +330,9 @@ hl.layer_rule({
 okna, przyciemnienie (alfa 0.35) ani cień. Rozmycie musi być włączone w Hyprlandzie
 (`decoration { blur { enabled = true } }` – domyślnie jest). Przestrzenie nazw warstw:
 `hyprshell-island`, `hyprshell-launcher`, `hyprshell-appearance`, `hyprshell-power`,
-`hyprshell-cheatsheet`, `hyprshell-notifications`, `hyprshell-osd` (`hyprctl layers`).
+`hyprshell-cheatsheet`, `hyprshell-notifications`, `hyprshell-osd`, `hyprshell-sidebar`,
+`hyprshell-media`, `hyprshell-dock`, `hyprshell-widgets`, `hyprshell-wallpaper`
+(`hyprctl layers`).
 
 **Typografia.** Tekst interfejsu: **Inter** (`fonts-inter`), z wagą (Medium/DemiBold) do
 budowania hierarchii i ciaśniejszym odstępem liter w dużych rozmiarach. Ikony Nerd Font,
@@ -385,6 +425,167 @@ nie wystarczy: wyloguj się i zaloguj ponownie (albo `qs -c hyprshell kill`, a p
 domyślnie 1.0 (`Theme.uiScale` w `common/Theme.qml`). Większy `uiScale` wcześniej
 przełącza wyspę w węższy tryb (progi są dzielone przez `uiScale`).
 
+## Ustawienia (settings.json)
+
+Opcje modułów są w `~/.config/hyprshell/settings.json` (z `$XDG_CONFIG_HOME`, jeśli jest
+ustawione). Plik powstaje z wartościami domyślnymi przy pierwszym starcie, nie jest
+nadpisywany przy reinstalacji, a zmiany zapisane ręcznie są stosowane od razu. Można je też
+zmieniać przez IPC (wartość w JSON; zwykły tekst jest przyjmowany jako napis):
+
+```bash
+qs -c hyprshell ipc call settings set barStyle '"island"'
+qs -c hyprshell ipc call settings set barPosition bottom
+qs -c hyprshell ipc call settings set weatherCity '"Kraków"'
+qs -c hyprshell ipc call settings get dockPinned
+qs -c hyprshell ipc call settings path
+```
+
+| Klucz | Domyślnie | Znaczenie |
+|---|---|---|
+| `barStyle` | `"flat"` | `"flat"` – pasek od krawędzi do krawędzi (wysokość 32 px), środek jest wyspą; `"island"` – pływająca pigułka (34 px, 6 px od krawędzi) |
+| `barPosition` | `"top"` | `"top"` lub `"bottom"` – krawędź ekranu z paskiem (zob. [Pasek u dołu](#pasek-u-dołu)) |
+| `showSeconds` | `true` | Sekundy w zegarze na pasku i wskazówka sekundowa zegara na pulpicie |
+| `workspaceCount` | `6` | Liczba stałych obszarów roboczych na pasku (inne zajęte też są widoczne) |
+| `weatherEnabled` | `true` | Pogoda na pasku i karta pogody |
+| `weatherCity` | `""` | Miejscowość; pusta = przybliżona lokalizacja z adresu IP |
+| `weatherUnits` | `"metric"` | `"metric"` (°C) lub `"imperial"` (°F) |
+| `dockEnabled` | `true` | Dock (`SUPER` + `SHIFT` + `D` przełącza) |
+| `dockAutoHide` | `true` | Autoukrywanie docka; wyłączone – dock rezerwuje miejsce |
+| `dockPinned` | `["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]` | Przypięte aplikacje – id plików `.desktop` (bez `.desktop`) |
+| `clockWidget` | `{ "enabled": true, "x": 0.72, "y": 0.22 }` | Zegar na pulpicie; `x`/`y` – lewy górny róg jako ułamek ekranu (0–1) |
+| `githubWidget` | `{ "enabled": false, "x": 0.55, "y": 0.12 }` | Karta kontrybucji GitHub na pulpicie |
+| `githubUser` | `""` | Nazwa użytkownika GitHub dla karty |
+| `pomodoroWork` | `25` | Pomodoro: praca (min) |
+| `pomodoroShortBreak` | `5` | Pomodoro: krótka przerwa (min) |
+| `pomodoroLongBreak` | `15` | Pomodoro: długa przerwa (min) |
+| `lyricsEnabled` | `true` | Pobieranie tekstów z LRCLIB (zob. [Teksty piosenek i prywatność](#teksty-piosenek-i-prywatność)) |
+| `visualizerEnabled` | `true` | Korektor / widmo z `cava` w panelu multimediów |
+
+### Pasek u dołu
+
+Z `barPosition: "bottom"` pasek, wyspa (rośnie w górę), tray (menu otwierają się w górę),
+panel multimediów (nad lewym końcem paska), panel boczny i dock (nad paskiem) dopasowują się
+same, a powiadomienia przenoszą się do prawego górnego rogu (12 px od krawędzi).
+Ograniczenia: launcher i karta „Motywy” panelu „Wygląd” zostają u góry ekranu i wyrastają
+ze swojej górnej krawędzi, a nie z paska; menu zasilania i ściąga (wyśrodkowane) wyrastają
+z paska, ale wjeżdżają lekko z góry; pasek narzędzi karuzeli tapet jest u góry, a podpowiedzi
+klawiszy u dołu – nad paskiem (karuzela zakrywa cały ekran).
+
+## Pogoda
+
+Bieżąca pogoda na pasku (ikona i temperatura) i karta z prognozą na 3 dni na wyspie
+(klik w pogodę na pasku albo `SUPER` + `ALT` + `W`). Dane: [Open-Meteo](https://open-meteo.com)
+(bez klucza API), odświeżane co 15 min (po błędzie wcześniej); ostatni wynik jest
+zapisywany w `~/.local/state/hyprshell/weather.json` i pokazywany od razu po starcie.
+
+**Lokalizacja i prywatność**: gdy `weatherCity` jest ustawione, nazwa miejscowości trafia
+do wyszukiwarki geograficznej Open-Meteo. Gdy jest puste, przybliżona lokalizacja jest
+ustalana z publicznego adresu IP przez [GeoJS](https://www.geojs.io) (`get.geojs.io`),
+a zapasowo [ipapi.co](https://ipapi.co) – oba serwisy widzą Twój adres IP. Żeby tego
+uniknąć, ustaw `weatherCity`. Open-Meteo dostaje tylko współrzędne. Pogodę wyłącza
+`weatherEnabled: false`.
+
+```bash
+qs -c hyprshell ipc call weather toggle    # karta pogody na wyspie
+qs -c hyprshell ipc call weather refresh
+qs -c hyprshell ipc call weather status
+```
+
+## Panel boczny
+
+`SUPER` + `A` (albo przycisk na lewym końcu paska) wysuwa z lewej krawędzi szklany panel
+z narzędziami – pasek ikon przy krawędzi przełącza je:
+
+- **Czas** – *Minutnik*, *Stoper* (z międzyczasami) i *Pomodoro* (czasy z
+  `pomodoroWork`/`pomodoroShortBreak`/`pomodoroLongBreak`). Działający minutnik widać na
+  pasku. Czas płynie także przy przeładowaniu lub wyłączonej powłoce (stan w
+  `~/.local/state/hyprshell/timers.json`); koniec sygnalizuje powiadomienie (`notify-send`)
+  i dźwięk (`pw-play`/`paplay`, motyw `sound-theme-freedesktop`).
+- **Notatki** – szybkie notatki z odhaczaniem, w `~/.local/state/hyprshell/notes.json`.
+- **Kalendarz** – miesiąc z numerami tygodni i polskimi świętami.
+- **System** – procesor, pamięć, dysk `/`, temperatura i czas pracy (odświeżane tylko,
+  gdy karta jest otwarta).
+
+Klawisze: `Esc` – zamknij, `Ctrl` + `1`…`4` – narzędzie, `Tab` / `Shift` + `Tab` – karta
+„Czasu”; w „Czasie”: `Spacja` start/pauza, `R` reset, `L` międzyczas, `S` pomiń fazę
+Pomodoro, `↑`/`↓` ±1 min i `E` edycja minutnika; w kalendarzu `←`/`→`, `PgUp`/`PgDn`
+– miesiąc, `Home` – dziś; w notatkach pisanie trafia do pola nowej notatki.
+
+## Widżety pulpitu
+
+Na warstwie pod oknami (nad tapetą): **zegar analogowy** i **kalendarz kontrybucji GitHub**.
+Włącza się je w `settings.json` (`clockWidget.enabled`, `githubWidget.enabled`).
+**Przeciągnij** widżet myszą, żeby go przesunąć – pozycja zapisuje się w `settings.json`
+po puszczeniu. Rozmiar dopasowuje się do monitora (także pionowego).
+
+Karta GitHub pokazuje publiczny kalendarz kontrybucji użytkownika `githubUser` (nazwę można
+też wpisać w samej karcie) – pobierany ze strony
+`https://github.com/users/<nazwa>/contributions`, **bez tokena i bez API** (widać tylko
+publiczne kontrybucje). Wyniki są zapisywane w `~/.local/state/hyprshell/github-<nazwa>-<rok>.json`;
+bieżący rok jest odświeżany co kilka godzin.
+
+```bash
+qs -c hyprshell ipc call github setUser octocat
+qs -c hyprshell ipc call github setYear 2025
+qs -c hyprshell ipc call github refresh
+```
+
+## Panel multimediów
+
+`SUPER` + `O` (albo klik w okładkę / tytuł na pasku) otwiera duży panel odtwarzacza
+w rogu ekranu przy lewym końcu paska: kręcący się winyl z okładką i pierścieniem widma,
+tytuł, pasek przewijania, sterowanie, a pod spodem karty **Korektor** (widmo z `cava`,
+tylko gdy coś gra i `visualizerEnabled`) i **Tekst** (zsynchronizowany tekst piosenki;
+`SUPER` + `SHIFT` + `O` otwiera od razu tę kartę).
+
+Klawisze: `Spacja`/`K` – odtwarzaj/pauza, `←`/`→` (`J`/`L`) – ±5 s (`Shift`: 15 s),
+`↑`/`↓` – głośność, `N`/`P` – następny/poprzedni, `Tab` – karta, `S` – losowo,
+`R` – powtarzanie (w karcie „Tekst”: wczytaj tekst ponownie), `[` / `]` – tekst
+wcześniej/później, `O` – wybierz plik `.lrc`, `M` – wycisz, `Esc` – zamknij.
+
+### Teksty piosenek i prywatność
+
+Kolejność szukania tekstu przy każdej zmianie utworu:
+
+1. plik wybrany ręcznie dla tego utworu (`O` w panelu albo `ipc call lyrics load <ścieżka>`),
+2. lokalne pliki `.lrc`: `~/Music/Lyrics/` i `~/Muzyka/Lyrics/` (`<wykonawca> - <tytuł>.lrc`
+   albo `<tytuł>.lrc`) oraz obok lokalnego pliku utworu (`piosenka.flac` → `piosenka.lrc`),
+3. pamięć podręczna `~/.cache/hyprshell/lyrics/`,
+4. [LRCLIB](https://lrclib.net) (bez klucza API) – **tylko gdy `lyricsEnabled` jest
+   włączone**, bo do lrclib.net wysyłane są **wykonawca, tytuł, album i długość utworu**.
+   Wyniki trafiają do pamięci podręcznej. Ustaw `lyricsEnabled: false`, żeby nic nie
+   wysyłać – zostają pliki lokalne.
+
+Okno wyboru pliku (`O`) używa `zenity`, a gdy go nie ma – `kdialog`; bez żadnego z nich
+panel pokazuje pole na ścieżkę.
+
+```bash
+qs -c hyprshell ipc call lyrics reload
+qs -c hyprshell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
+qs -c hyprshell ipc call lyrics status
+qs -c hyprshell ipc call lyrics current      # bieżąca linijka
+```
+
+## Dock
+
+Dock na dole każdego monitora (nad paskiem, gdy pasek jest u dołu): przypięte aplikacje
+(`dockPinned`) i uruchomione, które nie są przypięte. Lewy klik – przełącz na okno
+aplikacji (kolejny klik – następne okno) albo ją uruchom, środkowy – nowa instancja,
+prawy – menu (przypnij/odepnij, akcje z pliku `.desktop`, zamknij). Okna pochodzą
+z protokołu wlr-foreign-toplevel, więc działa tak samo z `hyprland.conf` i `hyprland.lua`.
+
+Z `dockAutoHide` dock chowa się i wraca, gdy kursor dotknie dolnej krawędzi, gdy jest nad
+nim, gdy jego menu jest otwarte i gdy obszar roboczy jest pusty; bez autoukrywania
+rezerwuje miejsce. Na obszarach z oknem pełnoekranowym jest ukryty.
+
+```bash
+qs -c hyprshell ipc call dock toggle             # dockEnabled
+qs -c hyprshell ipc call dock toggleAutoHide
+qs -c hyprshell ipc call dock pin org.gnome.Calculator
+qs -c hyprshell ipc call dock unpin vlc
+qs -c hyprshell ipc call dock pinned
+```
+
 ## Tapety
 
 hyprshell sam rysuje tapetę na warstwie tła (osobno na każdym monitorze, z płynnym
@@ -396,16 +597,41 @@ gdy wykryje taki program).
 - **Gdzie trzymać tapety**: `~/Pictures/Wallpapers` (także podkatalogi, do 3 poziomów).
   Obsługiwane formaty: `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`. Instalator tworzy ten
   katalog i – jeśli jest pusty – kopiuje do niego dołączone tapety (po jednej na motyw).
-- **Menedżer tapet**: `SUPER` + `W` (karta „Tapety” panelu „Wygląd”). Strzałki/`Tab` – wybór, `Enter` – ustaw i zamknij,
-  kliknięcie – ustaw, dwuklik – ustaw i zamknij, `R` – losowa, `/` (lub po prostu pisanie) –
-  filtr po nazwie pliku, `Esc` – wyczyść filtr / zamknij. Tło za oknem pokazuje podgląd
-  zaznaczonej tapety. Nowe pliki są wykrywane przy każdym otwarciu menedżera.
+- **Karuzela tapet**: `SUPER` + `W` (karta „Tapety” panelu „Wygląd”) – pełny ekran
+  z podglądem na żywo zaznaczonej tapety, paskiem narzędzi u góry i talią pochylonych
+  kart. Nowe pliki są wykrywane przy każdym otwarciu.
+
+  | Klawisz / gest | Akcja |
+  |---|---|
+  | `←` / `→`, kółko myszy, przeciąganie | Przewijanie (rzut z rozpędem) |
+  | `Home` / `End`, `PgUp` / `PgDn` | Pierwsza / ostatnia, ±5 |
+  | `Enter` | Ustaw i zamknij |
+  | `Spacja` | Ustaw i zostań w karuzeli |
+  | klik | Na bocznej karcie – zaznacz; na środkowej – ustaw i zamknij |
+  | `R` | Losowa (z pokazanych) |
+  | `G` | Siatka ⇄ karuzela (siatka ma ramkę kadru dla monitorów pionowych / ultrawide) |
+  | `H` | Tylko ostatnio używane (12 ostatnich) |
+  | `P` | Pokaz slajdów – włącz / wyłącz |
+  | `[` / `]` | Filtr koloru – poprzedni / następny |
+  | `C` | Wyczyść filtry (kolor, ostatnie) |
+  | `/`, `Ctrl` + `F` lub pisanie | Szukaj po nazwie pliku |
+  | `1` / `2`, `Ctrl` + `Tab` | Karta „Motywy” / „Tapety” |
+  | `Esc` | Wyczyść wyszukiwanie / zamknij |
+
   W trybie motywu zmiana tapety nie zmienia kolorów; w trybie „Z tapety” kolory
   przeliczają się przy każdej zmianie tapety (zob. [Motywy](#motywy)).
+- **Filtr kolorów**: dominujący kolor każdej tapety (czerwony, pomarańczowy, żółty,
+  zielony, niebieski, fioletowy, różowy, szary) jest liczony w tle przy pierwszej
+  potrzebie (otwarcie karuzeli, pokaz slajdów z filtrem) i zapisywany w
+  `~/.cache/hyprshell/wallpaper-colors.json` (klucz: ścieżka + czas modyfikacji pliku).
+- **Pokaz slajdów**: co `slideshowInterval` minut (domyślnie 15) losowa tapeta – także przy
+  zamkniętym panelu; z ustawionym filtrem koloru tylko tapety w tym kolorze. Ręczna
+  zmiana tapety liczy interwał od nowa.
 - **Losowa tapeta**: `SUPER` + `SHIFT` + `W`; następna / poprzednia: `SUPER` + `CTRL` + `W` /
   `SUPER` + `CTRL` + `SHIFT` + `W`.
-- **Stan** (wybrana tapeta) zapisywany jest w `~/.local/state/hyprshell/wallpaper.json`
-  i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
+- **Stan** (wybrana tapeta, ostatnio używane, pokaz slajdów: `slideshow`,
+  `slideshowInterval`, `slideshowFilter`) zapisywany jest w
+  `~/.local/state/hyprshell/wallpaper.json` i przywracany po restarcie. Gdy plik tapety zniknie, używana jest tapeta domyślna
   (`config/assets/wallpapers/hyprshell-aurora.jpg`).
 - **Inny katalog** (np. polskie `~/Obrazy/Tapety`): dopisz w `wallpaper.json` klucz
   `"directory"`, np. `{"path": "", "directory": "~/Obrazy/Tapety"}`, albo zmień
@@ -423,6 +649,12 @@ qs -c hyprshell ipc call wallpaper random      # losowa
 qs -c hyprshell ipc call wallpaper get         # wypisuje ścieżkę bieżącej tapety
 qs -c hyprshell ipc call wallpaper rescan      # ponowne skanowanie katalogu
 qs -c hyprshell ipc call wallpaper togglePicker
+qs -c hyprshell ipc call wallpaper toggleSlideshow            # pokaz slajdów wł./wył.
+qs -c hyprshell ipc call wallpaper slideshow true             # włącz (false – wyłącz)
+qs -c hyprshell ipc call wallpaper setSlideshowInterval 30    # co 30 min
+qs -c hyprshell ipc call wallpaper setSlideshowFilter blue    # tylko niebieskie ("" – wszystkie)
+qs -c hyprshell ipc call wallpaper recent                     # ostatnio używane
+qs -c hyprshell ipc call wallpaper colorOf las.png            # dominujący kolor tapety
 ```
 
 ## Motywy
@@ -517,18 +749,30 @@ qs -c hyprshell ipc call theme togglePicker      # panel „Wygląd” – karta
 
 ## IPC
 
-Każdy skrót wywołuje funkcję IPC – te same można wołać z terminala i skryptów.
+Każdy skrót wywołuje funkcję IPC – te same można wołać z terminala i skryptów
+(`qs -c hyprshell ipc show` wypisuje wszystkie cele i funkcje).
 
 ```bash
+# shell – panele powłoki
 qs -c hyprshell ipc call shell toggleLauncher
 qs -c hyprshell ipc call shell togglePowerMenu
 qs -c hyprshell ipc call shell toggleCheatsheet   # ściąga ze skrótami
 qs -c hyprshell ipc call shell toggleThemePicker
 qs -c hyprshell ipc call shell toggleWallpaperPicker
+qs -c hyprshell ipc call shell toggleSidebar
+qs -c hyprshell ipc call shell openSidebarTab notes   # timer | stopwatch | pomodoro | notes | calendar | system
+qs -c hyprshell ipc call shell toggleMediaPanel
 qs -c hyprshell ipc call shell toggleDnd
 qs -c hyprshell ipc call shell closeAll
 qs -c hyprshell ipc call shell reload             # pełne przeładowanie konfiguracji
 
+# island – pasek i wyspa
+qs -c hyprshell ipc call island toggle            # rozwiń/zwiń odtwarzacz (monitor z fokusem)
+qs -c hyprshell ipc call island toggleBar         # ukryj/pokaż pasek
+qs -c hyprshell ipc call island showBar
+qs -c hyprshell ipc call island hideBar
+
+# media – dźwięk, jasność, odtwarzacz MPRIS
 qs -c hyprshell ipc call media volumeUp
 qs -c hyprshell ipc call media volumeDown
 qs -c hyprshell ipc call media toggleMute
@@ -540,6 +784,27 @@ qs -c hyprshell ipc call media next
 qs -c hyprshell ipc call media previous
 qs -c hyprshell ipc call media stop
 
+# mediaPanel – panel multimediów
+qs -c hyprshell ipc call mediaPanel toggle
+qs -c hyprshell ipc call mediaPanel open
+qs -c hyprshell ipc call mediaPanel close
+qs -c hyprshell ipc call mediaPanel showLyrics
+qs -c hyprshell ipc call mediaPanel showEqualizer
+
+# lyrics – teksty piosenek
+qs -c hyprshell ipc call lyrics reload
+qs -c hyprshell ipc call lyrics load ~/Music/Lyrics/utwor.lrc
+qs -c hyprshell ipc call lyrics status
+qs -c hyprshell ipc call lyrics current
+
+# dock
+qs -c hyprshell ipc call dock toggle
+qs -c hyprshell ipc call dock toggleAutoHide
+qs -c hyprshell ipc call dock pin firefox
+qs -c hyprshell ipc call dock unpin firefox
+qs -c hyprshell ipc call dock pinned
+
+# notifications
 qs -c hyprshell ipc call notifications dismissLatest
 qs -c hyprshell ipc call notifications invokeLatest   # akcja „default” (lub jedyna akcja)
 qs -c hyprshell ipc call notifications clearAll
@@ -547,11 +812,7 @@ qs -c hyprshell ipc call notifications hidePopups     # chowa dymki, historia zo
 qs -c hyprshell ipc call notifications toggleDnd
 qs -c hyprshell ipc call notifications count
 
-qs -c hyprshell ipc call island toggle            # rozwiń/zwiń odtwarzacz (monitor z fokusem)
-qs -c hyprshell ipc call island toggleBar         # ukryj/pokaż pasek
-qs -c hyprshell ipc call island showBar
-qs -c hyprshell ipc call island hideBar
-
+# power
 qs -c hyprshell ipc call power toggleMenu
 qs -c hyprshell ipc call power lock
 qs -c hyprshell ipc call power suspend
@@ -559,14 +820,7 @@ qs -c hyprshell ipc call power logout
 qs -c hyprshell ipc call power reboot
 qs -c hyprshell ipc call power shutdown
 
-qs -c hyprshell ipc call wallpaper togglePicker
-qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
-qs -c hyprshell ipc call wallpaper next
-qs -c hyprshell ipc call wallpaper previous
-qs -c hyprshell ipc call wallpaper random
-qs -c hyprshell ipc call wallpaper rescan
-qs -c hyprshell ipc call wallpaper get
-
+# theme
 qs -c hyprshell ipc call theme togglePicker
 qs -c hyprshell ipc call theme set nord
 qs -c hyprshell ipc call theme next
@@ -575,6 +829,54 @@ qs -c hyprshell ipc call theme fromWallpaper
 qs -c hyprshell ipc call theme reload
 qs -c hyprshell ipc call theme list
 qs -c hyprshell ipc call theme get
+
+# wallpaper
+qs -c hyprshell ipc call wallpaper togglePicker
+qs -c hyprshell ipc call wallpaper set ~/Pictures/Wallpapers/góry.jpg
+qs -c hyprshell ipc call wallpaper next
+qs -c hyprshell ipc call wallpaper previous
+qs -c hyprshell ipc call wallpaper random
+qs -c hyprshell ipc call wallpaper rescan
+qs -c hyprshell ipc call wallpaper get
+qs -c hyprshell ipc call wallpaper recent
+qs -c hyprshell ipc call wallpaper colorOf góry.jpg
+qs -c hyprshell ipc call wallpaper toggleSlideshow
+qs -c hyprshell ipc call wallpaper slideshow true
+qs -c hyprshell ipc call wallpaper setSlideshowInterval 30
+qs -c hyprshell ipc call wallpaper setSlideshowFilter green
+
+# weather
+qs -c hyprshell ipc call weather toggle
+qs -c hyprshell ipc call weather refresh
+qs -c hyprshell ipc call weather status
+
+# timers – minutnik, stoper, Pomodoro
+qs -c hyprshell ipc call timers startTimer 25     # minuty
+qs -c hyprshell ipc call timers toggleTimer
+qs -c hyprshell ipc call timers resetTimer
+qs -c hyprshell ipc call timers toggleStopwatch
+qs -c hyprshell ipc call timers lap
+qs -c hyprshell ipc call timers resetStopwatch
+qs -c hyprshell ipc call timers togglePomodoro
+qs -c hyprshell ipc call timers skipPomodoro
+qs -c hyprshell ipc call timers resetPomodoro
+qs -c hyprshell ipc call timers stopAll
+qs -c hyprshell ipc call timers status
+
+# notes
+qs -c hyprshell ipc call notes add "Kupić mleko"
+qs -c hyprshell ipc call notes list
+qs -c hyprshell ipc call notes clearDone
+
+# github
+qs -c hyprshell ipc call github setUser octocat
+qs -c hyprshell ipc call github setYear 2025
+qs -c hyprshell ipc call github refresh
+
+# settings – settings.json
+qs -c hyprshell ipc call settings get barStyle
+qs -c hyprshell ipc call settings set barStyle '"island"'
+qs -c hyprshell ipc call settings path
 
 qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ```

@@ -3,18 +3,18 @@ import Quickshell
 import "../../common"
 import "../../services"
 
-// Dynamic Island = the top bar: one floating black pill at the top centre of
-// every monitor that holds the whole bar row (launcher, workspaces, title,
-// clock, media, tray, volume, network, battery, DND, power) and morphs into
-// the expanded media player and short peeks.
+// The bar + Dynamic Island, one window per monitor (IslandWindow). Settings.barStyle picks
+// a full-width flat bar whose centre morphs (default) or the floating pill that holds the
+// whole bar; Settings.barPosition puts it at the top or the bottom of the screen.
+// The island morphs into the expanded media player, the weather card and short peeks.
 //
-// One window per screen (Variants over Quickshell.screens). The bar row and
-// media show everywhere; the peeks (notification, volume/brightness) only
-// appear on the focused monitor (see IslandWindow.peeksHere).
+// One window per screen (Variants over Quickshell.screens). The bar and the cards show
+// everywhere; the peeks (notification, volume/brightness) only appear on the focused
+// monitor (see IslandWindow.peeksHere).
 //
 // Shared peek state lives here; each window derives its own mode from it plus
 // its own hover/click state.
-// Priority: osd peek > notification peek > expanded media > compact bar.
+// Priority: osd peek > notification peek > expanded card > compact bar.
 Scope {
     id: root
 

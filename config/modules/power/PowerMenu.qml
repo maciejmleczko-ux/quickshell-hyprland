@@ -166,7 +166,7 @@ Scope {
                 motion: true
                 shown: win.shown
                 originX: win.width / 2
-                originY: Theme.islandBottom
+                originY: Theme.barAtBottom ? win.height - Theme.islandBottom : Theme.islandBottom
                 width: tiles.implicitWidth
                 height: tiles.implicitHeight
                 x: Math.round((win.width - width) / 2)

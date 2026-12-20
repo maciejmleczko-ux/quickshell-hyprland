@@ -196,9 +196,12 @@ RUNTIME_PKGS=(
     fonts-inter fonts-jetbrains-mono fontconfig curl xz-utils git
     # motywy ikon aplikacji (launcher, tray, powiadomienia) – zob. "//@ pragma IconTheme" w shell.qml
     papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
+    # kształty (winyl, wykresy), Bluetooth, notify-send, dźwięki minutnika, wizualizer
+    qml6-module-qtquick-shapes bluez libnotify-bin sound-theme-freedesktop cava
 )
-RUNTIME_OPT_PKGS=(qml6-module-qtquick-shapes qt6-svg-plugins
-    fonts-noto-color-emoji libnotify-bin hyprlock xdg-desktop-portal-hyprland)
+# pipewire-bin: pw-play (dźwięk minutnika), zenity: okno wyboru pliku .lrc
+RUNTIME_OPT_PKGS=(qt6-svg-plugins pipewire-bin zenity
+    fonts-noto-color-emoji hyprlock xdg-desktop-portal-hyprland)
 BUILD_PKGS=(
     build-essential cmake ninja-build pkg-config spirv-tools
     qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-declarative-private-dev

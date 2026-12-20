@@ -38,7 +38,7 @@ Singleton {
         return null;
     }
     // Snapshot taken whenever an overlay opens (launcher, power menu, appearance panel,
-    // cheat sheet). The overlay windows bind `screen` to it, so they open on the monitor
+    // cheat sheet, sidebar, media panel). The overlay windows bind `screen` to it, so they open on the monitor
     // that had focus at that moment and size themselves to it (portrait side monitors
     // included), and don't jump when the pointer later moves to another monitor.
     property var overlayScreen: null
@@ -47,6 +47,8 @@ Singleton {
     onPowerMenuOpenChanged: if (root.powerMenuOpen) root.snapshotScreen()
     onWallpaperPickerOpenChanged: if (root.wallpaperPickerOpen) root.snapshotScreen()
     onCheatsheetOpenChanged: if (root.cheatsheetOpen) root.snapshotScreen()
+    onSidebarOpenChanged: if (root.sidebarOpen) root.snapshotScreen()
+    onMediaPanelOpenChanged: if (root.mediaPanelOpen) root.snapshotScreen()
 
     // Ask the island on the focused monitor to expand/collapse the media card (IslandWindow.qml).
     signal islandToggleRequested()

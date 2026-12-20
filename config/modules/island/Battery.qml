@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell.Services.UPower
 import "../../common"
 
-// Laptop battery from UPower's aggregate display device. Hidden on desktops.
-BarButton {
+// Laptop battery pill (UPower display device): filled with fg ("white") and dark text,
+// green while charging, warn / bad when low. Hidden on desktops.
+StatusPill {
     id: root
 
     readonly property UPowerDevice device: UPower.displayDevice
@@ -16,12 +17,12 @@ BarButton {
 
     readonly property var levels: ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"]
 
-    // BarRow hides it on the narrowest screens.
+    // BarRight hides it on the narrowest screens.
     property bool shown: true
 
     visible: present && shown
+    interactive: false
+    fillColor: charging ? Theme.good : percent <= 15 ? Theme.bad : percent <= 30 ? Theme.warn : Theme.fg
     icon: charging ? "󰂄" : levels[Math.min(10, Math.floor(percent / 10))]
-    iconColor: charging ? Theme.good : percent <= 15 ? Theme.bad : percent <= 30 ? Theme.warn : Theme.fg
     label: percent + "%"
-    labelMono: true
 }

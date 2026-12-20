@@ -2,17 +2,19 @@ import QtQuick
 import Quickshell.Io
 import "../../common"
 
-// Minimal NetworkManager status, polled via nmcli.
-BarButton {
+// NetworkManager status (polled via nmcli) as a pill: Wi-Fi = accent pill with the SSID,
+// ethernet = accent pill "Ethernet", offline = surface pill "Brak sieci".
+StatusPill {
     id: root
 
     property string type: ""        // "wifi", "ethernet", ... or "" when offline
     property string connection: ""
 
+    interactive: false
+    filled: type !== ""
     icon: type === "wifi" ? "󰖩" : type === "ethernet" ? "󰈀" : type !== "" ? "󰛳" : "󰖪"
-    iconColor: type !== "" ? Theme.accent : Theme.fgDim
-    label: type !== "" ? connection : "brak sieci"
-    labelMaxWidth: Theme.px(110)
+    label: type === "wifi" ? connection : type === "ethernet" ? "Ethernet" : type !== "" ? connection : "Brak sieci"
+    labelMaxWidth: Theme.px(120)
 
     function parse(output: string): void {
         // Lines look like: TYPE:STATE:CONNECTION  (e.g. "wifi:connected:Home")

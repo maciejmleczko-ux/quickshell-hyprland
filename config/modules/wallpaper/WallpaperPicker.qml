@@ -5,21 +5,24 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 import "../../common"
 import "../../services"
+import "hue.js" as Hue
 
 // Appearance panel ("Wygląd") with two tabs:
-//   Motywy – colour themes (palette + paired wallpaper) and "Z tapety" (colours from the wallpaper)
-//   Tapety – wallpaper grid
+//   Motywy – colour themes (palette + paired wallpaper) and "Z tapety" (colours from the
+//            wallpaper) in a glass panel that drops out of the Dynamic Island;
+//   Tapety – full screen: a toolbar and a carousel of sheared wallpaper cards float over a
+//            live, dimmed preview of the focused wallpaper (WallpaperCarousel.qml). The old
+//            grid (with the crop frame for portrait / ultrawide monitors) is one key away.
 // Open/close via ShellState.wallpaperPickerOpen / ShellState.toggleAppearance(tab)
 // (qs -c hyprshell ipc call theme togglePicker | wallpaper togglePicker).
 //
-// Keys: Ctrl+Tab / Ctrl+Shift+Tab or 1 / 2 – switch tab, arrows/Tab – move,
-// Enter – apply and close (Shift+Enter on Motywy: colours only, keep the wallpaper),
-// R – random wallpaper, / – search, Esc – clear search / close.
-// Click – apply (Shift+click on a theme: colours only), double-click – apply and close.
-//
-// Look: a glass panel that drops out of the Dynamic Island (top-centre, below the island),
-// tabs as a segmented control with a sliding indicator, cards with concentric corners and
-// an accent ring (2 px, 3 px gap) outside the active card.
+// Keys (both tabs): 1 / 2 or Ctrl+Tab – switch tab, / or Ctrl+F – search, Esc – clear the
+// search / close, Enter – apply and close.
+//   Motywy: arrows/Tab – move, Shift+Enter – colours only (keep the wallpaper).
+//   Tapety: ←/→ (wheel, drag/flick) – move, Home/End, PgUp/PgDn – ±5, Space – apply and stay,
+//           R – random (of the shown ones), G – grid ⇄ carousel, H – recently used,
+//           P – slideshow on/off, [ / ] – colour filter, C – clear filters.
+// Mouse: click on a side card – focus it, click on the focused card – apply and close.
 Scope {
     id: root
 
@@ -27,7 +30,38 @@ Scope {
     // syncs Hyprland borders and registers the "theme" IPC target.
     readonly property bool themeServiceReady: ThemeService.ready
 
+    // Remembered while the shell runs (the window itself is freed when closed).
+    property bool gridMode: false
+    property bool recentOnly: false
+    property string hueFilter: ""          // bucket id (hue.js), "" = all colours
+
+    readonly property var slideshowSteps: [5, 10, 15, 30, 60, 120, 240]
+
     function close(): void { ShellState.wallpaperPickerOpen = false }
+
+    function cycleHue(step: int): void {
+        const ids = Hue.BUCKETS.map(b => b.id);
+        const i = ids.indexOf(root.hueFilter);
+        const n = ids.length + 1;               // + "all"
+        const next = ((i < 0 ? n - 1 : i) + step + n) % n;
+        root.setHue(next === n - 1 ? "" : ids[next]);
+    }
+
+    function setHue(id: string): void {
+        root.hueFilter = id;
+        if (id !== "") Wallpaper.ensureColors();
+    }
+
+    function stepSlideshowInterval(step: int): void {
+        const s = root.slideshowSteps;
+        let i = s.findIndex(v => v >= Wallpaper.slideshowInterval);
+        if (i < 0) i = s.length - 1;
+        Wallpaper.setSlideshowInterval(s[Math.max(0, Math.min(s.length - 1, i + step))]);
+    }
+
+    function intervalLabel(min: int): string {
+        return min % 60 === 0 ? (min / 60) + "h" : min + "m";
+    }
 
     // Keeps the window alive while the exit animation plays (common/Presence.qml).
     Presence {
@@ -57,10 +91,10 @@ Scope {
             property bool ready: false
             // Open and past the first frame (drives the enter / exit animation).
             readonly property bool presented: win.ready && ShellState.wallpaperPickerOpen
-            onPresentedChanged: if (win.presented) win.activeGrid.forceActiveFocus()
+            onPresentedChanged: if (win.presented) win.focusMain()
 
-            // Card geometry: thumbnails get `thumbRadius`, the selection pill around a card
-            // (inset by Theme.gap) is concentric with it.
+            // Card geometry of the grids: thumbnails get `thumbRadius`, the selection pill
+            // around a card (inset by Theme.gap) is concentric with it.
             readonly property int thumbRadius: Theme.px(10)
             readonly property int cellRadius: win.thumbRadius + Theme.gap
             // Active ring: 3 px gap + 2 px ring outside the thumbnail.
@@ -70,23 +104,42 @@ Scope {
             // This monitor's aspect ratio (logical size, rotation included): portrait < 1.
             readonly property real screenAspect: win.width > 0 && win.height > 0 ? win.width / win.height : 16 / 9
             readonly property bool portrait: win.screenAspect < 1
+            readonly property real dpr: win.devicePixelRatio > 0 ? win.devicePixelRatio : (win.screen?.devicePixelRatio ?? 1)
             // Narrow panel: compact header and footer.
             readonly property bool compact: panel.width < Theme.px(760)
+            readonly property bool narrow: win.width < Theme.px(980)
 
             // 0 = Motywy, 1 = Tapety
             readonly property int tab: ShellState.appearanceTab === 0 ? 0 : 1
-            readonly property GridView activeGrid: win.tab === 0 ? themeGrid : grid
 
-            property string query: ""
-            readonly property string q: win.query.trim().toLowerCase()
+            readonly property string q: search.text.trim().toLowerCase()
+            readonly property string wq: wallSearch.text.trim().toLowerCase()
 
-            // ---- Tapety
+            // ---- Tapety: folder (or recently used) → colour filter → search
             readonly property var shown: {
-                const all = Array.from(Wallpaper.files);
-                return win.q === "" ? all : all.filter(p => Wallpaper.fileName(p).toLowerCase().includes(win.q));
+                let list;
+                if (root.recentOnly) {
+                    const inDir = new Set(Array.from(Wallpaper.files));
+                    list = Wallpaper.recent.filter(p => inDir.has(p) || p === Wallpaper.current);
+                } else {
+                    list = Array.from(Wallpaper.files);
+                }
+                if (root.hueFilter !== "") {
+                    const rev = Wallpaper.hueRevision; // re-filter as results come in
+                    list = list.filter(p => Wallpaper.hueOf(p) === root.hueFilter);
+                }
+                if (win.wq !== "") list = list.filter(p => Wallpaper.fileName(p).toLowerCase().includes(win.wq));
+                return list;
             }
-            readonly property string selected: grid.currentIndex >= 0 && grid.currentIndex < win.shown.length
-                ? win.shown[grid.currentIndex] : ""
+            property int wallIndex: -1
+            readonly property string selected: win.wallIndex >= 0 && win.wallIndex < win.shown.length
+                ? win.shown[win.wallIndex] : ""
+            property string _lastSelected: ""
+            onSelectedChanged: {
+                if (win.selected !== "") win._lastSelected = win.selected;
+                previewDelay.restart();
+            }
+            onWallIndexChanged: if (grid.currentIndex !== win.wallIndex) grid.currentIndex = win.wallIndex
 
             // ---- Motywy: "Z tapety" card first, then the presets
             readonly property var themeModel: {
@@ -104,17 +157,27 @@ Scope {
                 return t.auto ? Wallpaper.current : ThemeService.wallpaperFor(t);
             }
 
-            // Path under the mouse or keyboard selection – previewed behind the panel.
+            // Path under the mouse (grids) – otherwise the selection – previewed full screen.
+            // In the carousel the preview follows the focused card after a short pause, so a
+            // fast flick does not decode every wallpaper it passes.
             property string preview: ""
+            property string stagePreview: ""
+            Timer {
+                id: previewDelay
+                interval: Theme.reduceMotion ? 60 : 160
+                onTriggered: win.stagePreview = win.selected
+            }
             readonly property string previewPath: win.preview
-                || (win.tab === 0 ? win.themeWallpaper(win.selectedTheme) : win.selected)
+                || (win.tab === 0 ? win.themeWallpaper(win.selectedTheme) : (win.stagePreview || win.selected))
 
             Component.onCompleted: {
-                win.selectCurrent();
+                win.reselect("");
+                win.stagePreview = win.selected;
                 win.selectCurrentTheme();
                 Wallpaper.rescan();
+                Wallpaper.ensureColors();
                 ThemeService.reload();
-                win.activeGrid.forceActiveFocus();
+                win.focusMain();
                 win.ready = true;
             }
 
@@ -122,14 +185,42 @@ Scope {
                 ShellState.appearanceTab = t;
                 win.preview = "";
             }
-            onTabChanged: win.activeGrid.forceActiveFocus()
+            onTabChanged: win.focusMain()
 
-            function selectCurrent(): void {
-                const i = win.shown.indexOf(Wallpaper.current);
-                grid.currentIndex = i >= 0 ? i : (win.shown.length > 0 ? 0 : -1);
-                if (i >= 0) grid.positionViewAtIndex(i, GridView.Center);
+            function focusMain(): void {
+                if (win.tab === 0) themeGrid.forceActiveFocus();
+                else if (root.gridMode) grid.forceActiveFocus();
+                else carousel.forceActiveFocus();
             }
-            onShownChanged: win.selectCurrent()
+
+            function toggleGrid(): void {
+                root.gridMode = !root.gridMode;
+                win.preview = "";
+                if (root.gridMode && win.wallIndex >= 0) grid.positionViewAtIndex(win.wallIndex, GridView.Center);
+                else carousel.snap(Math.max(0, win.wallIndex));
+                win.focusMain();
+            }
+
+            // Keep the selected wallpaper when the list changes (filter, search, rescan);
+            // else the one on the desktop, else the first.
+            function reselect(keep: string): void {
+                let i = keep !== "" ? win.shown.indexOf(keep) : -1;
+                if (i < 0) i = win.shown.indexOf(Wallpaper.current);
+                if (i < 0) i = win.shown.length > 0 ? 0 : -1;
+                const moved = i !== win.wallIndex;
+                win.wallIndex = i;
+                grid.currentIndex = i;
+                if (i >= 0) grid.positionViewAtIndex(i, GridView.Center);
+                // Deferred: carousel.model (a binding to `shown`) may not be updated yet.
+                if (moved || carousel.target !== Math.max(0, i)) Qt.callLater(() => carousel.snap(Math.max(0, win.wallIndex)));
+            }
+            onShownChanged: win.reselect(win._lastSelected)
+
+            function selectWall(i: int): void {
+                if (win.shown.length === 0) return;
+                win.wallIndex = Math.max(0, Math.min(win.shown.length - 1, i));
+                if (root.gridMode) grid.positionViewAtIndex(win.wallIndex, GridView.Contain);
+            }
 
             function selectCurrentTheme(): void {
                 const id = ThemeService.mode === "wallpaper" ? "wallpaper" : ThemeService.current;
@@ -152,63 +243,106 @@ Scope {
                 if (closeAfter) root.close();
             }
 
+            // Random wallpaper among the shown ones (respects the colour filter / search).
             function randomize(): void {
-                Wallpaper.random();
-                const i = win.shown.indexOf(Wallpaper.current);
-                if (i >= 0) grid.currentIndex = i;
+                const pool = win.shown.filter(p => p !== Wallpaper.current);
+                if (pool.length === 0) return;
+                const p = pool[Math.floor(Math.random() * pool.length)];
+                Wallpaper.set(p);
+                win.selectWall(win.shown.indexOf(p));
             }
+
+            function toggleSlideshow(): void { Wallpaper.toggleSlideshow(root.hueFilter) }
+
+            readonly property TextInput activeSearch: win.tab === 0 ? search : wallSearch
 
             function handleKey(event): bool {
                 const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
                 const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-                const g = win.activeGrid;
+                const s = win.activeSearch;
+                const typing = s.activeFocus && !ctrl;
+                const walls = win.tab === 1;
+                const inCarousel = walls && !root.gridMode;
+                const g = win.tab === 0 ? themeGrid : grid;
                 switch (event.key) {
                 case Qt.Key_Escape:
-                    if (search.text !== "") { search.text = ""; g.forceActiveFocus(); }
+                    if (s.text !== "") { s.text = ""; win.focusMain(); }
+                    else if (s.activeFocus) win.focusMain();
                     else root.close();
                     return true;
                 case Qt.Key_1:
                 case Qt.Key_2:
-                    if (search.activeFocus || ctrl) return false;
+                    if (typing || ctrl) return false;
                     win.setTab(event.key === Qt.Key_1 ? 0 : 1);
                     return true;
                 case Qt.Key_Left:
-                    if (search.activeFocus && search.text !== "") return false;
-                    g.moveCurrentIndexLeft(); return true;
-                case Qt.Key_Right:
-                    if (search.activeFocus && search.text !== "") return false;
-                    g.moveCurrentIndexRight(); return true;
+                case Qt.Key_Right: {
+                    if (s.activeFocus && s.text !== "") return false;
+                    const d = event.key === Qt.Key_Left ? -1 : 1;
+                    if (inCarousel) win.selectWall(win.wallIndex + d);
+                    else if (d < 0) g.moveCurrentIndexLeft();
+                    else g.moveCurrentIndexRight();
+                    return true;
+                }
                 case Qt.Key_Up:
-                    g.moveCurrentIndexUp(); return true;
+                    if (!inCarousel) g.moveCurrentIndexUp();
+                    return true;
                 case Qt.Key_Down:
-                    g.moveCurrentIndexDown(); return true;
+                    if (!inCarousel) g.moveCurrentIndexDown();
+                    return true;
+                case Qt.Key_Home:
+                case Qt.Key_End:
+                    if (typing) return false;
+                    if (walls) win.selectWall(event.key === Qt.Key_Home ? 0 : win.shown.length - 1);
+                    else if (g.count > 0) g.currentIndex = event.key === Qt.Key_Home ? 0 : g.count - 1;
+                    return true;
+                case Qt.Key_PageUp:
+                case Qt.Key_PageDown: {
+                    const step = (event.key === Qt.Key_PageUp ? -1 : 1) * (inCarousel ? 5 : Math.max(1, grid.columns * 3));
+                    if (walls) win.selectWall(win.wallIndex + step);
+                    return true;
+                }
                 case Qt.Key_Tab:
                     if (ctrl) { win.setTab(1 - win.tab); return true; }
-                    if (g.count > 0) g.currentIndex = (g.currentIndex + 1) % g.count;
+                    if (walls) win.selectWall((win.wallIndex + 1) % Math.max(1, win.shown.length));
+                    else if (g.count > 0) g.currentIndex = (g.currentIndex + 1) % g.count;
                     return true;
                 case Qt.Key_Backtab:
                     if (ctrl) { win.setTab(1 - win.tab); return true; }
-                    if (g.count > 0) g.currentIndex = (g.currentIndex - 1 + g.count) % g.count;
+                    if (walls) win.selectWall((win.wallIndex - 1 + win.shown.length) % Math.max(1, win.shown.length));
+                    else if (g.count > 0) g.currentIndex = (g.currentIndex - 1 + g.count) % g.count;
                     return true;
                 case Qt.Key_Return:
                 case Qt.Key_Enter:
                     if (win.tab === 0) win.applyTheme(win.selectedTheme, !shift, true);
                     else win.apply(win.selected, true);
                     return true;
-                case Qt.Key_R:
-                    if (win.tab === 1 && (ctrl || !search.activeFocus)) { win.randomize(); return true; }
-                    return false;
+                case Qt.Key_Space:
+                    if (typing || !walls) return false;
+                    win.apply(win.selected, false);
+                    return true;
                 case Qt.Key_F:
-                    if (ctrl) { search.forceActiveFocus(); return true; }
-                    break;
-                case Qt.Key_Slash:
-                    if (!search.activeFocus) { search.forceActiveFocus(); return true; }
+                    if (ctrl) { s.forceActiveFocus(); return true; }
                     return false;
+                case Qt.Key_Slash:
+                    if (!s.activeFocus) { s.forceActiveFocus(); return true; }
+                    return false;
+                }
+                // Letter shortcuts of the Tapety tab (not while typing a search).
+                if (!walls || typing || (event.modifiers & (Qt.AltModifier | Qt.MetaModifier)) !== 0) return false;
+                switch (event.key) {
+                case Qt.Key_R: win.randomize(); return true;
+                case Qt.Key_G: win.toggleGrid(); return true;
+                case Qt.Key_H: root.recentOnly = !root.recentOnly; return true;
+                case Qt.Key_P: win.toggleSlideshow(); return true;
+                case Qt.Key_C: root.setHue(""); root.recentOnly = false; return true;
+                case Qt.Key_BracketLeft: root.cycleHue(-1); return true;
+                case Qt.Key_BracketRight: root.cycleHue(1); return true;
                 }
                 return false;
             }
 
-            // Shared key handler of both grids: shortcuts first, then start typing anywhere to search.
+            // Shared key handler: shortcuts first, then start typing anywhere to search.
             function gridKey(event): void {
                 if (win.handleKey(event)) {
                     event.accepted = true;
@@ -216,23 +350,61 @@ Scope {
                 }
                 const mod = (event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) !== 0;
                 if (!mod && event.text.length === 1 && event.text.trim() !== "") {
-                    search.forceActiveFocus();
-                    search.insert(search.cursorPosition, event.text);
+                    const s = win.activeSearch;
+                    s.forceActiveFocus();
+                    s.insert(s.cursorPosition, event.text);
                     event.accepted = true;
                 }
             }
 
-            // Live preview of the hovered / selected wallpaper behind a dim layer; click outside closes.
-            Image {
-                id: previewImage
+            // ─────────────────────────────────────────────── live preview + dimming
+            // Two images cross-fade, so the previous preview stays until the next one is decoded.
+            Item {
+                id: previewLayer
                 anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-                sourceSize: Qt.size(Math.round(win.width / 2), Math.round(win.height / 2))
-                source: Wallpaper.toUrl(win.previewPath)
-                opacity: status === Image.Ready && win.presented ? 1 : 0
+                opacity: win.presented ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: win.presented ? Theme.animMs : Theme.fadeOutMs } }
+
+                property int front: 0
+                // URLs as we set them (Image.source is a QUrl whose string form may differ).
+                property string urlA: ""
+                property string urlB: ""
+                readonly property string wanted: Wallpaper.toUrl(win.previewPath)
+                onWantedChanged: previewLayer.load()
+                Component.onCompleted: previewLayer.load()
+
+                function load(): void {
+                    const w = previewLayer.wanted;
+                    if (w === "" || w === (previewLayer.front === 0 ? previewLayer.urlA : previewLayer.urlB)) return;
+                    const back = previewLayer.front === 0 ? prevB : prevA;
+                    if (previewLayer.front === 0) previewLayer.urlB = w; else previewLayer.urlA = w;
+                    back.source = w;
+                    if (back.status === Image.Ready) previewLayer.flip();
+                }
+                function flip(): void { previewLayer.front = 1 - previewLayer.front }
+
+                Image {
+                    id: prevA
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    sourceSize: Qt.size(Math.round(win.width * win.dpr / 2), Math.round(win.height * win.dpr / 2))
+                    opacity: previewLayer.front === 0 && status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animMs * 1.6; easing.type: Easing.InOutQuad } }
+                    onStatusChanged: if (status === Image.Ready && previewLayer.front === 1 && previewLayer.urlA === previewLayer.wanted) previewLayer.flip()
+                }
+                Image {
+                    id: prevB
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    sourceSize: prevA.sourceSize
+                    opacity: previewLayer.front === 1 && status === Image.Ready ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.animMs * 1.6; easing.type: Easing.InOutQuad } }
+                    onStatusChanged: if (status === Image.Ready && previewLayer.front === 0 && previewLayer.urlB === previewLayer.wanted) previewLayer.flip()
+                }
             }
 
             Scrim {
@@ -240,24 +412,41 @@ Scope {
                 onDismissed: root.close()
             }
 
+            // Tapety: darker at the top and bottom, so the toolbar and captions stay legible
+            // on any wallpaper; the middle stays close to the real thing.
+            Rectangle {
+                anchors.fill: parent
+                opacity: win.presented && win.tab === 1 ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.45) }
+                    GradientStop { position: 0.22; color: Qt.rgba(0, 0, 0, 0.12) }
+                    GradientStop { position: 0.7; color: Qt.rgba(0, 0, 0, 0.12) }
+                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.55) }
+                }
+            }
+
+            // ─────────────────────────────────────────────── Motywy (glass panel)
             GlassPanel {
                 id: panel
                 motion: true
-                shown: win.presented
+                shown: win.presented && win.tab === 0
+                // Visible right away when shown (GlassPanel waits for the fade): focus needs it.
+                visible: panel.shown || panel.opacity > 0.001
                 // Grows out of / retreats into the island's bottom edge.
                 originX: win.width / 2
-                originY: Theme.islandBottom
+                originY: Theme.barAtBottom ? panel.y : Theme.islandBottom
                 // Relative to the monitor: ≤ 94 % of its width; portrait monitors get a taller panel.
                 width: Math.round(Math.min(Theme.px(1040), win.width * 0.94, win.width - 24))
                 // Just below the island, never past the bottom edge.
-                y: Theme.islandBottom + Theme.gap + Theme.px(4)
+                y: Theme.overlayTop + Theme.gap + Theme.px(4)
                 x: Math.round((win.width - width) / 2)
                 height: Math.round(Math.min(win.portrait ? Theme.px(1100) : Theme.px(680), win.height * 0.86,
                                             win.height - y - Theme.px(24)))
                 radius: Theme.radiusLarge
 
                 // Swallow clicks so they don't reach the dimmer.
-                MouseArea { anchors.fill: parent }
+                MouseArea { anchors.fill: parent; enabled: panel.shown }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -270,7 +459,7 @@ Scope {
                         spacing: Theme.gap * 1.5
 
                         Text {
-                            text: win.tab === 0 ? "󰏘" : "󰸉"
+                            text: "󰏘"
                             color: Theme.accent
                             font.family: Theme.fontMono
                             font.pixelSize: Theme.fontSizeTitle + Theme.px(4)
@@ -289,13 +478,10 @@ Scope {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: win.tab === 0
-                                    ? (ThemeService.mode === "wallpaper"
+                                text: (ThemeService.mode === "wallpaper"
                                         ? "Kolory z tapety"
                                         : (ThemeService.currentTheme ? ThemeService.currentTheme.name : ThemeService.current))
                                       + "  ·  motywy: " + ThemeService.themes.length
-                                    : Wallpaper.prettyPath(Wallpaper.wallpaperDir)
-                                      + (Wallpaper.files.length > 0 ? "  ·  " + Wallpaper.files.length : "")
                                 color: Theme.fgDim
                                 font.family: Theme.font
                                 font.pixelSize: Theme.fontSizeSmall
@@ -303,94 +489,15 @@ Scope {
                             }
                         }
 
-                        // Tabs: segmented control. Equal-width segments, one indicator pill that
-                        // slides between them with a spring (cross-fades with reduce motion).
-                        Rectangle {
-                            id: segmented
-                            readonly property int segH: Theme.px(28)
-                            readonly property int inset: Theme.px(3)
-                            // Very narrow panel: icons only.
-                            readonly property bool iconsOnly: panel.width < Theme.px(560)
-                            // Both segments as wide as the wider label.
-                            readonly property real widest: {
-                                let w = 0;
-                                for (let i = 0; i < segments.count; i++) {
-                                    const it = segments.itemAt(i);
-                                    if (it) w = Math.max(w, it.contentW);
-                                }
-                                return w;
-                            }
-                            readonly property int segW: Math.ceil(segmented.widest) + Theme.px(24)
-                            implicitWidth: segW * 2 + inset * 2
-                            implicitHeight: segH + inset * 2
-                            radius: height / 2
-                            color: Qt.rgba(Theme.bgAlt.r, Theme.bgAlt.g, Theme.bgAlt.b, 0.7)
-
-                            // Sliding selection indicator (concentric: radius = outer − inset).
-                            Rectangle {
-                                x: segmented.inset + win.tab * segmented.segW
-                                y: segmented.inset
-                                width: segmented.segW
-                                height: segmented.segH
-                                radius: height / 2
-                                color: Theme.surfaceHi
-                                Behavior on x { enabled: !Theme.reduceMotion; PanelSpring {} }
-                            }
-
-                            Repeater {
-                                id: segments
-                                model: [["󰏘", "Motywy"], ["󰸉", "Tapety"]]
-
-                                delegate: Item {
-                                    id: segItem
-                                    required property var modelData
-                                    required property int index
-                                    readonly property bool active: win.tab === segItem.index
-                                    readonly property real contentW: segRow.implicitWidth
-                                    x: segmented.inset + segItem.index * segmented.segW
-                                    y: segmented.inset
-                                    width: segmented.segW
-                                    height: segmented.segH
-                                    scale: segMouse.pressed ? Theme.pressScale : 1
-                                    Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
-
-                                    Row {
-                                        id: segRow
-                                        anchors.centerIn: parent
-                                        spacing: Theme.px(6)
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: segItem.modelData[0]
-                                            color: segItem.active ? Theme.accent : Theme.fgDim
-                                            font.family: Theme.fontMono
-                                            font.pixelSize: Theme.fontSize
-                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
-                                        }
-                                        Text {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: !segmented.iconsOnly
-                                            text: segItem.modelData[1]
-                                            color: segItem.active ? Theme.fg : Theme.fgDim
-                                            font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
-                                            font.weight: segItem.active ? Font.DemiBold : Font.Medium
-                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: segMouse
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: win.setTab(segItem.index)
-                                    }
-                                }
-                            }
+                        SegmentedTabs {
+                            tab: win.tab
+                            iconsOnly: panel.width < Theme.px(560)
+                            onSelected: index => win.setTab(index)
                         }
 
                         Rectangle {
                             Layout.preferredWidth: win.compact ? Math.max(Theme.px(110), panel.width * 0.24) : Theme.px(240)
-                            implicitHeight: segmented.implicitHeight
+                            implicitHeight: Theme.px(34)
                             radius: height / 2
                             color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.7)
                             border.width: search.activeFocus ? 1 : 0
@@ -418,7 +525,6 @@ Scope {
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSize
                                     clip: true
-                                    onTextChanged: win.query = text
 
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -438,11 +544,9 @@ Scope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
 
-                        // ------------------------------------------------ Motywy
                         GridView {
                             id: themeGrid
                             anchors.fill: parent
-                            visible: win.tab === 0
                             focus: win.tab === 0
                             clip: true
                             model: win.themeModel
@@ -644,192 +748,11 @@ Scope {
 
                         Text {
                             anchors.centerIn: parent
-                            visible: win.tab === 0 && themeGrid.count === 0
-                            text: "Brak motywów dla „" + win.query.trim() + "”"
+                            visible: themeGrid.count === 0
+                            text: "Brak motywów dla „" + search.text.trim() + "”"
                             color: Theme.fg
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize
-                        }
-
-                        // ------------------------------------------------ Tapety
-                        GridView {
-                            id: grid
-                            anchors.fill: parent
-                            visible: win.tab === 1
-                            focus: win.tab === 1
-                            clip: true
-                            model: win.shown
-                            currentIndex: -1
-                            keyNavigationEnabled: false
-                            boundsBehavior: Flickable.StopAtBounds
-                            highlightFollowsCurrentItem: true
-                            highlightMoveDuration: Theme.animMs
-
-                            // ≥ 2 columns, ~220 px each; thumbnails stay 16:9 (with a crop frame on
-                            // monitors whose shape differs, see CropFrame below).
-                            readonly property int columns: Math.max(2, Math.floor(width / Theme.px(220)))
-                            cellWidth: Math.floor(width / columns)
-                            cellHeight: Math.round((cellWidth - Theme.gap * 2) * 9 / 16) + 30 + Theme.gap * 2
-
-                            Keys.onPressed: event => win.gridKey(event)
-
-                            // Selection pill, concentric with the thumbnail inside it.
-                            highlight: Rectangle {
-                                radius: win.cellRadius
-                                color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.75)
-                            }
-
-                            delegate: Item {
-                                id: cell
-                                required property string modelData
-                                required property int index
-                                readonly property bool isCurrentWallpaper: cell.modelData === Wallpaper.current
-                                readonly property bool isSelected: GridView.isCurrentItem
-                                width: grid.cellWidth
-                                height: grid.cellHeight
-
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    anchors.margins: Theme.gap
-                                    spacing: 4
-
-                                    // Thumbnail + active ring (accent, 2 px, 3 px gap, outside the image).
-                                    Item {
-                                        id: frameBox
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        scale: hover.pressed ? Theme.pressScale : (hover.containsMouse ? 1.02 : 1)
-                                        Behavior on scale { NumberAnimation { duration: Theme.pressMs * 1.5; easing.type: Easing.OutQuad } }
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            anchors.margins: -(win.ringGap + win.ringWidth)
-                                            radius: win.thumbRadius + win.ringGap + win.ringWidth
-                                            color: "transparent"
-                                            border.width: win.ringWidth
-                                            border.color: Theme.accent
-                                            opacity: cell.isCurrentWallpaper ? 1 : 0
-                                            Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
-                                        }
-
-                                        ClippingRectangle {
-                                            id: frame
-                                            anchors.fill: parent
-                                            radius: win.thumbRadius
-                                            color: Theme.bgAlt
-                                            border.width: 1
-                                            border.color: Theme.glassEdge
-
-                                            Image {
-                                                id: thumb
-                                                anchors.fill: parent
-                                                fillMode: Image.PreserveAspectCrop
-                                                asynchronous: true
-                                                cache: true
-                                                smooth: true
-                                                sourceSize: Qt.size(384, 216)
-                                                source: Wallpaper.toUrl(cell.modelData)
-                                                opacity: status === Image.Ready ? 1 : 0
-                                                Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
-                                            }
-
-                                            // What this monitor will actually show (centre crop), e.g. a
-                                            // narrow vertical strip on a portrait monitor.
-                                            CropFrame {
-                                                anchors.fill: thumb
-                                                visible: thumb.status === Image.Ready
-                                                imageAspect: thumb.implicitHeight > 0 ? thumb.implicitWidth / thumb.implicitHeight : 0
-                                                screenAspect: win.screenAspect
-                                            }
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                visible: thumb.status !== Image.Ready
-                                                text: thumb.status === Image.Error ? "󰋩  nieczytelny plik" : "…"
-                                                color: Theme.fgDim
-                                                font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontSizeSmall
-                                            }
-
-                                            // Badge on the active wallpaper
-                                            Rectangle {
-                                                visible: cell.isCurrentWallpaper
-                                                anchors { top: parent.top; right: parent.right; margins: 6 }
-                                                width: 22; height: 22; radius: 11
-                                                color: Theme.accent
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: "󰄬"
-                                                    color: Theme.bg
-                                                    font.family: Theme.fontMono
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: Wallpaper.fileName(cell.modelData)
-                                        color: cell.isCurrentWallpaper ? Theme.accent : (cell.isSelected ? Theme.fg : Theme.fgDim)
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        horizontalAlignment: Text.AlignHCenter
-                                        elide: Text.ElideMiddle
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: hover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onEntered: win.preview = cell.modelData
-                                    onExited: if (win.preview === cell.modelData) win.preview = ""
-                                    onClicked: {
-                                        grid.currentIndex = cell.index;
-                                        win.apply(cell.modelData, false);
-                                    }
-                                    onDoubleClicked: win.apply(cell.modelData, true)
-                                }
-                            }
-                        }
-
-                        // Empty state (Tapety)
-                        ColumnLayout {
-                            anchors.centerIn: parent
-                            width: Math.min(parent.width - 40, 520)
-                            visible: win.tab === 1 && grid.count === 0 && !Wallpaper.scanning
-                            spacing: Theme.gap
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: "󰸉"
-                                color: Theme.surfaceHi
-                                font.family: Theme.fontMono
-                                font.pixelSize: 48
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.WordWrap
-                                text: Wallpaper.files.length > 0
-                                    ? "Brak tapet dla „" + win.query.trim() + "”"
-                                    : "Brak tapet w " + Wallpaper.prettyPath(Wallpaper.wallpaperDir)
-                                color: Theme.fg
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSize
-                            }
-                            Text {
-                                Layout.fillWidth: true
-                                visible: Wallpaper.files.length === 0
-                                horizontalAlignment: Text.AlignHCenter
-                                wrapMode: Text.WordWrap
-                                text: "Wrzuć tam pliki .jpg, .png, .webp lub .bmp (podkatalogi też działają), a pojawią się tutaj."
-                                color: Theme.fgDim
-                                font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeSmall
-                            }
                         }
                     }
 
@@ -840,58 +763,636 @@ Scope {
 
                         Repeater {
                             // Narrow panel: only the first three hints.
-                            model: (win.tab === 0
-                                ? [["↵", "zastosuj i zamknij"], ["⇧↵", "tylko kolory"], ["klik", "zastosuj"],
-                                   ["1 2", "karty"], ["Esc", "zamknij"]]
-                                : [["↵", "zastosuj i zamknij"], ["klik", "zastosuj"], ["R", "losowa"],
-                                   ["/", "szukaj"], ["1 2", "karty"], ["Esc", "zamknij"]]).slice(0, win.compact ? 3 : 6)
-                            delegate: RowLayout {
-                                id: hint
+                            model: [["↵", "zastosuj i zamknij"], ["⇧↵", "tylko kolory"], ["klik", "zastosuj"],
+                                    ["1 2", "karty"], ["Esc", "zamknij"]].slice(0, win.compact ? 3 : 5)
+                            delegate: KeyHint {
                                 required property var modelData
-                                spacing: 6
-                                // Keycap with a 2 px bottom skirt (same look as the cheat sheet).
-                                Rectangle {
-                                    implicitWidth: Math.max(implicitHeight, keyLabel.implicitWidth + Theme.px(10))
-                                    implicitHeight: keyLabel.implicitHeight + Theme.px(6)
-                                    radius: Theme.px(5)
-                                    color: Theme.surfaceHi
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        anchors.bottomMargin: 2
-                                        radius: parent.radius
-                                        color: Theme.surface
-                                    }
-                                    Text {
-                                        id: keyLabel
-                                        anchors.centerIn: parent
-                                        anchors.verticalCenterOffset: -1
-                                        text: hint.modelData[0]
-                                        color: Theme.fg
-                                        font.family: Theme.fontMono
-                                        font.pixelSize: Theme.fontSizeSmall
-                                    }
-                                }
-                                Text {
-                                    text: hint.modelData[1]
-                                    color: Theme.fgDim
-                                    font.family: Theme.font
-                                    font.pixelSize: Theme.fontSizeSmall
-                                    font.letterSpacing: Theme.tracking(Theme.fontSizeSmall)
-                                }
+                                keys: modelData[0]
+                                label: modelData[1]
                             }
                         }
 
                         Item { Layout.fillWidth: true }
 
                         Text {
-                            text: win.tab === 0
-                                ? (ThemeService.mode === "wallpaper" ? "tryb: z tapety" : "tryb: motyw")
-                                : Wallpaper.fileName(Wallpaper.current)
+                            text: ThemeService.mode === "wallpaper" ? "tryb: z tapety" : "tryb: motyw"
                             color: Theme.accent
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSizeSmall
                             elide: Text.ElideMiddle
                             Layout.maximumWidth: win.compact ? Theme.px(140) : Theme.px(280)
+                        }
+                    }
+                }
+            }
+
+            // ─────────────────────────────────────────────── Tapety (full screen)
+            Item {
+                id: stage
+                anchors.fill: parent
+                readonly property bool shown: win.presented && win.tab === 1
+                // Visible as soon as it is shown (not when the fade passes 0): focus needs it.
+                visible: stage.shown || stage.opacity > 0.001
+                opacity: stage.shown ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: stage.shown ? Theme.fadeInMs : Theme.fadeOutMs; easing.type: Easing.OutCubic } }
+
+                readonly property int margin: Math.max(Theme.px(16), Math.round(win.width * 0.025))
+                readonly property int contentTop: toolbar.y + toolbar.height + Theme.gap * 2
+                readonly property int contentBottom: hints.y - Theme.gap * 2
+                readonly property real availH: Math.max(Theme.px(160), stage.contentBottom - stage.contentTop - caption.height - Theme.gap * 2)
+                // Height of the focused card: landscape ≈ a third of the width, portrait taller
+                // than wide (fewer cards visible); always fits between toolbar and captions.
+                readonly property real cardHeight: Math.round(Math.max(Theme.px(140), Math.min(
+                    stage.availH / 1.14,
+                    win.portrait ? win.width * 1.15 : win.width * 0.34,
+                    win.portrait ? stage.availH * 0.9 : stage.availH * 0.86)))
+
+                // ── Toolbar: tabs · filter chip · grid / recent / slideshow · colours · search
+                GlassPanel {
+                    id: toolbar
+                    z: 10              // hover captions of the buttons overlap the cards
+                    motion: true
+                    shown: stage.shown
+                    originX: win.width / 2
+                    originY: Theme.barAtBottom ? toolbar.y : Theme.islandBottom
+                    readonly property int pad: Theme.px(8)
+                    readonly property real naturalW: tbTabs.implicitWidth + tbTools.implicitWidth
+                        + tbSwatches.implicitWidth + tbSearch.implicitWidth + flow.spacing * 3
+                    width: Math.round(Math.min(toolbar.naturalW + toolbar.pad * 2, win.width - stage.margin * 2))
+                    height: Math.round(flow.implicitHeight + toolbar.pad * 2)
+                    x: Math.round((win.width - width) / 2)
+                    y: Theme.overlayTop + Theme.gap * 2
+                    radius: Math.min(height / 2, Theme.radiusLarge)
+                    fill: Theme.glassThick
+
+                    MouseArea { anchors.fill: parent; enabled: stage.shown }
+
+                    Flow {
+                        id: flow
+                        x: toolbar.pad
+                        y: toolbar.pad
+                        width: toolbar.width - toolbar.pad * 2
+                        spacing: Theme.gap * 1.5
+
+                        SegmentedTabs {
+                            id: tbTabs
+                            tab: win.tab
+                            iconsOnly: win.narrow
+                            onSelected: index => win.setTab(index)
+                        }
+
+                        Row {
+                            id: tbTools
+                            spacing: Theme.px(6)
+                            height: tbTabs.implicitHeight
+
+                            // Chip: what is shown (colour filter / recent), click = show all.
+                            Rectangle {
+                                id: chip
+                                anchors.verticalCenter: parent.verticalCenter
+                                readonly property var bucket: Hue.find(swatchRow.hovered || root.hueFilter)
+                                readonly property bool filtered: root.hueFilter !== "" || root.recentOnly
+                                readonly property string text: {
+                                    if (swatchRow.hovered !== "") return chip.bucket.name;
+                                    let t = root.recentOnly ? "Ostatnie" : "";
+                                    if (root.hueFilter !== "") t = t === "" ? chip.bucket.name : t + " · " + chip.bucket.name;
+                                    return t === "" ? "Wszystkie" : t;
+                                }
+                                width: chipRow.implicitWidth + Theme.px(22)
+                                height: Theme.px(32)
+                                radius: height / 2
+                                color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, chipArea.containsMouse && chip.filtered ? 0.14 : 0.07)
+                                border.width: 1
+                                border.color: chip.bucket ? chip.bucket.color : Theme.glassEdge
+
+                                Row {
+                                    id: chipRow
+                                    anchors.centerIn: parent
+                                    spacing: Theme.px(7)
+                                    Rectangle {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: Theme.px(9); height: width; radius: width / 2
+                                        color: chip.bucket ? chip.bucket.color : (root.recentOnly ? Theme.accentAlt : Theme.accent)
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: chip.text
+                                        color: Theme.fg
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        font.letterSpacing: Theme.tracking(Theme.fontSizeSmall)
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: root.hueFilter !== "" && Wallpaper.hueAnalyzing
+                                            ? "󰑓 " + Wallpaper.hueKnown + "/" + Wallpaper.hueTotal
+                                            : String(win.shown.length)
+                                        color: Theme.fgDim
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+                                    Text {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        visible: chip.filtered && swatchRow.hovered === ""
+                                        text: "󰅖"
+                                        color: Theme.fgDim
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: chipArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: chip.filtered ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: { root.setHue(""); root.recentOnly = false; }
+                                }
+                            }
+
+                            ToolbarButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: root.gridMode ? "󰕰" : "󱂬"
+                                hint: (root.gridMode ? "karuzela" : "siatka") + "  G"
+                                active: root.gridMode
+                                onClicked: win.toggleGrid()
+                            }
+                            ToolbarButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: "󰥔"
+                                hint: "ostatnie  H"
+                                active: root.recentOnly
+                                onClicked: root.recentOnly = !root.recentOnly
+                            }
+                            ToolbarButton {
+                                anchors.verticalCenter: parent.verticalCenter
+                                icon: Wallpaper.slideshow ? "󰏤" : "󰐊"
+                                label: Wallpaper.slideshow ? root.intervalLabel(Wallpaper.slideshowInterval) : ""
+                                hint: Wallpaper.slideshow
+                                    ? "pokaz co " + root.intervalLabel(Wallpaper.slideshowInterval) + " · kółko zmienia  P"
+                                    : "pokaz slajdów (co " + root.intervalLabel(Wallpaper.slideshowInterval) + ")  P"
+                                active: Wallpaper.slideshow
+                                onClicked: win.toggleSlideshow()
+                                onWheelStep: step => root.stepSlideshowInterval(step)
+                            }
+                        }
+
+                        // Colour swatches: filter by dominant colour; the active one again = all.
+                        Row {
+                            id: tbSwatches
+                            spacing: Theme.px(4)
+                            height: tbTabs.implicitHeight
+
+                            Item {
+                                id: swatchRow
+                                property string hovered: ""
+                                visible: false
+                            }
+
+                            Repeater {
+                                model: Hue.BUCKETS
+                                delegate: Item {
+                                    id: sw
+                                    required property var modelData
+                                    readonly property bool active: root.hueFilter === sw.modelData.id
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Theme.px(26)
+                                    height: Theme.px(26)
+
+                                    // Ring around the active swatch (2 px, 2 px gap).
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: parent.width
+                                        height: width
+                                        radius: width / 2
+                                        color: "transparent"
+                                        border.width: 2
+                                        border.color: Theme.fg
+                                        opacity: sw.active ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                    }
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: sw.active ? parent.width - Theme.px(8) : parent.width - Theme.px(6)
+                                        height: width
+                                        radius: width / 2
+                                        color: sw.modelData.color
+                                        border.width: 1
+                                        border.color: Qt.rgba(0, 0, 0, 0.25)
+                                        scale: swArea.pressed ? 0.85 : (swArea.containsMouse ? 1.12 : 1)
+                                        Behavior on scale { NumberAnimation { duration: Theme.pressMs * 1.5; easing.type: Easing.OutQuad } }
+                                        Behavior on width { NumberAnimation { duration: Theme.animMs } }
+                                    }
+                                    MouseArea {
+                                        id: swArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onContainsMouseChanged: {
+                                            if (swArea.containsMouse) swatchRow.hovered = sw.modelData.id;
+                                            else if (swatchRow.hovered === sw.modelData.id) swatchRow.hovered = "";
+                                        }
+                                        onClicked: root.setHue(sw.active ? "" : sw.modelData.id)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Search: a round button that opens into a field.
+                        Rectangle {
+                            id: tbSearch
+                            readonly property bool open: wallSearch.activeFocus || wallSearch.text !== ""
+                            implicitWidth: tbSearch.open ? Theme.px(220) : Theme.px(32)
+                            width: implicitWidth
+                            height: tbTabs.implicitHeight
+                            radius: height / 2
+                            color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, searchArea.containsMouse && !tbSearch.open ? 0.12 : 0.07)
+                            border.width: wallSearch.activeFocus ? 1 : 0
+                            border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
+                            Behavior on implicitWidth { enabled: !Theme.reduceMotion; PanelSpring {} }
+                            clip: true
+
+                            Text {
+                                id: searchIcon
+                                x: tbSearch.open ? Theme.px(12) : (tbSearch.width - width) / 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: ""
+                                color: wallSearch.activeFocus ? Theme.accent : Theme.fg
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSize
+                            }
+
+                            MouseArea {
+                                id: searchArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.IBeamCursor
+                                onClicked: wallSearch.forceActiveFocus()
+                            }
+
+                            TextInput {
+                                id: wallSearch
+                                anchors.left: searchIcon.right
+                                anchors.leftMargin: Theme.px(8)
+                                anchors.right: parent.right
+                                anchors.rightMargin: Theme.px(12)
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: tbSearch.open
+                                color: Theme.fg
+                                selectionColor: Theme.accent
+                                selectedTextColor: Theme.bg
+                                font.family: Theme.fontMono
+                                font.pixelSize: Theme.fontSizeSmall
+                                clip: true
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    visible: wallSearch.text === ""
+                                    text: "szukaj…"
+                                    color: Theme.fgDim
+                                    font: wallSearch.font
+                                }
+
+                                Keys.onPressed: event => { event.accepted = win.handleKey(event) }
+                            }
+                        }
+                    }
+                }
+
+                // ── Carousel
+                WallpaperCarousel {
+                    id: carousel
+                    x: 0
+                    width: win.width
+                    y: Math.round(stage.contentTop + (stage.availH - carousel.cardHeight * 1.14) / 2)
+                    height: implicitHeight
+                    // Stays visible when empty: it holds the keyboard focus (Esc, shortcuts).
+                    visible: !root.gridMode
+                    focus: win.tab === 1 && !root.gridMode
+                    model: win.shown
+                    currentIndex: Math.max(0, win.wallIndex)
+                    cardHeight: stage.cardHeight
+                    portrait: win.portrait
+                    dpr: win.dpr
+                    onIndexRequested: index => win.selectWall(index)
+                    onActivated: index => win.apply(win.shown[index] ?? "", true)
+                    Keys.onPressed: event => win.gridKey(event)
+
+                    // Enter: the deck slides up a little and settles (with the toolbar).
+                    opacity: stage.shown ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: Theme.fadeInMs } }
+                    transform: Translate {
+                        y: stage.shown || Theme.reduceMotion ? 0 : Theme.px(24)
+                        Behavior on y { enabled: !Theme.reduceMotion; PanelSpring {} }
+                    }
+                }
+
+                // Caption under the focused card: index, colour, state – on a dark pill so it
+                // reads on bright wallpapers too.
+                Rectangle {
+                    visible: caption.visible
+                    x: caption.x - Theme.px(14)
+                    y: caption.y - Theme.px(4)
+                    width: caption.width + Theme.px(28)
+                    height: caption.height + Theme.px(8)
+                    radius: height / 2
+                    color: Qt.rgba(0, 0, 0, 0.38)
+                }
+                Row {
+                    id: caption
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: root.gridMode ? stage.contentBottom - height
+                                     : Math.round(carousel.y + carousel.cardHeight * (1 + 0.035) + Theme.gap * 2)
+                    spacing: Theme.px(10)
+                    visible: !root.gridMode && win.selected !== ""
+                    height: Theme.px(26)
+
+                    readonly property string hue: { const r = Wallpaper.hueRevision; return Wallpaper.hueOf(win.selected); }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: {
+                            const n = String(win.shown.length);
+                            let i = String(win.wallIndex + 1);
+                            while (i.length < n.length) i = "0" + i;
+                            return i + " / " + n;
+                        }
+                        color: Theme.fgDim
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 1; height: Theme.px(12)
+                        color: Qt.rgba(1, 1, 1, 0.25)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, win.width * 0.5)
+                        text: Wallpaper.fileName(win.selected)
+                        color: "white"
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize
+                        font.weight: Font.Medium
+                        elide: Text.ElideMiddle
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: caption.hue !== ""
+                        width: Theme.px(9); height: width; radius: width / 2
+                        color: Hue.find(caption.hue)?.color ?? "transparent"
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: caption.hue !== ""
+                        text: Wallpaper.hueName(caption.hue).toLowerCase()
+                        color: Theme.fgDim
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: win.selected === Wallpaper.current
+                        width: curText.implicitWidth + Theme.px(14)
+                        height: Theme.px(20)
+                        radius: height / 2
+                        color: Theme.accent
+                        Text {
+                            id: curText
+                            anchors.centerIn: parent
+                            text: "na pulpicie"
+                            color: Theme.bg
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.fontSizeSmall - 1
+                        }
+                    }
+                }
+
+                // ── Grid (G): the classic view, with the crop frame for this monitor
+                GlassPanel {
+                    id: gridPanel
+                    visible: root.gridMode && (gridPanel.shown || gridPanel.opacity > 0.001)
+                    motion: true
+                    shown: stage.shown && root.gridMode
+                    originX: win.width / 2
+                    originY: toolbar.y + toolbar.height
+                    width: Math.round(Math.min(Theme.px(1180), win.width - stage.margin * 2))
+                    x: Math.round((win.width - width) / 2)
+                    y: stage.contentTop
+                    height: Math.max(Theme.px(160), stage.contentBottom - stage.contentTop)
+                    radius: Theme.radiusLarge
+
+                    MouseArea { anchors.fill: parent; enabled: gridPanel.shown }
+
+                    GridView {
+                        id: grid
+                        anchors.fill: parent
+                        anchors.margins: Theme.panelPadding
+                        focus: win.tab === 1 && root.gridMode
+                        clip: true
+                        model: win.shown
+                        currentIndex: -1
+                        onCurrentIndexChanged: if (grid.currentIndex >= 0) win.wallIndex = grid.currentIndex
+                        keyNavigationEnabled: false
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightFollowsCurrentItem: true
+                        highlightMoveDuration: Theme.animMs
+
+                        // ≥ 2 columns, ~220 px each; thumbnails stay 16:9 (with a crop frame on
+                        // monitors whose shape differs, see CropFrame below).
+                        readonly property int columns: Math.max(2, Math.floor(width / Theme.px(220)))
+                        cellWidth: Math.floor(width / columns)
+                        cellHeight: Math.round((cellWidth - Theme.gap * 2) * 9 / 16) + 30 + Theme.gap * 2
+
+                        Keys.onPressed: event => win.gridKey(event)
+
+                        // Selection pill, concentric with the thumbnail inside it.
+                        highlight: Rectangle {
+                            radius: win.cellRadius
+                            color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.75)
+                        }
+
+                        delegate: Item {
+                            id: cell
+                            required property string modelData
+                            required property int index
+                            readonly property bool isCurrentWallpaper: cell.modelData === Wallpaper.current
+                            readonly property bool isSelected: GridView.isCurrentItem
+                            width: grid.cellWidth
+                            height: grid.cellHeight
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: Theme.gap
+                                spacing: 4
+
+                                // Thumbnail + active ring (accent, 2 px, 3 px gap, outside the image).
+                                Item {
+                                    id: frameBox
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    scale: hover.pressed ? Theme.pressScale : (hover.containsMouse ? 1.02 : 1)
+                                    Behavior on scale { NumberAnimation { duration: Theme.pressMs * 1.5; easing.type: Easing.OutQuad } }
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: -(win.ringGap + win.ringWidth)
+                                        radius: win.thumbRadius + win.ringGap + win.ringWidth
+                                        color: "transparent"
+                                        border.width: win.ringWidth
+                                        border.color: Theme.accent
+                                        opacity: cell.isCurrentWallpaper ? 1 : 0
+                                        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                    }
+
+                                    ClippingRectangle {
+                                        id: frame
+                                        anchors.fill: parent
+                                        radius: win.thumbRadius
+                                        color: Theme.bgAlt
+                                        border.width: 1
+                                        border.color: Theme.glassEdge
+
+                                        Image {
+                                            id: thumb
+                                            anchors.fill: parent
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            cache: true
+                                            smooth: true
+                                            sourceSize: Qt.size(384, 216)
+                                            source: Wallpaper.toUrl(cell.modelData)
+                                            opacity: status === Image.Ready ? 1 : 0
+                                            Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                        }
+
+                                        // What this monitor will actually show (centre crop), e.g. a
+                                        // narrow vertical strip on a portrait monitor.
+                                        CropFrame {
+                                            anchors.fill: thumb
+                                            visible: thumb.status === Image.Ready
+                                            imageAspect: thumb.implicitHeight > 0 ? thumb.implicitWidth / thumb.implicitHeight : 0
+                                            screenAspect: win.screenAspect
+                                        }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: thumb.status !== Image.Ready
+                                            text: thumb.status === Image.Error ? "󰋩  nieczytelny plik" : "…"
+                                            color: Theme.fgDim
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Theme.fontSizeSmall
+                                        }
+
+                                        // Badge on the active wallpaper
+                                        Rectangle {
+                                            visible: cell.isCurrentWallpaper
+                                            anchors { top: parent.top; right: parent.right; margins: 6 }
+                                            width: 22; height: 22; radius: 11
+                                            color: Theme.accent
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰄬"
+                                                color: Theme.bg
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSizeSmall
+                                            }
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: Wallpaper.fileName(cell.modelData)
+                                    color: cell.isCurrentWallpaper ? Theme.accent : (cell.isSelected ? Theme.fg : Theme.fgDim)
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSizeSmall
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideMiddle
+                                }
+                            }
+
+                            MouseArea {
+                                id: hover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: win.preview = cell.modelData
+                                onExited: if (win.preview === cell.modelData) win.preview = ""
+                                onClicked: {
+                                    win.wallIndex = cell.index;
+                                    win.apply(cell.modelData, false);
+                                }
+                                onDoubleClicked: win.apply(cell.modelData, true)
+                            }
+                        }
+                    }
+                }
+
+                // Empty state (Tapety)
+                ColumnLayout {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: stage.contentTop + (stage.contentBottom - stage.contentTop - height) / 2
+                    width: Math.min(parent.width - 40, 520)
+                    visible: win.shown.length === 0 && !Wallpaper.scanning
+                    spacing: Theme.gap
+
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.hueFilter !== "" && Wallpaper.hueAnalyzing ? "󰑓" : "󰸉"
+                        color: Theme.fg
+                        opacity: 0.6
+                        font.family: Theme.fontMono
+                        font.pixelSize: 48
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: Wallpaper.files.length === 0
+                            ? "Brak tapet w " + Wallpaper.prettyPath(Wallpaper.wallpaperDir)
+                            : win.wq !== "" ? "Brak tapet dla „" + wallSearch.text.trim() + "”"
+                            : root.hueFilter !== "" && Wallpaper.hueAnalyzing
+                                ? "Analizuję kolory tapet… " + Wallpaper.hueKnown + " / " + Wallpaper.hueTotal
+                            : root.recentOnly && root.hueFilter === "" ? "Nie zmieniano jeszcze tapety"
+                            : "Brak tapet w tym kolorze"
+                        color: "white"
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSizeLarge
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Text.AlignHCenter
+                        wrapMode: Text.WordWrap
+                        text: Wallpaper.files.length === 0
+                            ? "Wrzuć tam pliki .jpg, .png, .webp lub .bmp (podkatalogi też działają), a pojawią się tutaj."
+                            : "C – pokaż wszystkie"
+                        color: Qt.rgba(1, 1, 1, 0.7)
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                }
+
+                // ── Key hints
+                Row {
+                    id: hints
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: win.height - height - Math.max(Theme.px(18), Math.round(win.height * 0.025))
+                    spacing: Theme.gap * 2.5
+                    Repeater {
+                        model: {
+                            const all = [["←→", root.gridMode ? "wybierz" : "przewiń"], ["↵", "zastosuj"],
+                                         ["R", "losowa"], ["G", root.gridMode ? "karuzela" : "siatka"],
+                                         ["H", "ostatnie"], ["P", "pokaz"], ["[ ]", "kolor"],
+                                         ["/", "szukaj"], ["Esc", "zamknij"]];
+                            const fit = Math.max(3, Math.floor(win.width / Theme.px(140)));
+                            return all.length <= fit ? all : all.slice(0, fit - 1).concat([all[all.length - 1]]);
+                        }
+                        delegate: KeyHint {
+                            required property var modelData
+                            keys: modelData[0]
+                            label: modelData[1]
+                            labelColor: Qt.rgba(1, 1, 1, 0.75)
                         }
                     }
                 }

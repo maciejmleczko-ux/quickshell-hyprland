@@ -24,16 +24,22 @@ local locked = { locked = true }
 local reploc = { repeating = true, locked = true }
 
 -- ── Szkło: rozmycie pod panelami powłoki ──
--- Launcher, panel „Wygląd”, menu zasilania, ściąga, powiadomienia i OSD są
--- półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
+-- Launcher, panel „Wygląd”, menu zasilania, ściąga, powiadomienia, OSD, panel boczny,
+-- panel multimediów i dock są półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
 -- ignore_alpha = 0.5 – rozmywa tylko piksele o alfie > 0.5 (same panele, nie
 -- przezroczystą resztę okna, przyciemnienie ani cień), no_anim – powłoka animuje się
 -- sama (wyrasta z wyspy). Wyspa (hyprshell-island) jest nieprzezroczysta.
 hl.layer_rule({
     name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd)$" },
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$" },
     blur = true,
     ignore_alpha = 0.5,
+    no_anim = true,
+})
+-- Widżety pulpitu (zegar, GitHub) – bez animacji Hyprlanda, bez rozmycia.
+hl.layer_rule({
+    name = "hyprshell-widgets",
+    match = { namespace = "^hyprshell-widgets$" },
     no_anim = true,
 })
 
@@ -52,6 +58,7 @@ hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper togglePicker"))
 hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper random"))
 hl.bind("SUPER + CTRL + W", hl.dsp.exec_cmd(ipc .. "wallpaper next"))
 hl.bind("SUPER + CTRL + SHIFT + W", hl.dsp.exec_cmd(ipc .. "wallpaper previous"))
+hl.bind("SUPER + CTRL + ALT + W", hl.dsp.exec_cmd(ipc .. "wallpaper toggleSlideshow"))
 
 -- ── Powiadomienia ──
 hl.bind("SUPER + N", hl.dsp.exec_cmd(ipc .. "notifications dismissLatest"))
@@ -81,10 +88,25 @@ hl.bind("SUPER + ALT + M", hl.dsp.exec_cmd(ipc .. "media toggleMute"))
 hl.bind("SUPER + ALT + SHIFT + M", hl.dsp.exec_cmd(ipc .. "media toggleMicMute"))
 hl.bind("SUPER + ALT + SHIFT + Up", hl.dsp.exec_cmd(ipc .. "media brightnessUp"), rep)
 hl.bind("SUPER + ALT + SHIFT + Down", hl.dsp.exec_cmd(ipc .. "media brightnessDown"), rep)
+-- Panel multimediów (winyl, korektor, teksty). Nie SUPER + M – domyślna konfiguracja ma tam exit.
+hl.bind("SUPER + O", hl.dsp.exec_cmd(ipc .. "shell toggleMediaPanel"))
+hl.bind("SUPER + SHIFT + O", hl.dsp.exec_cmd(ipc .. "mediaPanel showLyrics"))
 
 -- ── Wyspa (górny pasek) ──
 hl.bind("SUPER + I", hl.dsp.exec_cmd(ipc .. "island toggle"))
 hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd(ipc .. "island toggleBar"))
+hl.bind("SUPER + ALT + W", hl.dsp.exec_cmd(ipc .. "weather toggle"))
+
+-- ── Panel boczny i narzędzia ──
+hl.bind("SUPER + A", hl.dsp.exec_cmd(ipc .. "shell toggleSidebar"))
+hl.bind("SUPER + SHIFT + A", hl.dsp.exec_cmd(ipc .. "shell openSidebarTab notes"))
+hl.bind("SUPER + CTRL + A", hl.dsp.exec_cmd(ipc .. "shell openSidebarTab calendar"))
+hl.bind("SUPER + ALT + P", hl.dsp.exec_cmd(ipc .. "timers togglePomodoro"))
+hl.bind("SUPER + ALT + S", hl.dsp.exec_cmd(ipc .. "timers toggleStopwatch"))
+hl.bind("SUPER + CTRL + P", hl.dsp.exec_cmd(ipc .. "timers startTimer 25"))
+
+-- ── Dock ──
+hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
 
 -- ── Powłoka ──
 -- Przeładowanie; gdy powłoka nie działa (ipc zwraca błąd) – uruchamia ją.

@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
 import "../../common"
+import "../../services"
 
 // StatusNotifier system tray. Left click activates, middle click secondary-activates,
 // right click (or left click on menu-only items) opens the item's menu.
@@ -18,7 +19,7 @@ Row {
             required property SystemTrayItem modelData
 
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: Theme.barHeight - 10
+            implicitWidth: Theme.px(24)
             implicitHeight: implicitWidth
             acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
             hoverEnabled: true
@@ -36,7 +37,7 @@ Row {
 
             Rectangle {
                 anchors.fill: parent
-                radius: height / 2
+                radius: Theme.px(7)
                 color: trayItem.containsMouse ? Theme.surface : "transparent"
                 Behavior on color { ColorAnimation { duration: Theme.animMs } }
             }
@@ -53,8 +54,9 @@ Row {
                 id: menuAnchor
                 menu: trayItem.modelData.menu
                 anchor.item: trayItem
-                anchor.edges: Edges.Bottom
-                anchor.gravity: Edges.Bottom
+                // Bar at the bottom of the screen: menus open upward.
+                anchor.edges: Settings.barPosition === "bottom" ? Edges.Top : Edges.Bottom
+                anchor.gravity: Settings.barPosition === "bottom" ? Edges.Top : Edges.Bottom
             }
         }
     }

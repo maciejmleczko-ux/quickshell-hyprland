@@ -31,6 +31,37 @@ Singleton {
     readonly property real position: root.active?.positionSupported ? root.active.position : 0
     readonly property real progress: root.length > 0 ? Math.max(0, Math.min(1, root.position / root.length)) : 0
 
+    // ── Added for the media panel (modules/media) ───────────
+    readonly property string album: root.active?.trackAlbum ?? ""
+    // Player name shown as "Via …" (e.g. "Spotify", "Mozilla Firefox").
+    readonly property string identity: root.active?.identity ?? ""
+    readonly property bool canSeek: (root.active?.canSeek ?? false) && (root.active?.positionSupported ?? false)
+    readonly property bool canGoNext: root.active?.canGoNext ?? false
+    readonly property bool canGoPrevious: root.active?.canGoPrevious ?? false
+    // xesam:url of the track ("file:///…" for local files, used for .lrc next to the file).
+    readonly property string trackUrl: {
+        const md = root.active?.metadata;
+        const u = md ? md["xesam:url"] : "";
+        return u ? u.toString() : "";
+    }
+    // Changes whenever the track changes (lyrics reload, vinyl label swap).
+    readonly property string trackKey: root.hasPlayer ? (root.artist + "\u0001" + (root.active?.trackTitle ?? "") + "\u0001" + root.album) : ""
+
+    // While > 0 the position is refreshed every 200 ms instead of every second (synced
+    // lyrics, the panel's progress bar). acquirePrecision() / releasePrecision() in pairs.
+    property int precisionConsumers: 0
+    function acquirePrecision(): void { root.precisionConsumers++ }
+    function releasePrecision(): void { root.precisionConsumers = Math.max(0, root.precisionConsumers - 1) }
+
+    // Absolute seek in seconds (clamped to the track); no-op when the player can't seek.
+    function setPosition(seconds: real): void {
+        if (!root.canSeek) return;
+        const max = root.length > 0 ? root.length : seconds;
+        root.active.position = Math.max(0, Math.min(max, seconds));
+    }
+    // Relative seek in seconds (negative = back).
+    function seekBy(offset: real): void { root.setPosition(root.position + offset) }
+
     function togglePlaying(): void { if (root.active?.canTogglePlaying) root.active.togglePlaying() }
     function next(): void { if (root.active?.canGoNext) root.active.next() }
     function previous(): void { if (root.active?.canGoPrevious) root.active.previous() }
@@ -49,7 +80,7 @@ Singleton {
     // MprisPlayer.position does not update reactively; poke it while playing (see MprisPlayer docs).
     Timer {
         running: root.playing && (root.active?.positionSupported ?? false)
-        interval: 1000
+        interval: root.precisionConsumers > 0 ? 200 : 1000
         repeat: true
         onTriggered: root.active.positionChanged()
     }

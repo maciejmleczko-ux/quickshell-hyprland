@@ -25,7 +25,8 @@ Scope {
             { keys: ["SUPER + W"], desc: "Panel „Wygląd” – tapety" },
             { keys: ["SUPER + SHIFT + W"], desc: "Losowa tapeta" },
             { keys: ["SUPER + CTRL + W"], desc: "Następna tapeta" },
-            { keys: ["SUPER + CTRL + SHIFT + W"], desc: "Poprzednia tapeta" }
+            { keys: ["SUPER + CTRL + SHIFT + W"], desc: "Poprzednia tapeta" },
+            { keys: ["SUPER + CTRL + ALT + W"], desc: "Pokaz slajdów tapet (wł. / wył.)" }
         ] },
         { title: "Powiadomienia", icon: "󰂚", items: [
             { keys: ["SUPER + N"], desc: "Zamknij najnowsze powiadomienie" },
@@ -43,11 +44,25 @@ Scope {
             { keys: ["XF86AudioMute", "SUPER + ALT + M"], desc: "Wycisz dźwięk" },
             { keys: ["XF86AudioMicMute", "SUPER + ALT + SHIFT + M"], desc: "Wycisz mikrofon" },
             { keys: ["XF86MonBrightnessUp", "SUPER + ALT + SHIFT + Up"], desc: "Jaśniej" },
-            { keys: ["XF86MonBrightnessDown", "SUPER + ALT + SHIFT + Down"], desc: "Ciemniej" }
+            { keys: ["XF86MonBrightnessDown", "SUPER + ALT + SHIFT + Down"], desc: "Ciemniej" },
+            { keys: ["SUPER + O"], desc: "Panel multimediów" },
+            { keys: ["SUPER + SHIFT + O"], desc: "Panel multimediów – tekst piosenki" }
         ] },
         { title: "Wyspa", icon: "󰍜", items: [
             { keys: ["SUPER + I"], desc: "Rozwiń / zwiń odtwarzacz na wyspie" },
-            { keys: ["SUPER + SHIFT + B"], desc: "Ukryj / pokaż pasek" }
+            { keys: ["SUPER + SHIFT + B"], desc: "Ukryj / pokaż pasek" },
+            { keys: ["SUPER + ALT + W"], desc: "Karta pogody na wyspie" }
+        ] },
+        { title: "Narzędzia", icon: "󰔛", items: [
+            { keys: ["SUPER + A"], desc: "Panel boczny" },
+            { keys: ["SUPER + SHIFT + A"], desc: "Panel boczny – notatki" },
+            { keys: ["SUPER + CTRL + A"], desc: "Panel boczny – kalendarz" },
+            { keys: ["SUPER + ALT + P"], desc: "Pomodoro: start / pauza" },
+            { keys: ["SUPER + ALT + S"], desc: "Stoper: start / pauza" },
+            { keys: ["SUPER + CTRL + P"], desc: "Minutnik 25 min" }
+        ] },
+        { title: "Dock", icon: "󰍹", items: [
+            { keys: ["SUPER + SHIFT + D"], desc: "Pokaż / ukryj dock" }
         ] },
         { title: "System", icon: "󰒓", items: [
             { keys: ["SUPER + slash", "SUPER + F1"], desc: "Ta ściąga" },
@@ -188,7 +203,7 @@ Scope {
                 motion: true
                 shown: win.presented
                 originX: win.width / 2
-                originY: Theme.islandBottom
+                originY: Theme.barAtBottom ? win.height - Theme.islandBottom : Theme.islandBottom
                 width: Math.round(Math.min(win.wide ? Theme.px(1600) : Theme.px(1080), win.width - Math.min(80, win.width * 0.06)))
                 height: Math.round(Math.min(win.height - Math.min(100, win.height * 0.08), header.implicitHeight + flick.contentHeight + Theme.panelPadding * 2 + Theme.padding * 3))
                 x: Math.round((win.width - width) / 2)

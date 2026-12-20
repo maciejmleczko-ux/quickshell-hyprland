@@ -1,6 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import "../services"
 
 // Central colours, sizes and fonts.
 //
@@ -80,11 +81,21 @@ Singleton {
     readonly property bool reduceTransparency: root.envFlag("HYPRSHELL_REDUCE_TRANSPARENCY")
 
     // ── Geometry ────────────────────────────────────────────
-    readonly property int barHeight: root.px(34)
-    // Gap between the top of the screen and the island pill (IslandWindow). Overlays use it
-    // (with barHeight) to find the island: they grow out of its bottom edge.
-    readonly property int islandTop: 6
+    // Bar style (Settings.barStyle): "flat" = edge-to-edge bar, "island" = floating pill.
+    // (Settings must never import Theme – common/ imports services/ only for this.)
+    readonly property bool barFlat: (Settings.barStyle ?? "flat") !== "island"
+    readonly property bool barAtBottom: Settings.barPosition === "bottom"
+    readonly property int barHeight: root.barFlat ? root.px(32) : root.px(34)
+    // Gap between the screen edge and the island pill (IslandWindow); 0 for the flat bar,
+    // which touches the edge. Overlays use it (with barHeight) to find the bar: they grow
+    // out of its inner edge.
+    readonly property int islandTop: root.barFlat ? 0 : 6
+    // Distance from the bar's screen edge to its inner edge (top or bottom of the screen,
+    // see barAtBottom).
     readonly property int islandBottom: root.islandTop + root.barHeight
+    // Top of the area where the top-anchored overlays (launcher, appearance panel) start:
+    // below the bar when it is at the top, near the screen's top edge when it is at the bottom.
+    readonly property int overlayTop: root.barAtBottom ? 0 : root.islandBottom
     readonly property int gap: root.px(8)
     readonly property int padding: root.px(10)
     // Inner padding of the big glass surfaces (launcher, appearance panel, cheat sheet …).

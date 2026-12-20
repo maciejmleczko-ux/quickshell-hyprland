@@ -95,8 +95,9 @@ Scope {
             top: true
             right: true
         }
-        // Cards start just below the island; the pad above them is for the shadow.
-        margins.top: Math.max(0, Theme.islandBottom + Theme.gap - root.pad)
+        // Cards start just below the bar; the pad above them is for the shadow. With the bar
+        // at the bottom (Settings.barPosition) they sit 12 px from the top edge instead.
+        margins.top: Theme.barAtBottom ? 0 : Math.max(0, Theme.islandBottom + Theme.gap - root.pad)
 
         WlrLayershell.namespace: "hyprshell-notifications"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -108,13 +109,13 @@ Scope {
 
         readonly property int screenW: win.screen?.width ?? 1920
         readonly property int cardW: Math.max(160, Math.min(root.popupWidth, win.screenW - Theme.gap * 3))
-        implicitWidth: win.cardW + root.pad + Theme.gap
+        implicitWidth: win.cardW + root.pad + (Theme.barAtBottom ? 12 : Theme.gap)
         implicitHeight: Math.max(1, column.implicitHeight + root.pad * 2)
 
         Column {
             id: column
             x: root.pad
-            y: root.pad
+            y: Theme.barAtBottom ? Math.min(root.pad, 12) : root.pad
             width: win.cardW
             spacing: Theme.gap
 

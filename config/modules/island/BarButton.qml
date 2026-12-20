@@ -1,28 +1,31 @@
 import QtQuick
 import "../../common"
 
-// Small clickable glyph/text used in the island's bar row. Transparent on the
-// black pill; a soft surface highlight on hover / when `highlighted`.
+// Small clickable glyph/text used in the bar. Transparent on the bar background; a soft
+// surface highlight on hover / when `highlighted`. Rounded square (radius ≈ 7) like the
+// status pills next to it; monospace label (the bar is set in Theme.fontMono).
 Rectangle {
     id: root
 
     property string icon: ""
     property string label: ""
     property color iconColor: Theme.fg
+    property color labelColor: Theme.fg
     property bool highlighted: false
     // 0 = no limit; otherwise the label is elided at this width.
     property int labelMaxWidth: 0
     // false = icon only (narrow screens, see BarRow.tier); the label text is kept.
     property bool labelVisible: true
-    // Monospaced label (tabular figures) for values that change in place: "45%".
-    property bool labelMono: false
+    // Kept for compatibility: the bar label is always monospace now.
+    property bool labelMono: true
+    property int iconSize: Theme.fontSizeLarge - 1
 
     signal clicked(var mouse)
     signal scrolled(int delta)
 
-    implicitHeight: Theme.barHeight - 10
-    implicitWidth: content.implicitWidth + Theme.padding * 1.4
-    radius: height / 2
+    implicitHeight: Theme.px(24)
+    implicitWidth: Math.max(implicitHeight, content.implicitWidth + Theme.px(12))
+    radius: Theme.px(7)
     color: root.highlighted ? Theme.surfaceHi
          : mouse.containsMouse ? Theme.surface : "transparent"
 
@@ -34,14 +37,14 @@ Rectangle {
     Row {
         id: content
         anchors.centerIn: parent
-        spacing: Theme.gap / 2
+        spacing: Theme.px(5)
 
         Text {
             visible: root.icon !== ""
             text: root.icon
             color: root.iconColor
             font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeLarge - 1
+            font.pixelSize: root.iconSize
             anchors.verticalCenter: parent.verticalCenter
             Behavior on color { ColorAnimation { duration: Theme.animMs } }
         }
@@ -49,12 +52,12 @@ Rectangle {
             visible: root.label !== "" && root.labelVisible
             width: root.labelMaxWidth > 0 ? Math.min(implicitWidth, root.labelMaxWidth) : implicitWidth
             text: root.label
-            color: Theme.fg
+            color: root.labelColor
             elide: Text.ElideRight
             maximumLineCount: 1
-            font.family: root.labelMono ? Theme.fontMono : Theme.font
-            font.pixelSize: Theme.fontSizeSmall + 1
-            font.weight: Font.Medium
+            font.family: Theme.fontMono
+            font.pixelSize: Theme.fontSizeSmall
+            font.weight: Font.DemiBold
             anchors.verticalCenter: parent.verticalCenter
             Behavior on color { ColorAnimation { duration: Theme.animMs } }
         }

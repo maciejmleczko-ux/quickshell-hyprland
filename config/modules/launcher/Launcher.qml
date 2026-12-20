@@ -132,13 +132,13 @@ Scope {
                 shown: win.shown
                 // Grows out of / retreats into the island's bottom edge.
                 originX: win.width / 2
-                originY: Theme.islandBottom
+                originY: Theme.barAtBottom ? panel.y : Theme.islandBottom
 
                 // Never wider than 92 % of the screen.
                 width: Math.round(Math.min(Theme.px(640), win.width * 0.92))
                 x: Math.round((win.width - width) / 2)
                 // Just below the island.
-                y: Theme.islandBottom + Theme.gap + Theme.px(4)
+                y: Theme.overlayTop + Theme.gap + Theme.px(4)
 
                 // Height follows the result count (empty state ≈ 2 rows), capped by the screen.
                 readonly property real listH: list.count === 0

@@ -5,3 +5,11 @@ singleton Media 1.0 Media.qml
 singleton Wallpaper 1.0 Wallpaper.qml
 singleton ThemeService 1.0 ThemeService.qml
 singleton Settings 1.0 Settings.qml
+singleton Cava 1.0 Cava.qml
+singleton Lyrics 1.0 Lyrics.qml
+singleton Timers 1.0 Timers.qml
+singleton Notes 1.0 Notes.qml
+singleton GitHub 1.0 GitHub.qml
+singleton Weather 1.0 Weather.qml
+singleton KeyboardLayout 1.0 KeyboardLayout.qml
+singleton BluetoothState 1.0 BluetoothState.qml

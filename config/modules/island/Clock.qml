@@ -1,29 +1,33 @@
 import QtQuick
 import Quickshell
 import "../../common"
+import "../../services"
 
-// Clock in the middle of the island's bar row. `showDate` adds the date
-// (the island sets it while the pointer is over the clock and nothing plays).
+// Clock in the centre of the bar: HH:MM(:SS) in the monospace font, DemiBold
+// (Settings.showSeconds). `showDate` adds the date (hover, nothing playing).
 Row {
     id: root
 
     property bool showDate: false
+    // Minimal tier: never seconds.
+    property bool allowSeconds: true
+    readonly property bool seconds: (Settings.showSeconds ?? true) && root.allowSeconds
 
     spacing: Theme.gap
-    implicitHeight: Theme.barHeight - 10
+    implicitHeight: Theme.px(24)
 
     SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        precision: root.seconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
     Text {
         anchors.verticalCenter: parent.verticalCenter
-        text: Qt.formatDateTime(clock.date, "HH:mm")
+        text: Qt.formatDateTime(clock.date, root.seconds ? "HH:mm:ss" : "HH:mm")
         color: Theme.fg
         // Monospaced: tabular figures, the clock never changes width.
         font.family: Theme.fontMono
-        font.pixelSize: Theme.fontSize
+        font.pixelSize: Theme.fontSize + Theme.px(1)
         font.weight: Font.DemiBold
         Behavior on color { ColorAnimation { duration: Theme.animMs } }
     }
@@ -32,8 +36,8 @@ Row {
         visible: root.showDate
         text: Qt.formatDateTime(clock.date, "ddd, d MMM")
         color: Theme.fgDim
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSizeSmall + 1
+        font.family: Theme.fontMono
+        font.pixelSize: Theme.fontSizeSmall
         font.weight: Font.Medium
         Behavior on color { ColorAnimation { duration: Theme.animMs } }
     }

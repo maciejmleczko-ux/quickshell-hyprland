@@ -7,13 +7,21 @@ import Quickshell.Widgets
 import "../../common"
 import "../../services"
 
-// One Dynamic Island window (Island.qml creates one per screen). The island IS
-// the top bar: a floating black pill centred at the top that shows the bar row
-// and morphs into the media player / notification peek / volume-brightness peek.
+// One bar window (Island.qml creates one per screen). Two styles (Settings.barStyle):
 //
-// The window spans the screen width and is tall enough for the biggest state,
-// but is transparent and only the pill takes input (mask). It reserves just the
-// compact bar's height (exclusiveZone) so tiled windows start below the pill.
+//   "flat"   (default) a full-width, edge-to-edge near-black bar (Theme.islandBg):
+//            BarLeft · BarCentre · BarRight. The centre (clock / timer / weather) is the
+//            Dynamic Island: a region of the bar that morphs into the media card, the
+//            weather card, the notification peek or the volume/brightness peek, growing
+//            away from the screen edge over the windows (the exclusive zone stays the bar).
+//   "island" the floating black pill with the whole bar row (BarRow) that morphs.
+//
+// Settings.barPosition "top" | "bottom": which screen edge the bar sits on; the island
+// always grows away from that edge.
+//
+// The window spans the screen width and is tall enough for the biggest state, but is
+// transparent and only the bar / pill take input (mask). It reserves just the compact
+// bar's height (exclusiveZone).
 PanelWindow {
     id: win
 
@@ -23,40 +31,57 @@ PanelWindow {
     // Peeks (notification / OSD) only on the focused monitor.
     readonly property bool peeksHere: Quickshell.screens.length <= 1 || (win.monitor?.focused ?? false)
 
+    // ── Style ───────────────────────────────────────────────
+    readonly property bool flat: (Settings.barStyle ?? "flat") !== "island"
+    readonly property bool bottom: Settings.barPosition === "bottom"
+
     // ── Geometry ────────────────────────────────────────────
-    readonly property int topMargin: Theme.islandTop
+    // Gap between the screen edge and the bar (floating pill only).
+    readonly property int edgeMargin: win.flat ? 0 : Theme.islandTop
     readonly property int sideMargin: 12
     readonly property int barH: Theme.barHeight
+    // Flat bar: the island pill reaches this far past the screen edge, so the corners on
+    // that side are hidden and the card looks attached to the bar (concave-free notch).
+    readonly property int edgeExt: win.flat ? Theme.px(32) : 0
     readonly property int screenW: win.width > 0 ? win.width : (win.screen?.width ?? 1920)
-    // Widest the pill may get on this screen (every state is clamped to it: screen width - 24).
+    // Widest the pill may get on this screen (every state is clamped to it).
     readonly property int maxPillW: Math.max(160, win.screenW - win.sideMargin * 2)
 
     // ── Responsive tier ─────────────────────────────────────
     // From this screen's logical width (after Hyprland scale and rotation, so a 1080p
     // monitor with `transform, 1` is 1080 wide), divided by Theme.uiScale:
-    //   3 full     ≥ 1600        everything
-    //   2 medium   1100 – 1599   shorter window title, network label hidden
-    //                            (tray with more than 6 icons → overflow button)
-    //   1 compact   760 – 1099   no title, icons only, tray → one overflow button with a
-    //                            popup, workspaces as dots. Portrait monitors stay compact
-    //                            up to 1279, so the usual 1080/1200-wide ones get it.
-    //   0 minimal   < 760        launcher · workspace dots · clock · media dot · volume icon · power
+    //   3 full     ≥ 1600        everything (media title, SSID, Bluetooth device, labels)
+    //   2 medium   1100 – 1599   shorter titles, Wi-Fi / Bluetooth pills icon-only,
+    //                            tray with more than 6 icons → overflow button
+    //   1 compact   760 – 1099   no window/media title (cover + play only), volume icon only,
+    //                            tray → overflow popup, small dots, weather "9°".
+    //                            Portrait monitors stay compact up to 1279.
+    //   0 minimal   < 760        launcher · dots · clock (no seconds) · volume icon · power
     readonly property real tierWidth: win.screenW / Theme.uiScale
     readonly property bool portrait: (win.screen?.height ?? 0) > win.screenW
     readonly property int tier: win.tierWidth >= 1600 ? 3
                               : win.tierWidth >= (win.portrait ? 1280 : 1100) ? 2
                               : win.tierWidth >= 760 ? 1 : 0
-    readonly property int barW: Math.min(win.maxPillW, Math.ceil(barRow.implicitWidth))
+
+    // Flat bar: horizontal padding of the bar and of the island region around the centre.
+    readonly property int flatPad: Theme.px(8)
+    readonly property int centrePad: Theme.px(12)
+    readonly property int flatGap: Theme.px(14)
+    readonly property int flatPillW: Math.ceil(barCentreLoader.item?.implicitWidth ?? 0) + win.centrePad * 2
+    // Width of the compact state of the pill.
+    readonly property int barW: win.flat ? win.flatPillW : Math.min(win.maxPillW, Math.ceil(barRowLoader.item?.implicitWidth ?? win.barH))
     // Expanded states keep the bar's width when it is in their comfortable range,
-    // otherwise they narrow/widen to it while growing downward.
+    // otherwise they narrow/widen to it while growing.
     readonly property int mediaW: win.fitW(win.barW, Theme.px(380), Theme.px(520))
     readonly property int mediaH: Theme.px(156)
+    readonly property int weatherW: win.fitW(win.barW, Theme.px(340), Theme.px(440))
+    readonly property int weatherH: Theme.px(148)
     readonly property int notifW: win.fitW(win.barW, Theme.px(360), Theme.px(520))
     readonly property int notifH: Theme.px(84)
     readonly property int osdW: win.fitW(win.barW, Theme.px(300), Theme.px(420))
     readonly property int osdH: Theme.px(46)
-    readonly property int maxH: Math.max(win.mediaH, win.notifH, win.osdH)
-    // Room below the largest state for the springy overshoot.
+    readonly property int maxH: Math.max(win.mediaH, win.weatherH, win.notifH, win.osdH)
+    // Room past the largest state for the springy overshoot.
     readonly property int slack: 24
 
     function fitW(w: int, lo: int, hi: int): int {
@@ -65,24 +90,26 @@ PanelWindow {
 
     // ── State ───────────────────────────────────────────────
     readonly property bool pillHovered: pillHover.hovered
-    // Pointer over the clock/media cluster of the bar row.
-    readonly property bool zonePointer: win.mode === "bar" && pillHover.hovered
-        && barRow.inZone(pillHover.point.position.x - barPage.x - barRow.x)
-    // Hovering the cluster expands the media player (if there is one)...
+    // Pointer over the clock (+ media chip) of the compact bar.
+    readonly property bool zonePointer: win.mode === "bar" && pillHover.hovered && win.inZoneAt(pillHover.point.position.x)
+    // Hovering it expands the media player (if there is one)...
     readonly property bool zoneEngaged: win.zonePointer && Media.hasPlayer && !win.hoverSuppressed
-    // ...except right after it was collapsed by a click, until the pointer leaves the cluster.
+    // ...except right after it was collapsed by a click, until the pointer leaves the zone.
     property bool hoverSuppressed: false
     // Expanded by hover; stays true while the pointer is on the expanded pill.
     property bool hoverHeld: false
     // Expanded by a click.
     property bool pinned: false
     readonly property bool expanded: win.hoverHeld || win.pinned
+    // Which card an expansion shows: "media" | "weather".
+    property string expandedPage: "media"
 
-    // Priority: osd peek > notification peek > expanded media > compact bar.
+    // Priority: osd peek > notification peek > expanded card > compact bar.
     readonly property string mode: {
         if (win.island.osdShown && win.peeksHere) return "osd";
         if (win.island.notifShown && win.peeksHere) return "notif";
-        if (Media.hasPlayer && win.expanded) return "mediaFull";
+        if (win.expanded && win.expandedPage === "media" && Media.hasPlayer) return "mediaFull";
+        if (win.expanded && win.expandedPage === "weather" && Weather.ok) return "weather";
         return "bar";
     }
 
@@ -91,6 +118,7 @@ PanelWindow {
         case "osd": return win.osdW;
         case "notif": return win.notifW;
         case "mediaFull": return win.mediaW;
+        case "weather": return win.weatherW;
         default: return win.barW;
         }
     }
@@ -99,10 +127,19 @@ PanelWindow {
         case "osd": return win.osdH;
         case "notif": return win.notifH;
         case "mediaFull": return win.mediaH;
+        case "weather": return win.weatherH;
         default: return win.barH;
         }
     }
-    readonly property real targetRadius: win.mode === "bar" ? win.barH / 2 : Math.min(win.targetH / 2, Theme.px(28))
+    readonly property real targetRadius: win.mode === "bar"
+        ? (win.flat ? Theme.px(10) : win.barH / 2)
+        : Math.min(win.targetH / 2, Theme.px(28))
+
+    // Pill x (pointer position) → over the clock zone of the compact bar?
+    function inZoneAt(px: real): bool {
+        const l = win.flat ? barCentreLoader : barRowLoader;
+        return l.item ? l.item.inZone(px - barPage.x - l.x) : false;
+    }
 
     onZonePointerChanged: if (!win.zonePointer) win.hoverSuppressed = false
     onZoneEngagedChanged: win.zoneEngaged ? enterTimer.restart() : enterTimer.stop()
@@ -111,25 +148,33 @@ PanelWindow {
         else if (win.expanded) leaveTimer.restart();
     }
     onModeChanged: {
-        // A click-collapse with the pointer already off the cluster must not block the next hover.
+        // A click-collapse with the pointer already off the zone must not block the next hover.
         if (win.mode === "bar") Qt.callLater(() => { if (!win.zonePointer) win.hoverSuppressed = false; });
     }
 
-    function expandMedia(): void {
-        if (!Media.hasPlayer) return;
+    function expand(page: string): void {
+        if (page === "media" && !Media.hasPlayer) return;
+        if (page === "weather" && !Weather.ok) return;
         enterTimer.stop();
         leaveTimer.stop();
+        win.expandedPage = page;
         win.pinned = true;
         win.hoverHeld = true;
+    }
+    function expandMedia(): void { win.expand("media") }
+    function toggle(page: string): void {
+        if ((page === "media" && win.mode === "mediaFull") || (page === "weather" && win.mode === "weather")) win.collapse();
+        else win.expand(page);
     }
     // SUPER+I (qs -c hyprshell ipc call island toggle): only the focused monitor reacts.
     Connections {
         target: ShellState
-        function onIslandToggleRequested(): void {
-            if (!win.peeksHere) return;
-            if (win.mode === "mediaFull") win.collapse();
-            else win.expandMedia();
-        }
+        function onIslandToggleRequested(): void { if (win.peeksHere) win.toggle("media") }
+    }
+    // qs -c hyprshell ipc call weather toggle
+    Connections {
+        target: Weather
+        function onCardToggleRequested(): void { if (win.peeksHere) win.toggle("weather") }
     }
 
     function collapse(): void {
@@ -143,7 +188,11 @@ PanelWindow {
     Timer {
         id: enterTimer
         interval: 180
-        onTriggered: if (win.zoneEngaged) { leaveTimer.stop(); win.hoverHeld = true; }
+        onTriggered: if (win.zoneEngaged) {
+            leaveTimer.stop();
+            win.expandedPage = "media";
+            win.hoverHeld = true;
+        }
     }
     // Stays open for a moment after the pointer leaves, so the pill doesn't flicker.
     Timer {
@@ -157,13 +206,14 @@ PanelWindow {
 
     // ── Window ──────────────────────────────────────────────
     anchors {
-        top: true
+        top: !win.bottom
+        bottom: win.bottom
         left: true
         right: true
     }
     // Reserve only the compact bar (setting exclusiveZone switches exclusionMode to Normal).
     // SUPER+SHIFT+B (ShellState.barHidden) hides the compact bar and frees its space.
-    exclusiveZone: ShellState.barHidden ? 0 : win.barH + win.topMargin
+    exclusiveZone: ShellState.barHidden ? 0 : win.barH + win.edgeMargin
     color: "transparent"
     // Hide over fullscreen windows.
     visible: !(win.monitor?.activeWorkspace?.hasFullscreen ?? false)
@@ -173,22 +223,77 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-    implicitHeight: win.topMargin + win.maxH + win.slack
+    implicitHeight: win.edgeMargin + win.maxH + win.slack
 
     // Compact bar hidden (ShellState.barHidden): nothing drawn, nothing takes input.
     readonly property bool barConcealed: ShellState.barHidden && win.mode === "bar"
 
-    mask: win.barConcealed ? emptyMask : pillMask
+    mask: win.barConcealed ? emptyMask
+        : (win.flat && !ShellState.barHidden) ? flatMask : pillMask
     Region {
         id: pillMask
         item: pill
         radius: pill.radius
     }
     Region {
+        id: flatMask
+        item: flatBar
+        Region {
+            item: pill
+            radius: pill.radius
+        }
+    }
+    Region {
         id: emptyMask
     }
 
-    // ── The pill ────────────────────────────────────────────
+    // ── Flat bar (full width) ───────────────────────────────
+    Rectangle {
+        id: flatBar
+        visible: win.flat
+        x: 0
+        y: win.bottom ? win.height - win.barH : 0
+        width: win.width
+        height: win.barH
+        color: Theme.islandBg
+        opacity: ShellState.barHidden ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+
+        // Hairline on the edge facing the windows.
+        Rectangle {
+            width: parent.width
+            height: 1
+            y: win.bottom ? 0 : parent.height - 1
+            color: Theme.glassEdge
+        }
+
+        // Side groups (loaded only in the flat style – no second tray / nmcli poller).
+        Loader {
+            anchors.fill: parent
+            active: win.flat
+            sourceComponent: Component {
+                Item {
+                    BarLeft {
+                        anchors.left: parent.left
+                        anchors.leftMargin: win.flatPad
+                        anchors.verticalCenter: parent.verticalCenter
+                        monitor: win.monitor
+                        tier: win.tier
+                        showMedia: true
+                        budget: (win.screenW - win.flatPillW) / 2 - win.flatPad - win.flatGap
+                    }
+                    BarRight {
+                        anchors.right: parent.right
+                        anchors.rightMargin: win.flatPad
+                        anchors.verticalCenter: parent.verticalCenter
+                        tier: win.tier
+                    }
+                }
+            }
+        }
+    }
+
+    // ── The pill (floating island, or the island region of the flat bar) ─────────
     ClippingRectangle {
         id: pill
 
@@ -197,9 +302,10 @@ PanelWindow {
         property color animColor: Theme.islandBg
 
         x: Math.round((win.width - pill.width) / 2)
-        y: win.topMargin
+        y: win.bottom ? win.height - win.edgeMargin - pill.height + win.edgeExt
+                      : win.edgeMargin - win.edgeExt
         width: win.targetW
-        height: win.targetH
+        height: win.targetH + win.edgeExt
         radius: pill.animRadius
         color: pill.animColor
         opacity: win.barConcealed ? 0 : 1
@@ -219,37 +325,74 @@ PanelWindow {
             id: pillHover
         }
 
-        // Background click: dismiss a notification peek, collapse the player.
+        // Background click: dismiss a notification peek, collapse a card.
         MouseArea {
             anchors.fill: parent
-            cursorShape: win.mode === "notif" || win.mode === "mediaFull" ? Qt.PointingHandCursor : Qt.ArrowCursor
+            cursorShape: win.mode === "bar" || win.mode === "osd" ? Qt.ArrowCursor : Qt.PointingHandCursor
             onClicked: {
                 if (win.mode === "notif") win.island.dismissNotif();
-                else if (win.mode === "mediaFull") win.collapse();
+                else if (win.mode === "mediaFull" || win.mode === "weather") win.collapse();
             }
         }
 
-        // ── Compact: the bar row ────────────────────────────
+        // ── Compact: the bar row (island) / the centre of the flat bar ──────
         IslandPage {
             id: barPage
             active: win.mode === "bar"
             pageWidth: win.barW
             pageHeight: win.barH
+            fromBottom: win.bottom
+            inset: win.edgeExt
 
-            BarRow {
-                id: barRow
+            Loader {
+                id: barRowLoader
                 anchors.fill: parent
-                monitor: win.monitor
-                availableWidth: win.maxPillW
-                tier: win.tier
-                zoneHovered: win.zonePointer
-                live: barPage.active
-                onZoneClicked: win.expandMedia()
+                active: !win.flat
+                sourceComponent: Component {
+                    BarRow {
+                        monitor: win.monitor
+                        availableWidth: win.maxPillW
+                        tier: win.tier
+                        zoneHovered: win.zonePointer
+                        live: barPage.active
+                        onZoneClicked: win.expandMedia()
+                        onWeatherClicked: win.toggle("weather")
+                    }
+                }
+            }
+            Loader {
+                id: barCentreLoader
+                anchors.centerIn: parent
+                active: win.flat
+                sourceComponent: Component {
+                    BarCentre {
+                        tier: win.tier
+                        zoneHovered: win.zonePointer
+                        live: barPage.active
+                        onZoneClicked: win.expandMedia()
+                        onWeatherClicked: win.toggle("weather")
+                    }
+                }
+            }
+        }
+
+        // ── Weather card ────────────────────────────────────
+        IslandPage {
+            active: win.mode === "weather"
+            pageWidth: win.weatherW
+            pageHeight: win.weatherH
+            fromBottom: win.bottom
+            inset: win.edgeExt
+
+            WeatherCard {
+                anchors.fill: parent
             }
         }
 
         // ── Media, expanded card ────────────────────────────
         IslandPage {
+            fromBottom: win.bottom
+            inset: win.edgeExt
             active: win.mode === "mediaFull"
             pageWidth: win.mediaW
             pageHeight: win.mediaH
@@ -381,6 +524,8 @@ PanelWindow {
 
         // ── Notification peek ───────────────────────────────
         IslandPage {
+            fromBottom: win.bottom
+            inset: win.edgeExt
             active: win.mode === "notif"
             pageWidth: win.notifW
             pageHeight: win.notifH
@@ -468,6 +613,8 @@ PanelWindow {
 
         // ── Volume / brightness peek ────────────────────────
         IslandPage {
+            fromBottom: win.bottom
+            inset: win.edgeExt
             active: win.mode === "osd"
             pageWidth: win.osdW
             pageHeight: win.osdH

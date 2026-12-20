@@ -1,50 +1,80 @@
 import QtQuick
 import Quickshell.Hyprland
 import "../../common"
+import "../../services"
 
-// Workspaces that live on this monitor (island bar row). Click to focus, scroll to cycle.
-//
-// The active workspace is marked by one indicator pill that slides (spring on x / width)
-// from the old workspace to the new one instead of jumping; the workspace pills themselves
-// widen / narrow with the same spring.
+// Workspace indicators. Settings.workspaceCount persistent slots (1…N) plus any other
+// workspace that currently lives on this monitor. Three states:
+//   empty    – small dim dot
+//   occupied – brighter dot (the workspace has windows)
+//   active   – wider accent pill (sliding indicator, spring on x / width)
+// Urgent workspaces turn the bad colour. On multi-monitor setups a persistent slot whose
+// workspace lives on another monitor is left out of this monitor's row.
+// Click = go to the workspace (also empty ones), scroll = cycle.
 Item {
     id: root
 
     required property HyprlandMonitor monitor
-    // Narrow screens (BarRow.dots): small dots without numbers.
+    // Narrow screens: slightly smaller dots.
     property bool dots: false
 
-    // Regular (non-special) workspaces on this monitor, ordered by id.
-    readonly property var workspaces: Hyprland.workspaces.values
-        .filter(ws => ws.monitor === root.monitor && !ws.name.startsWith("special:"))
-        .sort((a, b) => a.id - b.id)
-    readonly property int activeIndex: root.workspaces.findIndex(ws => ws.active)
-    readonly property var activeWorkspace: root.activeIndex >= 0 ? root.workspaces[root.activeIndex] : null
+    // Regular + named workspaces (named ones have negative ids in Hyprland); no special ones.
+    readonly property var all: Hyprland.workspaces.values.filter(ws => !ws.name.startsWith("special:"))
+    readonly property var byId: {
+        const m = {};
+        for (const ws of root.all) m[ws.id] = ws;
+        return m;
+    }
+    readonly property var slotIds: {
+        const ids = [];
+        const n = Math.max(0, Settings.workspaceCount ?? 0);
+        for (let i = 1; i <= n; i++) {
+            const ws = root.byId[i];
+            if (!ws || ws.monitor === root.monitor) ids.push(i);
+        }
+        for (const ws of root.all) {
+            if (ws.monitor === root.monitor && !ids.includes(ws.id)) ids.push(ws.id);
+        }
+        return ids.sort((a, b) => a - b);
+    }
+    readonly property int activeIndex: root.slotIds.findIndex(id => {
+        const ws = root.byId[id];
+        return ws && ws.active && ws.monitor === root.monitor;
+    })
+    readonly property var activeWorkspace: root.activeIndex >= 0 ? root.byId[root.slotIds[root.activeIndex]] : null
     readonly property Item activeItem: root.activeIndex >= 0 && root.activeIndex < pills.count
         ? pills.itemAt(root.activeIndex) : null
 
+    function focus(id: int): void {
+        const ws = root.byId[id];
+        if (ws) { ws.activate(); return; }
+        // Empty slot: the workspace does not exist yet – ask Hyprland to create/focus it.
+        if (Hyprland.usingLua ?? false) Hyprland.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })");
+        else Hyprland.dispatch("workspace " + id);
+    }
     function cycle(step: int): void {
-        const list = root.workspaces;
+        const list = root.slotIds;
         if (list.length < 2) return;
-        const current = list.findIndex(ws => ws.active);
-        const next = (current + step + list.length) % list.length;
-        list[next].activate();
+        const current = Math.max(0, root.activeIndex);
+        root.focus(list[(current + step + list.length) % list.length]);
     }
 
-    readonly property int pillH: root.dots ? Math.round(Theme.barHeight * 0.28) : Theme.barHeight - Theme.px(16)
+    readonly property int dotH: root.dots ? Theme.px(7) : Theme.px(9)
+    readonly property real activeFactor: 2.6
 
     implicitWidth: row.implicitWidth
-    implicitHeight: Math.max(row.implicitHeight, root.pillH)
+    implicitHeight: Theme.px(18)
 
-    // Sliding active indicator (behind the pills' labels).
+    // Sliding active indicator.
     Rectangle {
         id: indicator
         visible: root.activeItem !== null
         y: Math.round((root.height - height) / 2)
-        height: root.pillH
+        height: root.dotH
         radius: height / 2
-        // Focused monitor: accent; active workspace of another monitor: a lighter surface.
-        color: root.activeWorkspace?.focused ? Theme.accent : Theme.surfaceHi
+        // Focused monitor: accent; active workspace of an unfocused monitor: fg dimmed.
+        color: root.activeWorkspace?.urgent ? Theme.bad
+             : root.activeWorkspace?.focused ? Theme.accent : Theme.fgDim
         x: root.activeItem ? row.x + root.activeItem.x : 0
         width: root.activeItem ? root.activeItem.width : 0
         Behavior on x { enabled: !Theme.reduceMotion; PanelSpring {} }
@@ -55,56 +85,53 @@ Item {
     Row {
         id: row
         anchors.verticalCenter: parent.verticalCenter
-        spacing: root.dots ? Math.round(Theme.gap * 0.6) : Theme.gap / 2
+        spacing: root.dots ? Theme.px(5) : Theme.px(6)
 
         Repeater {
             id: pills
-            model: root.workspaces
+            // An int model: delegates are only recreated when the number of slots changes,
+            // so the widen/narrow springs keep running across workspace switches.
+            model: root.slotIds.length
 
             Rectangle {
                 id: pill
-                required property HyprlandWorkspace modelData
+                required property int index
+                readonly property int wsId: root.slotIds[pill.index] ?? 0
+                readonly property var ws: root.byId[pill.wsId] ?? null
+                readonly property bool active: pill.index === root.activeIndex
+                readonly property bool occupied: (pill.ws?.toplevels?.values?.length ?? 0) > 0
+                readonly property bool urgent: pill.ws?.urgent ?? false
 
                 anchors.verticalCenter: parent.verticalCenter
-                implicitHeight: root.pillH
-                implicitWidth: modelData.active ? implicitHeight * (root.dots ? 2.4 : 2) : implicitHeight
+                implicitHeight: root.dotH
+                implicitWidth: pill.active ? Math.round(root.dotH * root.activeFactor) : root.dotH
                 radius: height / 2
                 // The active one is drawn by the sliding indicator.
-                color: pill.modelData.active ? "transparent"
-                     : pill.modelData.urgent ? Theme.bad
-                     : wsMouse.containsMouse ? Theme.surfaceHi : Theme.surface
-                scale: wsMouse.pressed ? Theme.pressScale : 1
+                color: pill.active ? "transparent"
+                     : pill.urgent ? Theme.bad
+                     : wsMouse.containsMouse ? Theme.fg
+                     : pill.occupied ? Theme.fgDim
+                     : Theme.surfaceHi
+                scale: wsMouse.pressed ? Theme.pressScale * 0.9 : 1
 
                 Behavior on implicitWidth { enabled: !Theme.reduceMotion; PanelSpring {} }
                 Behavior on color { ColorAnimation { duration: Theme.animMs } }
                 Behavior on scale { NumberAnimation { duration: Theme.pressMs; easing.type: Easing.OutQuad } }
 
-                Text {
-                    anchors.centerIn: parent
-                    visible: !root.dots
-                    text: pill.modelData.name
-                    color: pill.modelData.focused ? Theme.islandBg : Theme.fg
-                    Behavior on color { ColorAnimation { duration: Theme.animMs } }
-                    font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeSmall
-                    font.weight: pill.modelData.active ? Font.Bold : Font.Medium
-                }
-
                 MouseArea {
                     id: wsMouse
                     anchors.fill: parent
-                    // Dots are tiny: extend the click target vertically.
-                    anchors.topMargin: root.dots ? -6 : 0
-                    anchors.bottomMargin: root.dots ? -6 : 0
+                    // Dots are tiny: a bigger click target.
+                    anchors.margins: -Theme.px(4)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: pill.modelData.activate()
+                    onClicked: root.focus(pill.wsId)
                 }
             }
         }
     }
 
-    // Scroll anywhere over the workspace strip to switch.
+    // Scroll anywhere over the strip to switch.
     WheelHandler {
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onWheel: event => root.cycle(event.angleDelta.y > 0 ? -1 : 1)
