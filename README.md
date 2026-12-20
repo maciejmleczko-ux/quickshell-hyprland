@@ -39,6 +39,9 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 - **Szkło i animacje w stylu Apple**: launcher, panel „Wygląd”, menu zasilania i ściąga
   wyrastają z wyspy i chowają się z powrotem do niej (sprężyny, przerywalne w połowie),
   półprzezroczyste panele z rozmyciem tła, czcionka Inter (zob. [Wygląd i animacje](#wygląd-i-animacje)).
+- **Panel ustawień** (`SUPER` + `,`): skala interfejsu i osobno czcionek, wybór czcionek,
+  zaokrąglenie rogów okien Hyprlanda, motyw oraz opcje paska, docka, widżetów i pogody –
+  zmiany działają od razu (zob. [Panel ustawień](#panel-ustawień)).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
 - **Motywy kolorystyczne** przełączane razem z tapetą (panel „Wygląd”, `SUPER` + `T`):
@@ -138,7 +141,9 @@ starsze wersje (np. 0.41 i 0.53 z Ubuntu 25.x/26.04) – `hyprland.conf`. Repo z
 - `hyprland.lua` → dodaj `require("hyprshell")`
 
 Oprócz skrótów pliki zawierają regułę warstw, która włącza rozmycie pod szklanymi panelami
-(zob. [Wygląd i animacje](#wygląd-i-animacje)). `hyprshell.conf` używa składni reguł
+(zob. [Wygląd i animacje](#wygląd-i-animacje)). `hyprshell.lua` na końcu wczytuje jeszcze
+(jeśli istnieje) generowany przez panel ustawień `~/.config/hypr/hyprshell-settings.lua`
+(zaokrąglenie rogów okien, zob. [Panel ustawień](#panel-ustawień)). `hyprshell.conf` używa składni reguł
 Hyprlanda 0.53+; instalator sam podmienia ją na starą składnię, gdy wykryje Hyprlanda < 0.53.
 
 Pliki `hyprshell.conf`/`.lua` są nadpisywane przy reinstalacji – własne skróty trzymaj
@@ -231,6 +236,7 @@ przy przytrzymaniu klawisza.
 | Skrót | Akcja |
 |---|---|
 | `SUPER` + `/` / `SUPER` + `F1` | Ściąga ze skrótami |
+| `SUPER` + `,` | Panel ustawień (skala, czcionki, rogi okien, motyw, pasek …) |
 | `SUPER` + `SHIFT` + `R` | Przeładuj powłokę (gdy nie działa – uruchom ją) |
 
 **Zasilanie**
@@ -289,16 +295,18 @@ Czcionki i rozmiary są w jednym pliku:
 ```
 
 Kolory pochodzą z aktywnego motywu – zamiast edytować `Theme.qml` dodaj własny motyw
-(zob. [Motywy](#motywy)). Np. zmiana czcionki tekstu: `readonly property string font: "Inter"`
-(ikony, zegar i liczby używają `fontMono` – musi to być Nerd Font).
+(zob. [Motywy](#motywy)). Skalę, czcionki i zaokrąglenie rogów zmienisz bez edycji plików
+w [panelu ustawień](#panel-ustawień) (`SUPER` + `,`); domyślne czcionki to `defaultFont`
+i `defaultFontMono` w `Theme.qml` (ikony, zegar i liczby używają `fontMono` – musi to być
+Nerd Font).
 Quickshell przeładowuje konfigurację automatycznie po zapisaniu pliku.
 Uwaga: ponowne `./install.sh` zrobi kopię zapasową Twojej zmodyfikowanej konfiguracji
 i wgra wersję z repo – najlepiej edytuj `config/` w sklonowanym repo i instaluj ponownie.
 
 ## Wygląd i animacje
 
-**Wszystko wychodzi z wyspy.** Launcher (arkusz tuż pod paskiem), panel „Wygląd”, menu
-zasilania i ściąga skalują się (0.94 → 1) i pojawiają z dolnej krawędzi wyspy, a przy
+**Wszystko wychodzi z wyspy.** Launcher (arkusz tuż pod paskiem), panel „Wygląd”, panel
+ustawień, menu zasilania i ściąga skalują się (0.94 → 1) i pojawiają z dolnej krawędzi wyspy, a przy
 zamykaniu wracają do niej tą samą drogą. Animacje to sprężyny (krytycznie tłumione dla
 paneli, z lekkim odbiciem tylko dla samej wyspy) – zaczynają od bieżącego stanu, więc
 ponowne otwarcie w trakcie zamykania płynnie odwraca ruch, a zamykający się panel nie
@@ -311,7 +319,7 @@ warstw z `hyprshell.conf` / `hyprshell.lua`:
 
 ```ini
 # hyprland.conf (Hyprland 0.53+)
-layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$, blur on, ignore_alpha 0.5, no_anim on
+layerrule = match:namespace ^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$, blur on, ignore_alpha 0.5, no_anim on
 layerrule = match:namespace ^hyprshell-widgets$, no_anim on
 ```
 
@@ -319,7 +327,7 @@ layerrule = match:namespace ^hyprshell-widgets$, no_anim on
 -- hyprland.lua (Hyprland 0.55+)
 hl.layer_rule({
     name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$" },
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
@@ -331,7 +339,7 @@ okna, przyciemnienie (alfa 0.35) ani cień. Rozmycie musi być włączone w Hypr
 (`decoration { blur { enabled = true } }` – domyślnie jest). Przestrzenie nazw warstw:
 `hyprshell-island`, `hyprshell-launcher`, `hyprshell-appearance`, `hyprshell-power`,
 `hyprshell-cheatsheet`, `hyprshell-notifications`, `hyprshell-osd`, `hyprshell-sidebar`,
-`hyprshell-media`, `hyprshell-dock`, `hyprshell-widgets`, `hyprshell-wallpaper`
+`hyprshell-media`, `hyprshell-settings`, `hyprshell-dock`, `hyprshell-widgets`, `hyprshell-wallpaper`
 (`hyprctl layers`).
 
 **Typografia.** Tekst interfejsu: **Inter** (`fonts-inter`), z wagą (Medium/DemiBold) do
@@ -407,7 +415,10 @@ fizycznej rozdzielczości (ostra na 4K/HiDPI). Ta sama tapeta jest na wszystkich
 
 Za HiDPI odpowiada Hyprland: **ustaw `scale` w `monitor=...`** (np. `monitor = eDP-1, preferred,
 auto, 1.5`) – hyprshell skaluje się razem z całym systemem i rysuje ostro. `uiScale` służy
-tylko do **dostrojenia** rozmiaru samej powłoki (paska, paneli, czcionek), np. o 10–25 %:
+tylko do **dostrojenia** rozmiaru samej powłoki (paska, paneli, czcionek), np. o 10–25 %.
+Najprościej ustawić go suwakiem **Skala interfejsu** w [panelu ustawień](#panel-ustawień)
+(klucz `uiScale`, 0.75–1.75, działa od razu). Zmienna środowiskowa ma pierwszeństwo przed
+panelem (panel pokazuje wtedy ostrzeżenie, a suwak jest wyłączony):
 
 ```ini
 # hyprland.conf
@@ -421,14 +432,81 @@ hl.env("HYPRSHELL_UI_SCALE", "1.15")
 
 Zmienna jest czytana przy starcie procesu `qs`, więc `SUPER + SHIFT + R` (przeładowanie)
 nie wystarczy: wyloguj się i zaloguj ponownie (albo `qs -c hyprshell kill`, a potem
-`qs -c hyprshell -d` z terminala, w którym ta zmienna jest ustawiona). Zakres 0.5–3.0,
-domyślnie 1.0 (`Theme.uiScale` w `common/Theme.qml`). Większy `uiScale` wcześniej
+`qs -c hyprshell -d` z terminala, w którym ta zmienna jest ustawiona). Zakres 0.5–3.0;
+bez zmiennej obowiązuje `uiScale` z `settings.json` (domyślnie 1.0, `Theme.uiScale` w
+`common/Theme.qml`). Większy `uiScale` wcześniej
 przełącza wyspę w węższy tryb (progi są dzielone przez `uiScale`).
+
+## Panel ustawień
+
+![Panel ustawień](docs/10-ustawienia-2560x1440.jpg)
+
+Graficzny panel do opcji z [settings.json](#ustawienia-settingsjson) – szklany arkusz, który
+wyrasta z wyspy. Otwierasz go:
+
+- skrótem **`SUPER` + `,`**,
+- **prawym** kliknięciem zębatki na pasku (lewe nadal otwiera panel boczny z narzędziami),
+- zębatką „Ustawienia” na pasku ikon panelu bocznego (`SUPER` + `A`),
+- przez IPC: `qs -c hyprshell ipc call shell toggleSettings` albo
+  `… shell openSettings bar` (sekcje: `appearance` / `bar` / `desktop` / `services`,
+  działają też polskie `wyglad` / `pasek` / `pulpit` / `uslugi`).
+
+Po lewej są sekcje (`Ctrl` + `1`…`4` albo `Ctrl` + `Tab`), po prawej pogrupowane wiersze:
+opis po lewej, przełącznik / suwak / pole po prawej. `Tab` przechodzi między kontrolkami,
+strzałki zmieniają suwak lub przełącznik segmentowy, `Esc` zamyka (w polu tekstowym –
+najpierw z niego wychodzi). Każda zmiana trafia od razu do `settings.json` i działa bez
+przeładowania.
+
+**Wygląd**
+
+- **Motyw** – te same karty co w panelu „Wygląd” (`SUPER` + `T`), w mniejszej siatce:
+  kliknięcie ustawia motyw z jego tapetą, `Shift` + kliknięcie – same kolory, karta
+  „Z tapety” dobiera kolory do bieżącej tapety. Przycisk **Otwórz Wygląd** prowadzi do
+  menedżera tapet.
+- **Skala interfejsu** (`uiScale`, 75–175 %) – pasek, panele, odstępy, promienie i tekst.
+  Działa po puszczeniu suwaka (strzałki i kółko myszy – od razu); „Domyślna” wraca do 100 %.
+  Jeśli ustawiona jest zmienna `HYPRSHELL_UI_SCALE`, ma ona pierwszeństwo – panel to
+  pokazuje i blokuje suwak.
+- **Skala czcionek** (`fontScale`, 80–150 %) – tylko rozmiar tekstu, na dokładkę do skali
+  interfejsu (pasek robi się odpowiednio wyższy). Pod suwakiem jest próbka tekstu w
+  docelowym rozmiarze.
+- **Czcionka interfejsu** i **czcionka o stałej szerokości** (`uiFont`, `monoFont`) – lista
+  zainstalowanych krojów z wyszukiwarką, każdy wiersz napisany swoją czcionką; pierwsza
+  pozycja wraca do domyślnej (Inter / JetBrainsMono Nerd Font). Czcionka o stałej szerokości
+  rysuje też **ikony paska**, więc musi to być **Nerd Font** (lista pokazuje je na górze,
+  a przy innej czcionce panel ostrzega) – inaczej ikony zamienią się w kwadraty.
+- **Zaokrąglenie rogów okien** (`windowRounding`, 0–30 px) z podglądem na żywo. Dopóki nie
+  ruszysz suwaka, hyprshell nie zmienia niczego (obowiązuje wartość z Twojej konfiguracji
+  Hyprlanda, panel ją pokazuje); pierwszy ruch włącza `windowRoundingManaged`, a przycisk
+  **Z konfiguracji** oddaje to ustawienie z powrotem Hyprlandowi.
+  - `hyprland.conf`: `hyprctl keyword decoration:rounding N` (podgląd już w trakcie
+    przeciągania), ponawiane po każdym `hyprctl reload` – tak jak kolory ramek motywu.
+    „Z konfiguracji” robi `hyprctl reload`.
+  - `hyprland.lua` (Hyprland 0.55+): `hyprctl keyword` tam nie działa, więc powłoka zapisuje
+    `~/.config/hypr/hyprshell-settings.lua` z `hl.config({ decoration = { rounding = N } })`
+    i wywołuje `hyprctl reload`; `hyprshell.lua` wczytuje ten plik na końcu (`pcall` +
+    `dofile`, brak pliku niczego nie psuje). **Uwaga:** ta ścieżka nie była jeszcze
+    sprawdzona na żywym Hyprlandzie 0.55+. Jeśli nie działa, ustaw rogi samodzielnie
+    w `hyprland.lua` (`hl.config({ decoration = { rounding = 10 } })`), usuń plik
+    `hyprshell-settings.lua` i kliknij „Z konfiguracji”.
+- **Zaokrąglaj też panele powłoki** (`shellRoundingFollow`) – promienie paneli, kart
+  i przycisków podążają za rogami okien (przy 10 px wyglądają jak domyślnie, przy 0 px są
+  kanciaste).
+
+**Pasek** – styl (Wyspa / Płaski), położenie (Góra / Dół), sekundy w zegarze, liczba
+stałych obszarów roboczych.
+**Pulpit** – dock i jego autoukrywanie, zegar analogowy, karta GitHub i nazwa użytkownika.
+**Usługi** – pogoda (włącz / wyłącz, miasto, jednostki), teksty piosenek (LRCLIB),
+wizualizer (cava).
+
+Na dole każdej sekcji jest **Przywróć domyślne** z potwierdzeniem w miejscu (pierwsze
+kliknięcie zamienia przycisk w czerwone „Na pewno? Kliknij ponownie”, po 4 s wraca).
+W sekcji „Wygląd” resetuje skalę, czcionki i zaokrąglenie – motyw i tapeta zostają.
 
 ## Ustawienia (settings.json)
 
 Opcje modułów są w `~/.config/hyprshell/settings.json` (z `$XDG_CONFIG_HOME`, jeśli jest
-ustawione). Plik powstaje z wartościami domyślnymi przy pierwszym starcie, nie jest
+ustawione); większość z nich zmienisz też w [panelu ustawień](#panel-ustawień) (`SUPER` + `,`). Plik powstaje z wartościami domyślnymi przy pierwszym starcie, nie jest
 nadpisywany przy reinstalacji, a zmiany zapisane ręcznie są stosowane od razu. Można je też
 zmieniać przez IPC (wartość w JSON; zwykły tekst jest przyjmowany jako napis):
 
@@ -460,11 +538,18 @@ qs -c hyprshell ipc call settings path
 | `pomodoroLongBreak` | `15` | Pomodoro: długa przerwa (min) |
 | `lyricsEnabled` | `true` | Pobieranie tekstów z LRCLIB (zob. [Teksty piosenek i prywatność](#teksty-piosenek-i-prywatność)) |
 | `visualizerEnabled` | `true` | Korektor / widmo z `cava` w panelu multimediów |
+| `uiScale` | `1.0` | Skala całej powłoki (0.75–1.75); `HYPRSHELL_UI_SCALE` ma pierwszeństwo (zob. [HiDPI i `uiScale`](#hidpi-i-uiscale)) |
+| `fontScale` | `1.0` | Dodatkowa skala samych czcionek (0.8–1.5), mnożona przez `uiScale` |
+| `uiFont` | `""` | Czcionka interfejsu; pusta = Inter |
+| `monoFont` | `""` | Czcionka o stałej szerokości (ikony, zegar, liczby); pusta = JetBrainsMono Nerd Font – musi to być Nerd Font |
+| `windowRounding` | `10` | Zaokrąglenie rogów okien Hyprlanda w px (0–30), stosowane tylko gdy `windowRoundingManaged` |
+| `windowRoundingManaged` | `false` | `true` – hyprshell ustawia `decoration:rounding`; `false` – obowiązuje wartość z konfiguracji Hyprlanda (panel włącza to przy pierwszym ruchu suwaka) |
+| `shellRoundingFollow` | `false` | Promienie paneli powłoki rosną razem z `windowRounding` (2,2× / 1,4× / 0,8×; przy 10 px bez zmian) |
 
 ### Pasek u dołu
 
 Z `barPosition: "bottom"` pasek, wyspa (rośnie w górę), tray (menu otwierają się w górę),
-panel multimediów (nad lewym końcem paska), panel boczny i dock (nad paskiem) dopasowują się
+panel multimediów (nad lewym końcem paska), panel boczny, panel ustawień i dock (nad paskiem) dopasowują się
 same, a powiadomienia przenoszą się do prawego górnego rogu (12 px od krawędzi).
 Ograniczenia: launcher i karta „Motywy” panelu „Wygląd” zostają u góry ekranu i wyrastają
 ze swojej górnej krawędzi, a nie z paska; menu zasilania i ściąga (wyśrodkowane) wyrastają
@@ -762,6 +847,8 @@ qs -c hyprshell ipc call shell toggleWallpaperPicker
 qs -c hyprshell ipc call shell toggleSidebar
 qs -c hyprshell ipc call shell openSidebarTab notes   # timer | stopwatch | pomodoro | notes | calendar | system
 qs -c hyprshell ipc call shell toggleMediaPanel
+qs -c hyprshell ipc call shell toggleSettings     # panel ustawień
+qs -c hyprshell ipc call shell openSettings bar   # appearance | bar | desktop | services
 qs -c hyprshell ipc call shell toggleDnd
 qs -c hyprshell ipc call shell closeAll
 qs -c hyprshell ipc call shell reload             # pełne przeładowanie konfiguracji
@@ -884,7 +971,8 @@ qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
 ## Odinstalowanie
 
 ```bash
-./uninstall.sh                      # usuwa konfigurację (pyta) i dołączenie z hyprland.conf/.lua
+./uninstall.sh                      # usuwa konfigurację (pyta), dołączenie z hyprland.conf/.lua
+                                    # i ~/.config/hypr/hyprshell{.conf,.lua,-settings.lua}
 ./uninstall.sh --purge-quickshell   # dodatkowo usuwa Quickshell zbudowany przez install.sh
 ```
 
@@ -913,6 +1001,12 @@ Zależności apt nie są usuwane.
 - **Brak ikon / kwadraciki w pasku**: sprawdź `fc-list | grep -i "JetBrainsMono Nerd"`;
   w razie potrzeby `fc-cache -f` lub ponów instalację bez `--no-fonts`. Tekst nie jest
   krojem Inter: `fc-list | grep -i inter`, ewentualnie `sudo apt install fonts-inter`.
+- **Kwadraty zamiast ikon po zmianie czcionki**: w panelu ustawień wybrano czcionkę
+  o stałej szerokości, która nie jest Nerd Font – wybierz pozycję „Domyślna” albo inną
+  czcionkę z „Nerd Font” w nazwie (albo `qs -c hyprshell ipc call settings set monoFont '""'`).
+- **Rogi okien wracają do starej wartości**: jeśli w `hyprland.conf` masz własne
+  `decoration:rounding`, a w panelu wybrano wartość, wygrywa panel (ponawia ją po każdym
+  przeładowaniu). Kliknij „Z konfiguracji” w panelu, żeby oddać to Hyprlandowi.
 - **Panele bez rozmycia**: sprawdź `hyprctl layers` (przestrzenie nazw `hyprshell-*`),
   czy `hyprshell.conf`/`.lua` jest dołączony i czy w `decoration` jest włączony `blur`.
   Błąd konfiguracji przy `layerrule` oznacza starszego Hyprlanda – uruchom ponownie

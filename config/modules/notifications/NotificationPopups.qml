@@ -346,7 +346,7 @@ Scope {
                                     visible: text !== ""
                                     color: Theme.fgDim
                                     font.family: Theme.font
-                                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                     textFormat: Text.StyledText
                                     wrapMode: Text.Wrap
                                     maximumLineCount: 2
@@ -385,7 +385,7 @@ Scope {
                                                 text: actionBtn.modelData.text
                                                 color: Theme.fg
                                                 font.family: Theme.font
-                                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                                 font.weight: Font.Medium
                                                 elide: Text.ElideRight
                                             }

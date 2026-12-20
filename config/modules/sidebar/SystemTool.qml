@@ -166,13 +166,13 @@ Item {
     component Caption: Text {
         color: Theme.fgDim
         font.family: Theme.fontMono
-        font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+        font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
         font.letterSpacing: Theme.px(1.5)
     }
     component BigValue: Text {
         color: Theme.fg
         font.family: Theme.fontMono
-        font.pixelSize: Theme.px(30)
+        font.pixelSize: Theme.fontPx(30)
         font.weight: Font.Medium
         font.letterSpacing: -0.02 * font.pixelSize
     }
@@ -279,7 +279,7 @@ Item {
                         }
                         BigValue {
                             text: root.diskSize > 0 ? Math.round(root.diskUsed / root.diskSize * 100) + "%" : "–"
-                            font.pixelSize: Theme.px(24)
+                            font.pixelSize: Theme.fontPx(24)
                         }
                         Rectangle {
                             Layout.fillWidth: true
@@ -316,7 +316,7 @@ Item {
                         }
                         BigValue {
                             text: root.temp >= 0 ? Math.round(root.temp) + "°C" : "–"
-                            font.pixelSize: Theme.px(24)
+                            font.pixelSize: Theme.fontPx(24)
                         }
                         Sparkline {
                             Layout.fillWidth: true

@@ -37,7 +37,7 @@ Item {
             text: root.icon
             color: root.active ? Theme.bg : Theme.fg
             font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSize + Theme.px(1)
+            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

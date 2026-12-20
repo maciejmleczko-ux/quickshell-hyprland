@@ -235,7 +235,7 @@ Scope {
                                             text: btn.action.icon
                                             color: btn.selected ? btn.tint : Theme.fg
                                             font.family: Theme.fontMono
-                                            font.pixelSize: Theme.px(40)
+                                            font.pixelSize: Theme.fontPx(40)
                                             Behavior on color { ColorAnimation { duration: Theme.animMs } }
                                         }
                                         Text {

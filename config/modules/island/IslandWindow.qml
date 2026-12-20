@@ -426,7 +426,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                             font.weight: Font.DemiBold
                         }
                         Text {
@@ -436,7 +436,7 @@ PanelWindow {
                             elide: Text.ElideRight
                             maximumLineCount: 1
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         }
                     }
 
@@ -547,7 +547,7 @@ PanelWindow {
                         text: "󰂚"
                         color: Theme.accent
                         font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeLarge + Theme.px(6)
+                        font.pixelSize: Theme.fontSizeLarge + Theme.fontPx(6)
                     }
                     ClippingRectangle {
                         anchors.fill: parent

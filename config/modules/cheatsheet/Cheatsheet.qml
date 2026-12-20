@@ -66,6 +66,7 @@ Scope {
         ] },
         { title: "System", icon: "󰒓", items: [
             { keys: ["SUPER + slash", "SUPER + F1"], desc: "Ta ściąga" },
+            { keys: ["SUPER + comma"], desc: "Ustawienia (skala, czcionki, rogi okien, motyw)" },
             { keys: ["SUPER + SHIFT + R"], desc: "Przeładuj (lub uruchom) powłokę" }
         ] },
         { title: "Zasilanie", icon: "󰐥", items: [
@@ -81,7 +82,7 @@ Scope {
     // Hyprland key name → label on the keycap.
     readonly property var keyLabels: ({
         SUPER: "Super", SHIFT: "Shift", CTRL: "Ctrl", ALT: "Alt", SPACE: "Spacja",
-        Escape: "Esc", slash: "/", Right: "→", Left: "←", Up: "↑", Down: "↓",
+        Escape: "Esc", slash: "/", comma: ",", Right: "→", Left: "←", Up: "↑", Down: "↓",
         XF86AudioPlay: "⏯ Play", XF86AudioPause: "⏯ Pause", XF86AudioNext: "⏭ Next",
         XF86AudioPrev: "⏮ Prev", XF86AudioStop: "⏹ Stop", XF86AudioRaiseVolume: "Vol +",
         XF86AudioLowerVolume: "Vol −", XF86AudioMute: "Mute", XF86AudioMicMute: "Mic mute",
@@ -227,7 +228,7 @@ Scope {
                             text: "󰌌"
                             color: Theme.accent
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeTitle + Theme.px(2)
+                            font.pixelSize: Theme.fontSizeTitle + Theme.fontPx(2)
                         }
                         Text {
                             // Elides instead of pushing the search field off a narrow panel.
@@ -422,7 +423,7 @@ Scope {
                                                             text: entry.modelData.desc
                                                             color: Theme.fg
                                                             font.family: Theme.font
-                                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                                             wrapMode: Text.Wrap
                                                         }
 

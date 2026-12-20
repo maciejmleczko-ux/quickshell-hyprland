@@ -50,7 +50,7 @@ Item {
                     text: seg.modelData
                     color: seg.index === root.currentIndex ? Theme.fg : Theme.fgDim
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                     font.weight: seg.index === root.currentIndex ? Font.DemiBold : Font.Normal
                     Behavior on color { ColorAnimation { duration: Theme.animMs } }
                 }

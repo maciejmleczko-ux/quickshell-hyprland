@@ -96,7 +96,7 @@ Item {
                             : line.dist === 2 ? 0.34 : 0.2
                         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                         font.family: Theme.font
-                        font.pixelSize: root.synced ? root.lineSize : Theme.fontSize + Theme.px(1)
+                        font.pixelSize: root.synced ? root.lineSize : Theme.fontSize + Theme.fontPx(1)
                         font.weight: line.isCurrent ? Font.Bold : Font.DemiBold
                         font.letterSpacing: Theme.tracking(root.synced ? root.lineSize : Theme.fontSize + Theme.px(1))
                         lineHeight: 1.08
@@ -146,7 +146,7 @@ Item {
             text: Lyrics.status === "loading" ? "󰑓" : Lyrics.status === "instrumental" ? "󰝚" : "󰗃"
             color: Theme.fgDim
             font.family: Theme.fontMono
-            font.pixelSize: Theme.px(28)
+            font.pixelSize: Theme.fontPx(28)
             RotationAnimator on rotation {
                 running: Lyrics.status === "loading" && !Theme.reduceMotion
                 from: 0; to: 360; duration: 1100; loops: Animation.Infinite

@@ -246,7 +246,7 @@ Scope {
                                     text: !win.hasPlayer ? "ODTWARZACZ" : Media.playing ? "TERAZ ODTWARZANE" : "WSTRZYMANO"
                                     color: Theme.fgDim
                                     font.family: Theme.font
-                                    font.pixelSize: Theme.px(10)
+                                    font.pixelSize: Theme.fontPx(10)
                                     font.weight: Font.DemiBold
                                     font.letterSpacing: Theme.px(10) * 0.12
                                 }
@@ -257,9 +257,9 @@ Scope {
                                 text: win.hasPlayer ? Media.title : "Nic nie gra"
                                 color: Theme.fg
                                 font.family: Theme.fontMono
-                                font.pixelSize: win.stacked ? Theme.px(20) : Theme.px(23)
+                                font.pixelSize: win.stacked ? Theme.fontPx(20) : Theme.fontPx(23)
                                 font.weight: Font.Bold
-                                font.letterSpacing: Theme.tracking(win.stacked ? Theme.px(20) : Theme.px(23))
+                                font.letterSpacing: Theme.tracking(win.stacked ? Theme.fontPx(20) : Theme.px(23))
                                 wrapMode: Text.Wrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
@@ -418,7 +418,7 @@ Scope {
                             radius: height / 2
                             color: Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.07)
 
-                            TextMetrics { id: m0; font.family: Theme.font; font.pixelSize: Theme.fontSizeSmall + Theme.px(1); font.weight: Font.DemiBold; text: seg.labels[0] }
+                            TextMetrics { id: m0; font.family: Theme.font; font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1); font.weight: Font.DemiBold; text: seg.labels[0] }
                             TextMetrics { id: m1; font: m0.font; text: seg.labels[1] }
 
                             Rectangle {
@@ -450,7 +450,7 @@ Scope {
                                                 text: seg.icons[index]
                                                 color: root.tab === index ? Theme.accent : Theme.fgDim
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                             }
                                             Text {
                                                 anchors.verticalCenter: parent.verticalCenter
@@ -478,7 +478,7 @@ Scope {
                             text: ({ lrclib: "LRCLIB", cache: "z pamięci", local: "plik lokalny", file: "wybrany plik" })[Lyrics.source] ?? ""
                             color: Theme.fgDim
                             font.family: Theme.font
-                            font.pixelSize: Theme.px(10)
+                            font.pixelSize: Theme.fontPx(10)
                         }
 
                         // "Wybierz plik lokalny" (icon only on narrow cards)
@@ -503,7 +503,7 @@ Scope {
                                     text: win.picking ? "󰑓" : "󰈔"
                                     color: Theme.accent
                                     font.family: Theme.fontMono
-                                    font.pixelSize: Theme.fontSizeSmall + Theme.px(2)
+                                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(2)
                                 }
                                 Text {
                                     visible: !pickBtn.compact
@@ -511,7 +511,7 @@ Scope {
                                     text: "Wybierz plik lokalny"
                                     color: Theme.fg
                                     font.family: Theme.font
-                                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                     font.weight: Font.Medium
                                 }
                             }
@@ -545,7 +545,7 @@ Scope {
                             selectionColor: Theme.accent
                             selectedTextColor: Theme.bg
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                             clip: true
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter

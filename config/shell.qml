@@ -22,6 +22,7 @@ import "modules/sidebar"
 import "modules/desktop"
 import "modules/media"
 import "modules/dock"
+import "modules/settings"
 
 ShellRoot {
     // Wallpaper drawn by the shell itself (background layer), one per monitor
@@ -64,4 +65,5 @@ ShellRoot {
     Osd {}
     PowerMenu {}
     Cheatsheet {}
+    SettingsPanel {}
 }

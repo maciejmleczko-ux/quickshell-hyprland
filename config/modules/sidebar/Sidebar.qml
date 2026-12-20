@@ -332,7 +332,7 @@ Scope {
                                                 text: railBtn.modelData.name
                                                 color: Theme.fg
                                                 font.family: Theme.fontMono
-                                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                             }
                                             Text {
                                                 text: "Ctrl+" + (railBtn.index + 1)
@@ -346,8 +346,25 @@ Scope {
                             }
                         }
 
+                        // Settings panel (SUPER + ,)
+                        ActionButton {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: railClose.top
+                            anchors.bottomMargin: Theme.px(4)
+                            code: 0xF0493 // cog
+                            size: rail.btn
+                            variant: "ghost"
+                            round: false
+                            tip: "Ustawienia"
+                            onClicked: {
+                                ShellState.closeAll();
+                                ShellState.settingsOpen = true;
+                            }
+                        }
+
                         // Close
                         ActionButton {
+                            id: railClose
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             anchors.bottomMargin: Theme.px(12)
@@ -386,7 +403,7 @@ Scope {
                                 text: root.tools[root.toolIndex].name.toUpperCase()
                                 color: Theme.fg
                                 font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                 font.weight: Font.Bold
                                 font.letterSpacing: Theme.px(2)
                             }
@@ -396,7 +413,7 @@ Scope {
                                     : root.tool === "time" && Timers.running && Timers.kind !== root.timeTab ? "· " + Timers.label : ""
                                 color: Theme.fgDim
                                 font.family: Theme.fontMono
-                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                 elide: Text.ElideRight
                             }
                             // Sound on/off (time tools)

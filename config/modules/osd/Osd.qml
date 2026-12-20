@@ -159,7 +159,7 @@ Scope {
                         text: root.icon
                         color: root.muted ? Theme.fgDim : Theme.accent
                         font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeLarge + Theme.px(4)
+                        font.pixelSize: Theme.fontSizeLarge + Theme.fontPx(4)
                         Layout.preferredWidth: Theme.px(24)
                         horizontalAlignment: Text.AlignHCenter
                     }

@@ -79,7 +79,7 @@ Item {
             text: "󰺢"
             color: Theme.fgDim
             font.family: Theme.fontMono
-            font.pixelSize: Theme.px(28)
+            font.pixelSize: Theme.fontPx(28)
         }
         Text {
             width: parent.width

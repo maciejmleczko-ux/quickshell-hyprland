@@ -25,13 +25,13 @@ local reploc = { repeating = true, locked = true }
 
 -- ── Szkło: rozmycie pod panelami powłoki ──
 -- Launcher, panel „Wygląd”, menu zasilania, ściąga, powiadomienia, OSD, panel boczny,
--- panel multimediów i dock są półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
+-- panel multimediów, panel ustawień i dock są półprzezroczyste. blur = rozmycie tła warstwy (wymaga włączonego blur w decoration),
 -- ignore_alpha = 0.5 – rozmywa tylko piksele o alfie > 0.5 (same panele, nie
 -- przezroczystą resztę okna, przyciemnienie ani cień), no_anim – powłoka animuje się
 -- sama (wyrasta z wyspy). Wyspa (hyprshell-island) jest nieprzezroczysta.
 hl.layer_rule({
     name = "hyprshell-glass",
-    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock)$" },
+    match = { namespace = "^hyprshell-(launcher|appearance|power|cheatsheet|notifications|osd|sidebar|media|dock|settings)$" },
     blur = true,
     ignore_alpha = 0.5,
     no_anim = true,
@@ -113,9 +113,23 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c hyprshell -n -d"))
 hl.bind("SUPER + slash", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
+-- Panel ustawień (skala, czcionki, zaokrąglenie rogów okien, motyw, pasek, dock …).
+hl.bind("SUPER + comma", hl.dsp.exec_cmd(ipc .. "shell toggleSettings"))
 
 -- ── Zasilanie ──
 -- Wylogowanie, restart i wyłączenie celowo tylko przez menu (SUPER + Escape, potem E / R / P).
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd(ipc .. "shell togglePowerMenu"))
 hl.bind("SUPER + CTRL + L", hl.dsp.exec_cmd(ipc .. "power lock"))
 hl.bind("SUPER + CTRL + S", hl.dsp.exec_cmd(ipc .. "power suspend"))
+
+-- ── Ustawienia z panelu powłoki ──
+-- Panel ustawień (SUPER + ,) zapisuje tu zaokrąglenie rogów okien
+-- (hl.config({ decoration = { rounding = N } })) i przeładowuje Hyprlanda – w trybie Lua
+-- `hyprctl keyword` nie działa. Plik jest generowany; gdy go nie ma (albo nie da się go
+-- wczytać), nic się nie dzieje. Wolisz ustawiać to sam? Usuń ten blok i ustaw
+-- decoration.rounding w hyprland.lua.
+pcall(function()
+    local base = os.getenv("XDG_CONFIG_HOME")
+    if base == nil or base == "" then base = os.getenv("HOME") .. "/.config" end
+    dofile(base .. "/hypr/hyprshell-settings.lua")
+end)

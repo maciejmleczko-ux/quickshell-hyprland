@@ -56,7 +56,7 @@ Item {
                 text: root.label
                 color: root.variant === "primary" ? Theme.bg : Theme.fg
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                 font.weight: Font.Medium
             }
         }

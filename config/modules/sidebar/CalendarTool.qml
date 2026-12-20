@@ -101,7 +101,7 @@ Item {
                 text: root.monthNames[root.viewMonth] + " " + root.viewYear
                 color: Theme.fg
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSizeLarge + Theme.px(2)
+                font.pixelSize: Theme.fontSizeLarge + Theme.fontPx(2)
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
@@ -144,7 +144,7 @@ Item {
                         width: grid.cellW; height: Theme.px(24)
                         text: "tydz."
                         color: Theme.fgDim; opacity: 0.6
-                        font.family: Theme.fontMono; font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+                        font.family: Theme.fontMono; font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
                         horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                     }
                     Repeater {
@@ -170,7 +170,7 @@ Item {
                             width: grid.cellW; height: grid.cellH
                             text: root.isoWeek(root.cells[week.index * 7])
                             color: Theme.fgDim; opacity: 0.6
-                            font.family: Theme.fontMono; font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+                            font.family: Theme.fontMono; font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
                             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                         }
                         Repeater {
@@ -243,7 +243,7 @@ Item {
                 text: root.dayNames[(parent.d.getDay() + 6) % 7] + ", " + parent.d.getDate() + " " + root.monthGen[parent.d.getMonth()] + " " + parent.d.getFullYear()
                 color: Theme.fg
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSize + Theme.px(1)
+                font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
@@ -253,7 +253,7 @@ Item {
                 text: "● " + h
                 color: Theme.bad
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
             }
             Text {
                 Layout.fillWidth: true
@@ -276,7 +276,7 @@ Item {
             text: "NAJBLIŻSZE ŚWIĘTA"
             color: Theme.fgDim
             font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+            font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
             font.letterSpacing: Theme.px(1.5)
         }
         Repeater {
@@ -302,7 +302,7 @@ Item {
                     text: modelData.date.getDate() + " " + root.monthGen[modelData.date.getMonth()].slice(0, 3)
                     color: Theme.accent
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                 }
                 Text {
                     Layout.fillWidth: true
@@ -310,7 +310,7 @@ Item {
                     color: Theme.fg
                     elide: Text.ElideRight
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                 }
             }
         }

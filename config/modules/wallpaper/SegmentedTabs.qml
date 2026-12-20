@@ -74,7 +74,7 @@ Rectangle {
                     text: segItem.modelData[1]
                     color: segItem.active ? Theme.fg : Theme.fgDim
                     font.family: Theme.font
-                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                     font.weight: segItem.active ? Font.DemiBold : Font.Medium
                     Behavior on color { ColorAnimation { duration: Theme.animMs } }
                 }

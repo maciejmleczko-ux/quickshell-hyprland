@@ -34,7 +34,7 @@ Rectangle {
             text: root.icon
             color: Theme.accent
             font.family: Theme.fontMono
-            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
         }
         Text {
             anchors.verticalCenter: parent.verticalCenter

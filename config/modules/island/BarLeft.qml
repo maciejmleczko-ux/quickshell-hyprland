@@ -34,13 +34,20 @@ Row {
             highlighted: ShellState.launcherOpen
             onClicked: ShellState.launcherOpen = !ShellState.launcherOpen
         }
-        // Settings / tools sidebar (timer, stopwatch, pomodoro, notes …).
+        // Cog: left click – tools sidebar (timer, stopwatch, pomodoro, notes …),
+        // right click – settings panel (also SUPER + , and the cog in the sidebar rail).
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.tier >= 1
             icon: String.fromCodePoint(0xF0493) // mdi cog
-            highlighted: ShellState.sidebarOpen
-            onClicked: {
+            highlighted: ShellState.sidebarOpen || ShellState.settingsOpen
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    const s = !ShellState.settingsOpen;
+                    ShellState.closeAll();
+                    ShellState.settingsOpen = s;
+                    return;
+                }
                 const v = !ShellState.sidebarOpen;
                 ShellState.closeAll();
                 ShellState.sidebarOpen = v;

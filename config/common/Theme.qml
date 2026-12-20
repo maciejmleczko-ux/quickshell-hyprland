@@ -62,13 +62,29 @@ Singleton {
 
     // UI scale: multiplies every size and font below (and the overlays that use them).
     // HiDPI is Hyprland's job (`scale` in the monitor rule); uiScale is only for fine-tuning,
-    // e.g. 1.15 for slightly bigger text. Override without editing this file:
+    // e.g. 1.15 for slightly bigger text. Set it in the settings panel (SUPER + ,), which
+    // stores Settings.uiScale, or force it from the environment (wins over the panel):
     //   env = HYPRSHELL_UI_SCALE,1.15   (hyprland.conf; restart qs)  – see README.
-    readonly property real uiScale: {
+    // Every size is a binding over px(), which reads uiScale, so a change rescales live.
+    readonly property real envUiScale: {
         const v = parseFloat(Quickshell.env("HYPRSHELL_UI_SCALE") ?? "");
-        return isNaN(v) ? 1.0 : Math.max(0.5, Math.min(3.0, v));
+        return isNaN(v) ? 0 : Math.max(0.5, Math.min(3.0, v));
+    }
+    readonly property bool uiScaleFromEnv: root.envUiScale > 0
+    readonly property real uiScale: {
+        if (root.uiScaleFromEnv) return root.envUiScale;
+        const v = Number(Settings.uiScale);
+        return isFinite(v) && v > 0 ? Math.max(0.5, Math.min(3.0, v)) : 1.0;
     }
     function px(v: real): int { return Math.round(v * root.uiScale) }
+
+    // Font scale (Settings.fontScale, 0.8 … 1.5): on top of uiScale, for text only. Font sizes
+    // go through fontPx() – the fontSize* tokens below and the few literal sizes in modules.
+    readonly property real fontScale: {
+        const v = Number(Settings.fontScale);
+        return isFinite(v) && v > 0 ? Math.max(0.5, Math.min(2.0, v)) : 1.0;
+    }
+    function fontPx(v: real): int { return Math.round(v * root.uiScale * root.fontScale) }
 
     // ── Accessibility switches (environment, read at startup; restart qs) ──────────
     //   env = HYPRSHELL_REDUCE_MOTION,1        springs → short cross-fades, no scale / slide
@@ -85,7 +101,9 @@ Singleton {
     // (Settings must never import Theme – common/ imports services/ only for this.)
     readonly property bool barFlat: (Settings.barStyle ?? "island") === "flat"
     readonly property bool barAtBottom: Settings.barPosition === "bottom"
-    readonly property int barHeight: root.barFlat ? root.px(32) : root.px(34)
+    // Grows with the font scale, so bigger bar text still fits.
+    readonly property int barHeight: (root.barFlat ? root.px(32) : root.px(34))
+        + Math.max(0, root.fontSizeLarge - root.px(16))
     // Gap between the screen edge and the island pill (IslandWindow); 0 for the flat bar,
     // which touches the edge. Overlays use it (with barHeight) to find the bar: they grow
     // out of its inner edge.
@@ -103,9 +121,13 @@ Singleton {
 
     // Corner radii. Nested shapes are concentric: an element inset by `p` inside a surface
     // of radius R gets R − p (concentric()), so the gap between the two curves stays even.
-    readonly property int radiusLarge: root.px(22)   // big surfaces (launcher, panels, sheets)
-    readonly property int radius: root.px(14)        // cards, tiles, notification cards
-    readonly property int radiusSmall: root.px(8)    // chips, keycaps, small buttons
+    // With Settings.shellRoundingFollow the three radii follow the window rounding
+    // (Settings.windowRounding r: 2.2·r / 1.4·r / 0.8·r – r = 10 gives the defaults 22/14/8).
+    readonly property bool roundingFollows: Settings.shellRoundingFollow === true
+    readonly property real followR: Math.max(0, Math.min(30, Number(Settings.windowRounding) || 0))
+    readonly property int radiusLarge: root.px(root.roundingFollows ? Math.min(34, 2.2 * root.followR) : 22) // big surfaces (launcher, panels, sheets)
+    readonly property int radius: root.px(root.roundingFollows ? Math.min(22, 1.4 * root.followR) : 14)       // cards, tiles, notification cards
+    readonly property int radiusSmall: root.px(root.roundingFollows ? Math.min(12, 0.8 * root.followR) : 8)   // chips, keycaps, small buttons
     function concentric(outer: real, inset: real): int {
         return Math.max(root.px(4), Math.round(outer - inset));
     }
@@ -129,17 +151,21 @@ Singleton {
     // ── Typography ──────────────────────────────────────────
     // Inter for UI text (Ubuntu: fonts-inter); JetBrainsMono Nerd Font for Nerd Font glyph
     // icons (Inter has none – they would render as tofu), the island clock, numbers that
-    // change in place (percentages, times) and keycaps.
-    readonly property string font: "Inter"
-    readonly property string fontMono: "JetBrainsMono Nerd Font"
-    readonly property int fontSizeSmall: root.px(11)   // captions, chips, hints
-    readonly property int fontSize: root.px(13)        // body
-    readonly property int fontSizeLarge: root.px(16)   // emphasised body, search fields
-    readonly property int fontSizeTitle: root.px(20)   // panel titles
+    // change in place (percentages, times) and keycaps. Both can be changed in the settings
+    // panel (Settings.uiFont / Settings.monoFont; "" = default). The mono font must be a
+    // Nerd Font, or the bar's icons turn into boxes.
+    readonly property string defaultFont: "Inter"
+    readonly property string defaultFontMono: "JetBrainsMono Nerd Font"
+    readonly property string font: String(Settings.uiFont ?? "").trim() || root.defaultFont
+    readonly property string fontMono: String(Settings.monoFont ?? "").trim() || root.defaultFontMono
+    readonly property int fontSizeSmall: root.fontPx(11)   // captions, chips, hints
+    readonly property int fontSize: root.fontPx(13)        // body
+    readonly property int fontSizeLarge: root.fontPx(16)   // emphasised body, search fields
+    readonly property int fontSizeTitle: root.fontPx(20)   // panel titles
     // Size-specific tracking: tighter for large text, a touch looser for small labels.
     function tracking(size: real): real {
-        if (size >= root.px(18)) return -0.02 * size;
-        if (size <= root.px(11)) return 0.02 * size;
+        if (size >= root.fontPx(18)) return -0.02 * size;
+        if (size <= root.fontPx(11)) return 0.02 * size;
         return 0;
     }
 

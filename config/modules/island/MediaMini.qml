@@ -86,7 +86,7 @@ Row {
                 maximumLineCount: 1
                 textFormat: Text.PlainText
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.fontSizeSmall - Theme.px(2)
+                font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(2)
             }
         }
 

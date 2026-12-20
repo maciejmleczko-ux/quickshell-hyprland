@@ -1,0 +1,886 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import "../../common"
+import "../../services"
+
+// Settings panel ("Ustawienia"): SUPER + , · right click on the cog in the bar · the cog in
+// the sidebar rail · qs -c hyprshell ipc call shell toggleSettings
+//                     qs -c hyprshell ipc call shell openSettings bar
+//
+// A glass sheet that drops out of the Dynamic Island, with a section rail on the left
+// (Wygląd, Pasek, Pulpit, Usługi) and grouped inset rows on the right: labels left,
+// controls right. Everything is stored in ~/.config/hyprshell/settings.json (services/
+// Settings.qml) and applied live; the window rounding goes to Hyprland through
+// services/HyprSettings.qml.
+//
+// Keys: Esc – close (in a text field: leave the field) · Ctrl+1…4 or Ctrl+Tab – sections ·
+// Tab – next control · arrows on a focused slider / segmented control.
+Scope {
+    id: root
+
+    // Referencing the services creates them at startup: HyprSettings applies the stored
+    // window rounding, ThemeService restores the palette.
+    readonly property bool hyprSettingsReady: HyprSettings.ready
+    readonly property bool themeServiceReady: ThemeService.ready
+
+    readonly property var sections: [
+        { id: "appearance", name: "Wygląd", code: 0xF03D8, // palette
+          desc: "Motyw, skala, czcionki i rogi okien" },
+        { id: "bar", name: "Pasek", code: 0xF035C,         // menu
+          desc: "Wyspa lub płaski pasek, położenie, zegar" },
+        { id: "desktop", name: "Pulpit", code: 0xF0379,    // monitor
+          desc: "Dock i widżety na pulpicie" },
+        { id: "services", name: "Usługi", code: 0xF0590,   // weather-cloudy
+          desc: "Pogoda, teksty piosenek, wizualizer" }
+    ]
+    // Keys reset by "Przywróć domyślne" in each section (Settings.defaults).
+    readonly property var sectionKeys: ({
+        appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "windowRounding", "windowRoundingManaged", "shellRoundingFollow"],
+        bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount"],
+        desktop: ["dockEnabled", "dockAutoHide", "clockWidget", "githubWidget", "githubUser"],
+        services: ["weatherEnabled", "weatherCity", "weatherUnits", "lyricsEnabled", "visualizerEnabled"]
+    })
+    readonly property int sectionIndex: Math.max(0, root.sections.findIndex(s => s.id === ShellState.settingsSection))
+
+    function close(): void { ShellState.settingsOpen = false }
+    function setSection(i: int): void {
+        const n = root.sections.length;
+        ShellState.settingsSection = root.sections[((i % n) + n) % n].id;
+    }
+    function pct(v: real): string { return Math.round(v * 100) + " %" }
+    // Desktop widget objects are replaced as a whole (JsonAdapter only notices assignments).
+    function setWidget(key: string, enabled: bool): void {
+        const o = Object.assign({}, Settings[key] ?? {});
+        o.enabled = enabled;
+        Settings[key] = o;
+    }
+
+    // Keeps the window alive while the exit animation plays (common/Presence.qml).
+    Presence {
+        id: presence
+        open: ShellState.settingsOpen
+    }
+
+    LazyLoader {
+        active: presence.active
+
+        PanelWindow {
+            id: win
+            screen: ShellState.overlayScreen
+            color: "transparent"
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+
+            WlrLayershell.namespace: "hyprshell-settings"
+            WlrLayershell.layer: WlrLayer.Overlay
+            // While closing: no keyboard grab, clicks go through.
+            WlrLayershell.keyboardFocus: win.presented ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            mask: win.presented ? null : passThrough
+            Region { id: passThrough }
+
+            property bool ready: false
+            Component.onCompleted: {
+                win.ready = true;
+                HyprSettings.refresh();
+            }
+            readonly property bool presented: win.ready && ShellState.settingsOpen
+            onPresentedChanged: if (win.presented) keyRoot.forceActiveFocus()
+
+            // Narrow panel (portrait / small monitors): icon-only rail.
+            readonly property bool compact: panel.width < Theme.px(760)
+
+            Scrim {
+                shown: win.presented
+                onDismissed: root.close()
+            }
+
+            GlassPanel {
+                id: panel
+                motion: true
+                shown: win.presented
+                // Hangs just off the bar (below it, or above it with the bar at the bottom) and
+                // grows out of / retreats into the island's inner edge.
+                readonly property real barGap: Theme.gap + Theme.px(4)
+                originX: win.width / 2
+                originY: Theme.barAtBottom ? win.height - Theme.islandBottom : Theme.islandBottom
+                width: Math.round(Math.min(Theme.px(940), win.width * 0.94, win.width - 24))
+                height: Math.round(Math.min(Theme.px(1000), win.height - Theme.islandBottom - panel.barGap - Theme.px(24)))
+                x: Math.round((win.width - width) / 2)
+                y: Theme.barAtBottom ? win.height - Theme.islandBottom - panel.barGap - height
+                                     : Theme.islandBottom + panel.barGap
+                radius: Theme.radiusLarge
+
+                // Swallow clicks so they don't reach the dimmer.
+                MouseArea { anchors.fill: parent; enabled: panel.shown }
+
+                // Focus scope for the panel's own keys (Esc, Ctrl+1…4).
+                FocusScope {
+                    id: keyRoot
+                    anchors.fill: parent
+                    focus: true
+
+                    Keys.onPressed: event => {
+                        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                        if (event.key === Qt.Key_Escape) {
+                            root.close();
+                        } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_4) {
+                            root.setSection(event.key - Qt.Key_1);
+                        } else if (ctrl && event.key === Qt.Key_Tab) {
+                            root.setSection(root.sectionIndex + 1);
+                        } else if (ctrl && event.key === Qt.Key_Backtab) {
+                            root.setSection(root.sectionIndex - 1);
+                        } else {
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+
+                    // ── Rail ──────────────────────────────────────────
+                    Item {
+                        id: rail
+                        width: win.compact ? Theme.px(64) : Theme.px(212)
+                        height: parent.height
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: Theme.panelPadding
+                            anchors.topMargin: Theme.panelPadding + Theme.px(6)
+                            spacing: Theme.px(4)
+
+                            // Title
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: win.compact ? 0 : Theme.px(6)
+                                Layout.bottomMargin: Theme.px(12)
+                                spacing: Theme.px(10)
+                                Glyph {
+                                    Layout.alignment: win.compact ? Qt.AlignHCenter : Qt.AlignLeft
+                                    Layout.fillWidth: win.compact
+                                    code: 0xF0493 // cog
+                                    size: Theme.fontSizeTitle + Theme.fontPx(2)
+                                    color: Theme.accent
+                                }
+                                Text {
+                                    visible: !win.compact
+                                    Layout.fillWidth: true
+                                    text: "Ustawienia"
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSizeTitle
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: Theme.tracking(Theme.fontSizeTitle)
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Repeater {
+                                model: root.sections
+                                delegate: Rectangle {
+                                    id: railItem
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool active: railItem.index === root.sectionIndex
+                                    Layout.fillWidth: true
+                                    implicitHeight: Theme.px(38)
+                                    radius: Theme.concentric(Theme.radiusLarge, Theme.panelPadding)
+                                    color: railItem.active ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                                         : railMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                                         : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.animMs } }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: win.compact ? 0 : Theme.px(8)
+                                        anchors.rightMargin: Theme.px(8)
+                                        spacing: Theme.px(10)
+
+                                        // Icon tile
+                                        Rectangle {
+                                            Layout.alignment: win.compact ? Qt.AlignHCenter : Qt.AlignVCenter
+                                            Layout.leftMargin: win.compact ? (railItem.width - width) / 2 : 0
+                                            implicitWidth: Theme.px(26)
+                                            implicitHeight: Theme.px(26)
+                                            radius: Theme.px(7)
+                                            color: railItem.active ? Theme.accent : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.08)
+                                            Behavior on color { ColorAnimation { duration: Theme.animMs } }
+                                            Glyph {
+                                                anchors.centerIn: parent
+                                                code: railItem.modelData.code
+                                                size: Theme.fontSize + Theme.fontPx(1)
+                                                color: railItem.active ? Theme.bg : Theme.fgDim
+                                            }
+                                        }
+                                        Text {
+                                            visible: !win.compact
+                                            Layout.fillWidth: true
+                                            text: railItem.modelData.name
+                                            color: railItem.active ? Theme.fg : Theme.fgDim
+                                            font.family: Theme.font
+                                            font.pixelSize: Theme.fontSize
+                                            font.weight: railItem.active ? Font.DemiBold : Font.Medium
+                                            elide: Text.ElideRight
+                                        }
+                                        Text {
+                                            visible: !win.compact
+                                            text: "Ctrl " + (railItem.index + 1)
+                                            color: Theme.fgDim
+                                            opacity: railMouse.containsMouse || railItem.active ? 0.7 : 0
+                                            font.family: Theme.fontMono
+                                            font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
+                                            Behavior on opacity { NumberAnimation { duration: Theme.animMs } }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: railMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.setSection(railItem.index)
+                                    }
+                                }
+                            }
+
+                            Item { Layout.fillHeight: true }
+
+                            // Where the settings live
+                            Text {
+                                visible: !win.compact
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Theme.px(6)
+                                text: "Zapisywane w\n" + Settings.path.replace(Quickshell.env("HOME") ?? "", "~")
+                                color: Theme.fgDim
+                                opacity: 0.75
+                                wrapMode: Text.WrapAnywhere
+                                font.family: Theme.font
+                                font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
+                                lineHeight: 1.15
+                            }
+                        }
+
+                        // Hairline between rail and content
+                        Rectangle {
+                            anchors.right: parent.right
+                            y: Theme.px(16)
+                            width: 1
+                            height: parent.height - Theme.px(32)
+                            color: Theme.glassEdge
+                        }
+                    }
+
+                    // ── Content ───────────────────────────────────────
+                    Item {
+                        id: content
+                        anchors.left: rail.right
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+
+                        // Header: section name + description, close button
+                        RowLayout {
+                            id: header
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.leftMargin: Theme.px(24)
+                            anchors.rightMargin: Theme.panelPadding + Theme.px(4)
+                            anchors.topMargin: Theme.panelPadding + Theme.px(6)
+                            spacing: Theme.px(10)
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: Theme.px(1)
+                                Text {
+                                    text: root.sections[root.sectionIndex].name
+                                    color: Theme.fg
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSizeTitle
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: Theme.tracking(Theme.fontSizeTitle)
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.sections[root.sectionIndex].desc
+                                    color: Theme.fgDim
+                                    elide: Text.ElideRight
+                                    font.family: Theme.font
+                                    font.pixelSize: Theme.fontSizeSmall
+                                }
+                            }
+
+                            // Close
+                            Rectangle {
+                                implicitWidth: Theme.px(30)
+                                implicitHeight: Theme.px(30)
+                                radius: height / 2
+                                color: closeMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.12)
+                                                                : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.06)
+                                scale: closeMouse.pressed ? Theme.pressScale : 1
+                                Behavior on scale { NumberAnimation { duration: Theme.pressMs } }
+                                Glyph {
+                                    anchors.centerIn: parent
+                                    code: 0xF0156 // close
+                                    size: Theme.fontSize + Theme.fontPx(1)
+                                    color: Theme.fgDim
+                                }
+                                MouseArea {
+                                    id: closeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.close()
+                                }
+                            }
+                        }
+
+                        Flickable {
+                            id: flick
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: header.bottom
+                            anchors.bottom: parent.bottom
+                            anchors.topMargin: Theme.px(14)
+                            clip: true
+                            contentWidth: width
+                            contentHeight: pages.implicitHeight + Theme.px(28)
+                            boundsBehavior: Flickable.StopAtBounds
+                            // Back to the top when the section changes.
+                            Connections {
+                                target: ShellState
+                                function onSettingsSectionChanged(): void { flick.contentY = 0 }
+                            }
+
+                            ColumnLayout {
+                                id: pages
+                                x: Theme.px(24)
+                                width: flick.width - Theme.px(24) - Theme.panelPadding - Theme.px(6)
+                                spacing: 0
+
+                                // ════════════════════════ Wygląd ════════════════════════
+                                ColumnLayout {
+                                    id: pageAppearance
+                                    visible: root.sectionIndex === 0
+                                    Layout.fillWidth: true
+                                    spacing: Theme.px(22)
+
+                                    // ── Motyw
+                                    SettingsGroup {
+                                        title: "Motyw"
+                                        footer: "Kliknięcie ustawia motyw razem z jego tapetą, Shift + kliknięcie – same kolory. "
+                                              + "„Z tapety” dobiera kolory do bieżącej tapety."
+
+                                        Item {
+                                            Layout.fillWidth: true
+                                            implicitHeight: themeGrid.implicitHeight + Theme.px(28)
+                                            ThemeGrid {
+                                                id: themeGrid
+                                                x: Theme.px(14)
+                                                y: Theme.px(14)
+                                                width: parent.width - Theme.px(28)
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Tapety"
+                                            description: "Karuzela tapet, siatka z kadrowaniem, pokaz slajdów (SUPER + W)"
+                                            PillButton {
+                                                text: "Otwórz Wygląd"
+                                                icon: 0xF02E9 // image
+                                                variant: "accent"
+                                                onClicked: ShellState.toggleAppearance(1)
+                                            }
+                                        }
+                                    }
+
+                                    // ── Skalowanie
+                                    SettingsGroup {
+                                        title: "Skalowanie"
+                                        footer: "Zmiana działa po puszczeniu suwaka; strzałki i kółko myszy – od razu."
+
+                                        SettingsRow {
+                                            id: uiScaleRow
+                                            label: "Skala interfejsu"
+                                            description: Theme.uiScaleFromEnv
+                                                ? "Ustawiona zmienną HYPRSHELL_UI_SCALE=" + Theme.envUiScale
+                                                  + " – ma pierwszeństwo przed suwakiem. Usuń ją z konfiguracji Hyprlanda, aby skalować tutaj."
+                                                : "Pasek, panele, odstępy i tekst"
+                                            descriptionColor: Theme.uiScaleFromEnv ? Theme.warn : Theme.fgDim
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.pct(Theme.uiScaleFromEnv ? Theme.envUiScale : uiSlider.liveValue)
+                                                color: uiSlider.dragging ? Theme.accent : Theme.fg
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSize
+                                            }
+                                            PillButton {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: !Theme.uiScaleFromEnv && Math.abs(Number(Settings.uiScale) - 1) > 0.001
+                                                text: "Domyślna"
+                                                onClicked: Settings.uiScale = 1.0
+                                            }
+
+                                            below: ValueSlider {
+                                                id: uiSlider
+                                                Layout.fillWidth: true
+                                                enabled: !Theme.uiScaleFromEnv
+                                                from: 0.75; to: 1.75; stepSize: 0.05
+                                                ticks: [1.0]
+                                                value: Number(Settings.uiScale) || 1.0
+                                                onCommitted: v => Settings.uiScale = v
+                                            }
+                                        }
+
+                                        SettingsRow {
+                                            label: "Skala czcionek"
+                                            description: "Tylko tekst – mnożona przez skalę interfejsu"
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: root.pct(fontSlider.liveValue)
+                                                color: fontSlider.dragging ? Theme.accent : Theme.fg
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSize
+                                            }
+                                            PillButton {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: Math.abs(Number(Settings.fontScale) - 1) > 0.001
+                                                text: "Domyślna"
+                                                onClicked: Settings.fontScale = 1.0
+                                            }
+
+                                            below: [
+                                                ValueSlider {
+                                                    id: fontSlider
+                                                    Layout.fillWidth: true
+                                                    from: 0.8; to: 1.5; stepSize: 0.05
+                                                    ticks: [1.0]
+                                                    value: Number(Settings.fontScale) || 1.0
+                                                    onCommitted: v => Settings.fontScale = v
+                                                },
+                                                // Live sample at the size the body text will have.
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    text: "Zażółć gęślą jaźń – tak wygląda tekst w panelach"
+                                                    color: Theme.fgDim
+                                                    elide: Text.ElideRight
+                                                    font.family: Theme.font
+                                                    font.pixelSize: Math.round(13 * Theme.uiScale * fontSlider.liveValue)
+                                                }
+                                            ]
+                                        }
+                                    }
+
+                                    // ── Czcionki
+                                    SettingsGroup {
+                                        title: "Czcionki"
+
+                                        FontRow {
+                                            id: uiFontRow
+                                            label: "Czcionka interfejsu"
+                                            description: "Tytuły, opisy, przyciski, launcher"
+                                            current: Settings.uiFont ?? ""
+                                            family: Theme.font
+                                            defaultFamily: Theme.defaultFont
+                                            escapeTarget: keyRoot
+                                            onPicked: f => Settings.uiFont = f
+                                        }
+                                        FontRow {
+                                            id: monoFontRow
+                                            label: "Czcionka o stałej szerokości"
+                                            readonly property bool nerd: /nerd/i.test(Theme.fontMono)
+                                            description: nerd
+                                                ? "Ikony paska, zegar, liczby. Musi to być czcionka Nerd Font – inaczej ikony zamienią się w kwadraty."
+                                                : "„" + Theme.fontMono + "” nie wygląda na czcionkę Nerd Font – ikony na pasku mogą być pustymi kwadratami."
+                                            descriptionColor: nerd ? Theme.fgDim : Theme.warn
+                                            current: Settings.monoFont ?? ""
+                                            family: Theme.fontMono
+                                            defaultFamily: Theme.defaultFontMono
+                                            escapeTarget: keyRoot
+                                            preferred: "Nerd Font"
+                                            sample: "12:45  87%  " + String.fromCodePoint(0xF08C7, 0x20, 0xF057E, 0x20, 0xF0084, 0x20, 0xF05A9)
+                                            onPicked: f => Settings.monoFont = f
+                                        }
+                                    }
+
+                                    // ── Okna
+                                    SettingsGroup {
+                                        title: "Okna"
+                                        footer: HyprSettings.lua
+                                            ? "Hyprland w trybie Lua: wartość trafia do ~/.config/hypr/hyprshell-settings.lua "
+                                              + "(wczytywanego przez hyprshell.lua), po czym Hyprland przeładowuje konfigurację."
+                                            : "Ustawiane przez hyprctl keyword decoration:rounding i ponawiane po każdym przeładowaniu konfiguracji Hyprlanda."
+
+                                        SettingsRow {
+                                            label: "Zaokrąglenie rogów okien"
+                                            description: Settings.windowRoundingManaged
+                                                ? "Ustawia hyprshell (decoration:rounding)"
+                                                : "Z konfiguracji Hyprlanda" + (HyprSettings.hyprRounding >= 0 ? " (" + HyprSettings.hyprRounding + " px)" : "")
+                                                  + ". Przesuń suwak, aby hyprshell przejął to ustawienie."
+
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Math.round(roundSlider.liveValue) + " px"
+                                                color: roundSlider.dragging ? Theme.accent : Theme.fg
+                                                opacity: Settings.windowRoundingManaged || roundSlider.dragging ? 1 : 0.6
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSize
+                                            }
+                                            PillButton {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: Settings.windowRoundingManaged === true
+                                                text: "Z konfiguracji"
+                                                onClicked: Settings.windowRoundingManaged = false
+                                            }
+
+                                            below: RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: Theme.px(18)
+                                                ValueSlider {
+                                                    id: roundSlider
+                                                    Layout.fillWidth: true
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    from: 0; to: 30; stepSize: 1
+                                                    ticks: [10]
+                                                    value: Settings.windowRoundingManaged || HyprSettings.hyprRounding < 0
+                                                        ? HyprSettings.rounding : HyprSettings.hyprRounding
+                                                    onMoved: v => HyprSettings.preview(v)
+                                                    onCommitted: v => {
+                                                        Settings.windowRounding = Math.round(v);
+                                                        Settings.windowRoundingManaged = true;
+                                                    }
+                                                }
+                                                RoundingPreview {
+                                                    rounding: roundSlider.liveValue
+                                                }
+                                            }
+                                        }
+
+                                        SettingsRow {
+                                            label: "Zaokrąglaj też panele powłoki"
+                                            description: "Promienie paneli, kart i przycisków rosną razem z rogami okien (przy 10 px bez zmian)"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.shellRoundingFollow === true
+                                                onToggled: v => Settings.shellRoundingFollow = v
+                                            }
+                                        }
+                                    }
+
+                                    SectionReset {
+                                        note: "Skala, czcionki i zaokrąglenie. Motyw i tapeta zostają bez zmian."
+                                        onConfirmed: Settings.reset(root.sectionKeys.appearance)
+                                    }
+                                }
+
+                                // ════════════════════════ Pasek ════════════════════════
+                                ColumnLayout {
+                                    visible: root.sectionIndex === 1
+                                    Layout.fillWidth: true
+                                    spacing: Theme.px(22)
+
+                                    SettingsGroup {
+                                        title: "Pasek"
+                                        footer: "Wyspa i płaski pasek mają te same sekcje; środek płaskiego paska nadal zachowuje się jak wyspa."
+
+                                        SettingsRow {
+                                            label: "Styl"
+                                            description: "Pływająca wyspa albo pasek od krawędzi do krawędzi"
+                                            SegmentedControl {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                model: ["Wyspa", "Płaski"]
+                                                currentIndex: Settings.barStyle === "flat" ? 1 : 0
+                                                onSelected: i => Settings.barStyle = i === 1 ? "flat" : "island"
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Położenie"
+                                            description: "Panele wysuwają się zawsze od strony paska"
+                                            SegmentedControl {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                model: ["Góra", "Dół"]
+                                                currentIndex: Settings.barPosition === "bottom" ? 1 : 0
+                                                onSelected: i => Settings.barPosition = i === 1 ? "bottom" : "top"
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Sekundy w zegarze"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.showSeconds !== false
+                                                onToggled: v => Settings.showSeconds = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Obszary robocze na pasku"
+                                            description: "Stałe miejsca 1…N; zajęte obszary o wyższych numerach pojawiają się same"
+                                            Text {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Math.round(wsSlider.liveValue)
+                                                color: wsSlider.dragging ? Theme.accent : Theme.fg
+                                                font.family: Theme.fontMono
+                                                font.pixelSize: Theme.fontSize
+                                            }
+                                            ValueSlider {
+                                                id: wsSlider
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: Theme.px(170)
+                                                from: 1; to: 10; stepSize: 1
+                                                value: Number(Settings.workspaceCount) || 6
+                                                onCommitted: v => Settings.workspaceCount = Math.round(v)
+                                            }
+                                        }
+                                    }
+
+                                    SectionReset {
+                                        note: "Styl, położenie, sekundy i liczba obszarów roboczych."
+                                        onConfirmed: Settings.reset(root.sectionKeys.bar)
+                                    }
+                                }
+
+                                // ════════════════════════ Pulpit ════════════════════════
+                                ColumnLayout {
+                                    visible: root.sectionIndex === 2
+                                    Layout.fillWidth: true
+                                    spacing: Theme.px(22)
+
+                                    SettingsGroup {
+                                        title: "Dock"
+                                        SettingsRow {
+                                            label: "Dock"
+                                            description: "Przypięte i uruchomione aplikacje na dole ekranu (SUPER + SHIFT + D)"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.dockEnabled !== false
+                                                onToggled: v => Settings.dockEnabled = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.dockEnabled !== false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Automatyczne ukrywanie"
+                                            description: "Chowa się i wraca po dotknięciu dolnej krawędzi; wyłączony – rezerwuje miejsce"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.dockAutoHide !== false
+                                                onToggled: v => Settings.dockAutoHide = v
+                                            }
+                                        }
+                                    }
+
+                                    SettingsGroup {
+                                        title: "Widżety pulpitu"
+                                        footer: "Widżety przesuwa się, przeciągając je myszą – położenie zapisuje się samo."
+                                        SettingsRow {
+                                            label: "Zegar analogowy"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.clockWidget?.enabled ?? true
+                                                onToggled: v => root.setWidget("clockWidget", v)
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Aktywność na GitHubie"
+                                            description: "Siatka kontrybucji z ostatniego roku (publiczne API GitHuba)"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.githubWidget?.enabled ?? false
+                                                onToggled: v => root.setWidget("githubWidget", v)
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.githubWidget?.enabled ?? false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Użytkownik GitHuba"
+                                            SettingsField {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Settings.githubUser ?? ""
+                                                placeholder: "login"
+                                                escapeTarget: keyRoot
+                                                onAccepted: v => Settings.githubUser = v
+                                            }
+                                        }
+                                    }
+
+                                    SectionReset {
+                                        note: "Dock i widżety (także ich położenie na ekranie)."
+                                        onConfirmed: Settings.reset(root.sectionKeys.desktop)
+                                    }
+                                }
+
+                                // ════════════════════════ Usługi ════════════════════════
+                                ColumnLayout {
+                                    visible: root.sectionIndex === 3
+                                    Layout.fillWidth: true
+                                    spacing: Theme.px(22)
+
+                                    SettingsGroup {
+                                        title: "Pogoda"
+                                        footer: "Open-Meteo, bez klucza API. Bez miasta lokalizacja jest przybliżana z publicznego adresu IP."
+                                        SettingsRow {
+                                            label: "Pogoda na pasku"
+                                            description: "Chip na wyspie i karta pogody (SUPER + ALT + W)"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.weatherEnabled !== false
+                                                onToggled: v => Settings.weatherEnabled = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.weatherEnabled !== false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Miasto"
+                                            SettingsField {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: Settings.weatherCity ?? ""
+                                                placeholder: "automatycznie (z adresu IP)"
+                                                icon: 0xF034E // map-marker
+                                                escapeTarget: keyRoot
+                                                onAccepted: v => Settings.weatherCity = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.weatherEnabled !== false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Jednostki"
+                                            SegmentedControl {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                model: ["°C, km/h", "°F, mph"]
+                                                currentIndex: Settings.weatherUnits === "imperial" ? 1 : 0
+                                                onSelected: i => Settings.weatherUnits = i === 1 ? "imperial" : "metric"
+                                            }
+                                        }
+                                    }
+
+                                    SettingsGroup {
+                                        title: "Multimedia"
+                                        SettingsRow {
+                                            label: "Teksty piosenek"
+                                            description: "Z LRCLIB – wysyła wykonawcę i tytuł odtwarzanego utworu"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.lyricsEnabled !== false
+                                                onToggled: v => Settings.lyricsEnabled = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            label: "Wizualizer"
+                                            description: "Widmo dźwięku w panelu multimediów (wymaga programu cava)"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.visualizerEnabled !== false
+                                                onToggled: v => Settings.visualizerEnabled = v
+                                            }
+                                        }
+                                    }
+
+                                    SectionReset {
+                                        note: "Pogoda, teksty piosenek i wizualizer."
+                                        onConfirmed: Settings.reset(root.sectionKeys.services)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // "Przywróć domyślne" at the end of a section: what it resets on the left, the button
+    // (with its inline confirm step) on the right.
+    component SectionReset: RowLayout {
+        id: sr
+        property string note: ""
+        signal confirmed()
+        Layout.fillWidth: true
+        Layout.leftMargin: Theme.px(14)
+        spacing: Theme.px(12)
+        Text {
+            Layout.fillWidth: true
+            text: sr.note
+            color: Theme.fgDim
+            wrapMode: Text.Wrap
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSizeSmall
+        }
+        ResetButton {
+            onConfirmed: sr.confirmed()
+        }
+    }
+
+    // Font row: current family (set in itself) + chevron; expands an inline FontPicker.
+    component FontRow: SettingsRow {
+        id: fr
+        property string current: ""
+        property string family: ""
+        property string defaultFamily: ""
+        property string preferred: ""
+        property string sample: "Zażółć gęślą jaźń 0123"
+        property bool expanded: false
+        // Inline components can't see this file's ids: the panel's key scope is passed in.
+        property Item escapeTarget: null
+        signal picked(string family)
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: Math.min(Theme.px(260), fontName.implicitWidth + chevron.implicitWidth + Theme.px(30))
+            implicitHeight: Theme.px(30)
+            radius: Theme.radiusSmall
+            color: fr.expanded ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+                 : fontMouse.containsMouse ? Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, 0.10)
+                 : Qt.rgba(Theme.fg.r, Theme.fg.g, Theme.fg.b, Theme.dark ? 0.07 : 0.06)
+            Behavior on color { ColorAnimation { duration: Theme.animMs } }
+            Text {
+                id: fontName
+                anchors.left: parent.left
+                anchors.leftMargin: Theme.px(12)
+                anchors.right: chevron.left
+                anchors.rightMargin: Theme.px(6)
+                anchors.verticalCenter: parent.verticalCenter
+                text: fr.family + (fr.current === "" ? " (domyślna)" : "")
+                color: fr.expanded ? Theme.accent : Theme.fg
+                elide: Text.ElideRight
+                font.family: fr.family
+                font.pixelSize: Theme.fontSize
+            }
+            Glyph {
+                id: chevron
+                anchors.right: parent.right
+                anchors.rightMargin: Theme.px(10)
+                anchors.verticalCenter: parent.verticalCenter
+                code: 0xF0140 // chevron-down
+                size: Theme.fontSize
+                color: Theme.fgDim
+                rotation: fr.expanded ? 180 : 0
+                Behavior on rotation { enabled: !Theme.reduceMotion; PanelSpring { epsilon: 0.5 } }
+            }
+            MouseArea {
+                id: fontMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    fr.expanded = !fr.expanded;
+                    if (fr.expanded) Qt.callLater(() => { if (pickerLoader.item) pickerLoader.item.focusSearch(); });
+                }
+            }
+        }
+
+        below: Loader {
+            id: pickerLoader
+            Layout.fillWidth: true
+            active: fr.expanded
+            visible: fr.expanded
+            sourceComponent: FontPicker {
+                current: fr.current
+                defaultFamily: fr.defaultFamily
+                preferred: fr.preferred
+                sample: fr.sample
+                escapeTarget: fr.escapeTarget
+                onPicked: f => fr.picked(f)
+            }
+        }
+    }
+}

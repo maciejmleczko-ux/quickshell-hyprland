@@ -27,7 +27,7 @@ Row {
         color: Theme.fg
         // Monospaced: tabular figures, the clock never changes width.
         font.family: Theme.fontMono
-        font.pixelSize: Theme.fontSize + Theme.px(1)
+        font.pixelSize: Theme.fontSize + Theme.fontPx(1)
         font.weight: Font.DemiBold
         Behavior on color { ColorAnimation { duration: Theme.animMs } }
     }

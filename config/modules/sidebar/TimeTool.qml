@@ -263,7 +263,7 @@ Item {
                         text: chip.modelData + "m"
                         color: chip.current ? Theme.accent : Theme.fg
                         font.family: Theme.fontMono
-                        font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                        font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         font.weight: Font.Medium
                     }
                     MouseArea {
@@ -381,14 +381,14 @@ Item {
                             text: "#" + Timers.pad2(lapRow.lapIndex + 1)
                             color: Theme.fgDim
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         }
                         Item { Layout.fillWidth: true }
                         Text {
                             text: "+" + Timers.formatPrecise(lapRow.split)
                             color: lapRow.split === lapList.best ? Theme.good : lapRow.split === lapList.worst ? Theme.bad : Theme.fgDim
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         }
                         Text {
                             Layout.leftMargin: Theme.px(14)
@@ -433,13 +433,13 @@ Item {
                             text: modelData.t
                             color: Timers.pomoPhase === modelData.k ? Theme.fg : Theme.fgDim
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         }
                         Text {
                             text: modelData.m + " min"
                             color: Theme.fgDim
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                         }
                     }
                 }

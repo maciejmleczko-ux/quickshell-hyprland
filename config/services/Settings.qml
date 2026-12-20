@@ -45,6 +45,41 @@ Singleton {
     property alias lyricsEnabled: adapter.lyricsEnabled    // LRCLIB lookups (sends artist + title)
     property alias visualizerEnabled: adapter.visualizerEnabled // cava
 
+    // ── Appearance (settings panel, SUPER + ,) ───────────────────
+    // Theme.qml reads these; HYPRSHELL_UI_SCALE in the environment overrides uiScale.
+    property alias uiScale: adapter.uiScale                // 0.75 … 1.75, every size
+    property alias fontScale: adapter.fontScale            // 0.8 … 1.5, font sizes only
+    property alias uiFont: adapter.uiFont                  // "" = Inter
+    property alias monoFont: adapter.monoFont              // "" = JetBrainsMono Nerd Font (needs Nerd Font glyphs)
+    // Hyprland window corner radius (decoration:rounding), applied by services/HyprSettings.qml
+    // only while windowRoundingManaged is true (false = Hyprland's own config value is kept).
+    property alias windowRounding: adapter.windowRounding  // px, 0 … 30
+    property alias windowRoundingManaged: adapter.windowRoundingManaged
+    property alias shellRoundingFollow: adapter.shellRoundingFollow // shell panel radii follow windowRounding
+
+    // Defaults of the keys the settings panel can reset ("Przywróć domyślne").
+    // Keep in sync with the JsonAdapter below.
+    readonly property var defaults: ({
+        barStyle: "island", barPosition: "top", showSeconds: true, workspaceCount: 6,
+        weatherEnabled: true, weatherCity: "", weatherUnits: "metric",
+        dockEnabled: true, dockAutoHide: true,
+        clockWidget: { enabled: true, x: 0.72, y: 0.22 },
+        githubWidget: { enabled: false, x: 0.06, y: 0.56 },
+        githubUser: "",
+        lyricsEnabled: true, visualizerEnabled: true,
+        uiScale: 1.0, fontScale: 1.0, uiFont: "", monoFont: "",
+        windowRounding: 10, windowRoundingManaged: false, shellRoundingFollow: false
+    })
+
+    // Set `keys` back to their defaults (objects are copied, so later edits don't touch `defaults`).
+    function reset(keys: var): void {
+        for (const k of keys) {
+            if (!(k in root.defaults)) continue;
+            const v = root.defaults[k];
+            adapter[k] = (v !== null && typeof v === "object") ? JSON.parse(JSON.stringify(v)) : v;
+        }
+    }
+
     function save(): void { if (root.ready) file.writeAdapter() }
 
     FileView {
@@ -82,6 +117,14 @@ Singleton {
 
             property bool lyricsEnabled: true
             property bool visualizerEnabled: true
+
+            property real uiScale: 1.0
+            property real fontScale: 1.0
+            property string uiFont: ""
+            property string monoFont: ""
+            property int windowRounding: 10
+            property bool windowRoundingManaged: false
+            property bool shellRoundingFollow: false
         }
     }
 

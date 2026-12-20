@@ -60,7 +60,7 @@ Item {
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.bg
                     font.family: Theme.font
-                    font.pixelSize: Theme.fontSize + Theme.px(1)
+                    font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                     clip: true
                     onAccepted: {
                         Notes.add(text);
@@ -167,7 +167,7 @@ Item {
                             elide: Text.ElideRight
                             color: note.modelData.done ? Theme.fgDim : Theme.fg
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                             font.strikeout: note.modelData.done
                             MouseArea {
                                 anchors.fill: parent
@@ -183,7 +183,7 @@ Item {
                             selectionColor: Theme.accent
                             selectedTextColor: Theme.bg
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                             wrapMode: TextInput.Wrap
                             onVisibleChanged: if (visible) { forceActiveFocus(); selectAll(); }
                             onAccepted: { Notes.edit(note.modelData.id, text); root.editingId = ""; input.forceActiveFocus(); }
@@ -194,7 +194,7 @@ Item {
                             color: Theme.fgDim
                             opacity: 0.8
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
                         }
                     }
 
@@ -239,7 +239,7 @@ Item {
                     text: "Brak notatek"
                     color: Theme.fgDim
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                    font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                 }
             }
         }

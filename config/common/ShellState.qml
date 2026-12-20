@@ -21,6 +21,10 @@ Singleton {
     // Hide the bar/Dynamic Island in its compact state (no exclusive zone). Peeks and the
     // expanded media card still appear. Toggle: qs -c hyprshell ipc call island toggleBar
     property bool barHidden: false
+    // Settings panel ("Ustawienia", modules/settings/SettingsPanel.qml) and its section:
+    // "appearance" (Wygląd) | "bar" (Pasek) | "desktop" (Pulpit) | "services" (Usługi).
+    property bool settingsOpen: false
+    property string settingsSection: "appearance"
     // Tab shown by the appearance panel (modules/wallpaper/WallpaperPicker.qml): 0 = Motywy, 1 = Tapety
     property int appearanceTab: 1
     // When true the Dynamic Island shows volume/brightness changes and the classic OSD stays hidden.
@@ -49,6 +53,7 @@ Singleton {
     onCheatsheetOpenChanged: if (root.cheatsheetOpen) root.snapshotScreen()
     onSidebarOpenChanged: if (root.sidebarOpen) root.snapshotScreen()
     onMediaPanelOpenChanged: if (root.mediaPanelOpen) root.snapshotScreen()
+    onSettingsOpenChanged: if (root.settingsOpen) root.snapshotScreen()
 
     // Ask the island on the focused monitor to expand/collapse the media card (IslandWindow.qml).
     signal islandToggleRequested()
@@ -64,6 +69,10 @@ Singleton {
         function toggleSidebar(): void { const v = !root.sidebarOpen; root.closeAll(); root.sidebarOpen = v }
         function openSidebarTab(tab: string): void { root.closeAll(); root.sidebarTab = tab; root.sidebarOpen = true }
         function toggleMediaPanel(): void { const v = !root.mediaPanelOpen; root.closeAll(); root.mediaPanelOpen = v }
+        function toggleSettings(): void { const v = !root.settingsOpen; root.closeAll(); root.settingsOpen = v }
+        // Open the settings panel on a section: appearance | bar | desktop | services
+        // (Polish names work too: wyglad | pasek | pulpit | uslugi).
+        function openSettings(section: string): void { root.openSettings(section) }
         function closeAll(): void { root.closeAll() }
         // Hard reload of the whole config (same as restarting the shell, notifications are kept).
         function reload(): void { Qt.callLater(() => Quickshell.reload(true)) }
@@ -85,6 +94,18 @@ Singleton {
         root.cheatsheetOpen = false;
         root.sidebarOpen = false;
         root.mediaPanelOpen = false;
+        root.settingsOpen = false;
+    }
+
+    readonly property var settingsSections: ["appearance", "bar", "desktop", "services"]
+    function openSettings(section: string): void {
+        const alias = { wyglad: "appearance", "wygląd": "appearance", pasek: "bar",
+                        pulpit: "desktop", uslugi: "services", "usługi": "services" };
+        const s = String(section || "").trim().toLowerCase();
+        const id = alias[s] ?? s;
+        if (root.settingsSections.indexOf(id) >= 0) root.settingsSection = id;
+        if (!root.settingsOpen) root.closeAll();
+        root.settingsOpen = true;
     }
 
     // Open the appearance panel on `tab`; close it if it is already showing that tab.

@@ -23,7 +23,7 @@ Rectangle {
     signal clicked(var mouse)
     signal scrolled(int delta)
 
-    implicitHeight: Theme.px(24)
+    implicitHeight: Math.max(Theme.px(24), root.iconSize + Theme.px(4))
     implicitWidth: Math.max(implicitHeight, content.implicitWidth + Theme.px(12))
     radius: Theme.px(7)
     color: root.highlighted ? Theme.surfaceHi

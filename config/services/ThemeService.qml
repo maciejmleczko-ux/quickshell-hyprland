@@ -51,7 +51,7 @@ Singleton {
     readonly property var currentTheme: root.find(root.current)
 
     // Palette derived from the current wallpaper (null until computed). Computed while in
-    // "wallpaper" mode and while the appearance panel is open (for the "Z tapety" card).
+    // "wallpaper" mode and while the appearance or settings panel is open (for the "Z tapety" card).
     property var wallpaperPalette: null
 
     property bool ready: false
@@ -302,7 +302,7 @@ Singleton {
     // ---- Colours from the wallpaper
     ColorQuantizer {
         id: quantizer
-        source: Wallpaper.ready && (root.mode === "wallpaper" || ShellState.wallpaperPickerOpen)
+        source: Wallpaper.ready && (root.mode === "wallpaper" || ShellState.wallpaperPickerOpen || ShellState.settingsOpen)
             ? Wallpaper.toUrl(Wallpaper.current) : ""
         depth: 4          // 16 equal-population buckets
         rescaleSize: 96

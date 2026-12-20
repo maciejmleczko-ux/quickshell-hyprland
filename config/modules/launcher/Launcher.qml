@@ -184,7 +184,7 @@ Scope {
                                 selectionColor: Theme.accent
                                 selectedTextColor: Theme.bg
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeLarge + Theme.px(2)
+                                font.pixelSize: Theme.fontSizeLarge + Theme.fontPx(2)
                                 font.letterSpacing: Theme.tracking(font.pixelSize)
                                 clip: true
                                 focus: true
@@ -321,7 +321,7 @@ Scope {
                                             text: row.modelData.name
                                             color: Theme.fg
                                             font.family: Theme.font
-                                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                                            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                                             font.weight: row.selected ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
@@ -331,7 +331,7 @@ Scope {
                                             visible: text !== ""
                                             color: Theme.fgDim
                                             font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                             elide: Text.ElideRight
                                         }
                                     }
@@ -402,7 +402,7 @@ Scope {
                                 color: Theme.fg
                                 elide: Text.ElideMiddle
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSize + Theme.px(1)
+                                font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                                 font.weight: Font.DemiBold
                             }
                             Text {
@@ -414,7 +414,7 @@ Scope {
                                 color: Theme.fgDim
                                 wrapMode: Text.WordWrap
                                 font.family: Theme.font
-                                font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                             }
                         }
                     }

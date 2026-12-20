@@ -30,7 +30,7 @@ Item {
                 text: Weather.glyph
                 color: Theme.accent
                 font.family: Theme.fontMono
-                font.pixelSize: Theme.px(34)
+                font.pixelSize: Theme.fontPx(34)
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -41,7 +41,7 @@ Item {
                     text: Weather.tempText
                     color: Theme.fg
                     font.family: Theme.fontMono
-                    font.pixelSize: Theme.px(22)
+                    font.pixelSize: Theme.fontPx(22)
                     font.weight: Font.DemiBold
                 }
                 Text {
@@ -111,21 +111,21 @@ Item {
                             text: tile.modelData.dayName
                             color: Theme.fgDim
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: tile.modelData.glyph
                             color: Theme.accent
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSize + Theme.px(1)
+                            font.pixelSize: Theme.fontSize + Theme.fontPx(1)
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: root.deg(tile.modelData.max) + "/" + root.deg(tile.modelData.min)
                             color: Theme.fg
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeSmall - Theme.px(1)
+                            font.pixelSize: Theme.fontSizeSmall - Theme.fontPx(1)
                             font.weight: Font.Medium
                         }
                     }

@@ -13,3 +13,4 @@ singleton GitHub 1.0 GitHub.qml
 singleton Weather 1.0 Weather.qml
 singleton KeyboardLayout 1.0 KeyboardLayout.qml
 singleton BluetoothState 1.0 BluetoothState.qml
+singleton HyprSettings 1.0 HyprSettings.qml

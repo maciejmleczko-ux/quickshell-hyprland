@@ -462,7 +462,7 @@ Scope {
                             text: "󰏘"
                             color: Theme.accent
                             font.family: Theme.fontMono
-                            font.pixelSize: Theme.fontSizeTitle + Theme.px(4)
+                            font.pixelSize: Theme.fontSizeTitle + Theme.fontPx(4)
                         }
 
                         ColumnLayout {
@@ -693,7 +693,7 @@ Scope {
                                             text: card.modelData.name
                                             color: card.isActive ? Theme.accent : (card.isSelected ? Theme.fg : Theme.fgDim)
                                             font.family: Theme.font
-                                            font.pixelSize: Theme.fontSizeSmall + Theme.px(1)
+                                            font.pixelSize: Theme.fontSizeSmall + Theme.fontPx(1)
                                             font.weight: card.isActive || card.isSelected ? Font.DemiBold : Font.Medium
                                             elide: Text.ElideRight
                                         }
