@@ -9,12 +9,12 @@ import "../../services"
 
 // One bar window (Island.qml creates one per screen). Two styles (Settings.barStyle):
 //
-//   "flat"   (default) a full-width, edge-to-edge near-black bar (Theme.islandBg):
+//   "flat"   a full-width, edge-to-edge near-black bar (Theme.islandBg):
 //            BarLeft · BarCentre · BarRight. The centre (clock / timer / weather) is the
 //            Dynamic Island: a region of the bar that morphs into the media card, the
 //            weather card, the notification peek or the volume/brightness peek, growing
 //            away from the screen edge over the windows (the exclusive zone stays the bar).
-//   "island" the floating black pill with the whole bar row (BarRow) that morphs.
+//   "island" (default) the floating black pill with the whole bar row (BarRow) that morphs.
 //
 // Settings.barPosition "top" | "bottom": which screen edge the bar sits on; the island
 // always grows away from that edge.
@@ -32,7 +32,7 @@ PanelWindow {
     readonly property bool peeksHere: Quickshell.screens.length <= 1 || (win.monitor?.focused ?? false)
 
     // ── Style ───────────────────────────────────────────────
-    readonly property bool flat: (Settings.barStyle ?? "flat") !== "island"
+    readonly property bool flat: (Settings.barStyle ?? "island") === "flat"
     readonly property bool bottom: Settings.barPosition === "bottom"
 
     // ── Geometry ────────────────────────────────────────────

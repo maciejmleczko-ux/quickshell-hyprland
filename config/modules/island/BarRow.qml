@@ -9,7 +9,7 @@ import "../../services"
 //   [launcher · settings · workspaces · title]   [clock · media chip · timer · weather]   [tray … pills … DND · power]
 //
 // The centre group is kept in the exact middle: both side groups get the width of the
-// wider one. The flat style (default) lays BarLeft / BarCentre / BarRight out directly in
+// wider one. The flat style lays BarLeft / BarCentre / BarRight out directly in
 // IslandWindow instead.
 //
 // `tier` (IslandWindow.tier, from the screen width) decides what is shown:

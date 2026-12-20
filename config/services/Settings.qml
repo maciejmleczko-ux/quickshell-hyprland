@@ -15,7 +15,7 @@ Singleton {
 
     // ── Bar ──────────────────────────────────────────────────────
     // "flat"   = full-width bar, edge to edge (centre section still morphs like an island)
-    // "island" = floating pill (previous look)
+    // "island" = floating Dynamic Island pill holding the whole bar (default)
     property alias barStyle: adapter.barStyle
     property alias barPosition: adapter.barPosition      // "top" | "bottom"
     property alias showSeconds: adapter.showSeconds
@@ -59,7 +59,7 @@ Singleton {
 
         JsonAdapter {
             id: adapter
-            property string barStyle: "flat"
+            property string barStyle: "island"
             property string barPosition: "top"
             property bool showSeconds: true
             property int workspaceCount: 6

@@ -4,7 +4,7 @@ import "../../common"
 import "../../services"
 
 // The bar + Dynamic Island, one window per monitor (IslandWindow). Settings.barStyle picks
-// a full-width flat bar whose centre morphs (default) or the floating pill that holds the
+// a full-width flat bar whose centre morphs or the floating pill (default) that holds the
 // whole bar; Settings.barPosition puts it at the top or the bottom of the screen.
 // The island morphs into the expanded media player, the weather card and short peeks.
 //

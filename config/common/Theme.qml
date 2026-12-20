@@ -83,7 +83,7 @@ Singleton {
     // ── Geometry ────────────────────────────────────────────
     // Bar style (Settings.barStyle): "flat" = edge-to-edge bar, "island" = floating pill.
     // (Settings must never import Theme – common/ imports services/ only for this.)
-    readonly property bool barFlat: (Settings.barStyle ?? "flat") !== "island"
+    readonly property bool barFlat: (Settings.barStyle ?? "island") === "flat"
     readonly property bool barAtBottom: Settings.barPosition === "bottom"
     readonly property int barHeight: root.barFlat ? root.px(32) : root.px(34)
     // Gap between the screen edge and the island pill (IslandWindow); 0 for the flat bar,

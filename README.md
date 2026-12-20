@@ -11,9 +11,9 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
 ## Funkcje
 
 - **Pasek z dynamiczną wyspą** (na każdym monitorze) w dwóch stylach
-  (`barStyle` w [settings.json](#ustawienia-settingsjson)): **płaski** (domyślny) – pasek
-  od krawędzi do krawędzi, którego środek (zegar, minutnik, pogoda) jest wyspą, albo
-  **wyspa** – pływająca pigułka z całym paskiem. U góry albo u dołu ekranu
+  (`barStyle` w [settings.json](#ustawienia-settingsjson)): **wyspa** (domyślny) – cały
+  pasek to pływająca, morfująca pigułka (Dynamic Island), albo **płaski** – pasek od
+  krawędzi do krawędzi, którego środek (zegar, minutnik, pogoda) jest wyspą. U góry albo u dołu ekranu
   (`barPosition`). Obszary robocze, tytuł okna, mini-odtwarzacz (MPRIS), tray, układ
   klawiatury, Bluetooth, głośność (PipeWire), sieć (`nmcli`), bateria (UPower), DND
   i zasilanie. Wyspa płynnie zmienia kształt w rozwinięty odtwarzacz, kartę pogody,
@@ -433,7 +433,7 @@ nadpisywany przy reinstalacji, a zmiany zapisane ręcznie są stosowane od razu.
 zmieniać przez IPC (wartość w JSON; zwykły tekst jest przyjmowany jako napis):
 
 ```bash
-qs -c hyprshell ipc call settings set barStyle '"island"'
+qs -c hyprshell ipc call settings set barStyle '"flat"'
 qs -c hyprshell ipc call settings set barPosition bottom
 qs -c hyprshell ipc call settings set weatherCity '"Kraków"'
 qs -c hyprshell ipc call settings get dockPinned
@@ -442,7 +442,7 @@ qs -c hyprshell ipc call settings path
 
 | Klucz | Domyślnie | Znaczenie |
 |---|---|---|
-| `barStyle` | `"flat"` | `"flat"` – pasek od krawędzi do krawędzi (wysokość 32 px), środek jest wyspą; `"island"` – pływająca pigułka (34 px, 6 px od krawędzi) |
+| `barStyle` | `"island"` | `"flat"` – pasek od krawędzi do krawędzi (wysokość 32 px), środek jest wyspą; `"island"` – pływająca pigułka (34 px, 6 px od krawędzi) |
 | `barPosition` | `"top"` | `"top"` lub `"bottom"` – krawędź ekranu z paskiem (zob. [Pasek u dołu](#pasek-u-dołu)) |
 | `showSeconds` | `true` | Sekundy w zegarze na pasku i wskazówka sekundowa zegara na pulpicie |
 | `workspaceCount` | `6` | Liczba stałych obszarów roboczych na pasku (inne zajęte też są widoczne) |
@@ -875,7 +875,7 @@ qs -c hyprshell ipc call github refresh
 
 # settings – settings.json
 qs -c hyprshell ipc call settings get barStyle
-qs -c hyprshell ipc call settings set barStyle '"island"'
+qs -c hyprshell ipc call settings set barStyle '"flat"'
 qs -c hyprshell ipc call settings path
 
 qs -c hyprshell ipc show      # lista dostępnych celów i funkcji
