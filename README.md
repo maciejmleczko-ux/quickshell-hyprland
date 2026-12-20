@@ -14,7 +14,7 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   (`barStyle` w [settings.json](#ustawienia-settingsjson)): **wyspa** (domyślny) – cały
   pasek to pływająca, morfująca pigułka (Dynamic Island), albo **płaski** – pasek od
   krawędzi do krawędzi, którego środek (zegar, minutnik, pogoda) jest wyspą. U góry albo u dołu ekranu
-  (`barPosition`). Obszary robocze, tytuł okna, mini-odtwarzacz (MPRIS), tray, układ
+  (`barPosition`). Obszary robocze, ikony otwartych aplikacji (jak w Waybarze), tytuł okna, mini-odtwarzacz (MPRIS), tray, układ
   klawiatury, Bluetooth, głośność (PipeWire), sieć (`nmcli`), bateria (UPower), DND
   i zasilanie. Wyspa płynnie zmienia kształt w rozwinięty odtwarzacz, kartę pogody,
   podgląd powiadomienia albo wskaźnik głośności/jasności.
@@ -25,7 +25,11 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   (zob. [Widżety pulpitu](#widżety-pulpitu)).
 - **Panel multimediów**: winyl z okładką, pasek przewijania, korektor (cava) i
   zsynchronizowane teksty piosenek (zob. [Panel multimediów](#panel-multimediów)).
-- **Dock** z przypiętymi i uruchomionymi aplikacjami, z autoukrywaniem (zob. [Dock](#dock)).
+- **Aplikacje na pasku** obok kropek obszarów roboczych – oryginalne ikony otwartych okien
+  bieżącego obszaru (albo monitora / wszystkich), podświetlona aktywna aplikacja, licznik
+  okien, menu pod prawym przyciskiem (zob. [Aplikacje na pasku](#aplikacje-na-pasku)).
+- **Dock** (domyślnie wyłączony) z przypiętymi i uruchomionymi aplikacjami, z autoukrywaniem
+  (zob. [Dock](#dock)).
 - **Launcher aplikacji** z wyszukiwaniem (pliki `.desktop`), ikonami aplikacji
   (oryginalne ikony aplikacji, zapasowo kafelek z inicjałem) i kategorią.
 - **Powiadomienia**: hyprshell *sam jest demonem powiadomień*
@@ -40,7 +44,7 @@ _Makieta wygenerowana z podglądu w przeglądarce; więcej w [docs/](docs/)._
   wyrastają z wyspy i chowają się z powrotem do niej (sprężyny, przerywalne w połowie),
   półprzezroczyste panele z rozmyciem tła, czcionka Inter (zob. [Wygląd i animacje](#wygląd-i-animacje)).
 - **Panel ustawień** (`SUPER` + `,`): skala interfejsu i osobno czcionek, wybór czcionek,
-  zaokrąglenie rogów okien Hyprlanda, motyw oraz opcje paska, docka, widżetów i pogody –
+  zaokrąglenie rogów okien Hyprlanda, motyw oraz opcje paska (także aplikacji na pasku), docka, widżetów i pogody –
   zmiany działają od razu (zob. [Panel ustawień](#panel-ustawień)).
 - **IPC** – wszystko da się sterować z terminala i skrótów Hyprlanda.
 - **Skróty klawiszowe do wszystkiego** + ściąga w powłoce (`SUPER` + `/` lub `SUPER` + `F1`).
@@ -395,9 +399,9 @@ Jeśli monitor stoi „do góry nogami” w drugą stronę, użyj `transform, 3`
 | Szerokość | Tryb | Co widać |
 |---|---|---|
 | ≥ 1600 | pełny | wszystko |
-| 1100–1599 | średni | krótszy tytuł okna, bez nazwy sieci; tray z > 6 ikonami → przycisk |
-| 760–1099 (pionowe do 1279) | kompaktowy | bez tytułu, same ikony, tray pod jednym przyciskiem (popup), obszary robocze jako kropki |
-| < 760 | minimalny | launcher · kropki · zegar · kropka multimediów · głośność · zasilanie |
+| 1100–1599 | średni | krótszy tytuł okna, bez nazwy sieci; tray z > 6 ikonami → przycisk; do 6 ikon aplikacji |
+| 760–1099 (pionowe do 1279) | kompaktowy | bez tytułu, same ikony, tray pod jednym przyciskiem (popup), obszary robocze jako kropki, do 4 ikon aplikacji (reszta pod „+N”) |
+| < 760 | minimalny | launcher · kropki · zegar · kropka multimediów · głośność · zasilanie (bez ikon aplikacji) |
 
 Typowe pionowe monitory 1080 i 1200 px dostają tryb kompaktowy, 1440 px – średni.
 Rozwinięte stany wyspy (odtwarzacz, podglądy) nigdy nie są szersze niż ekran minus 24 px.
@@ -495,8 +499,9 @@ przeładowania.
   kanciaste).
 
 **Pasek** – styl (Wyspa / Płaski), położenie (Góra / Dół), sekundy w zegarze, liczba
-stałych obszarów roboczych.
-**Pulpit** – dock i jego autoukrywanie, zegar analogowy, karta GitHub i nazwa użytkownika.
+stałych obszarów roboczych, aplikacje na pasku (włącz / wyłącz, które okna: Pulpit /
+Monitor / Wszystkie, grupowanie okien aplikacji).
+**Pulpit** – dock (domyślnie wyłączony) i jego autoukrywanie, zegar analogowy, karta GitHub i nazwa użytkownika.
 **Usługi** – pogoda (włącz / wyłącz, miasto, jednostki), teksty piosenek (LRCLIB),
 wizualizer (cava).
 
@@ -525,10 +530,13 @@ qs -c hyprshell ipc call settings path
 | `barPosition` | `"top"` | `"top"` lub `"bottom"` – krawędź ekranu z paskiem (zob. [Pasek u dołu](#pasek-u-dołu)) |
 | `showSeconds` | `true` | Sekundy w zegarze na pasku i wskazówka sekundowa zegara na pulpicie |
 | `workspaceCount` | `6` | Liczba stałych obszarów roboczych na pasku (inne zajęte też są widoczne) |
+| `barApps` | `true` | Ikony otwartych aplikacji obok obszarów roboczych (zob. [Aplikacje na pasku](#aplikacje-na-pasku)) |
+| `barAppsScope` | `"workspace"` | Które okna: `"workspace"` – bieżący obszar roboczy monitora, `"monitor"` – wszystkie obszary tego monitora, `"all"` – wszystkie okna |
+| `barAppsGroup` | `true` | `true` – jedna ikona na aplikację (kropki = liczba okien); `false` – osobna ikona dla każdego okna |
 | `weatherEnabled` | `true` | Pogoda na pasku i karta pogody |
 | `weatherCity` | `""` | Miejscowość; pusta = przybliżona lokalizacja z adresu IP |
 | `weatherUnits` | `"metric"` | `"metric"` (°C) lub `"imperial"` (°F) |
-| `dockEnabled` | `true` | Dock (`SUPER` + `SHIFT` + `D` przełącza) |
+| `dockEnabled` | `false` | Dock na dole ekranu (`SUPER` + `SHIFT` + `D` przełącza); domyślnie wyłączony – otwarte aplikacje są na pasku |
 | `dockAutoHide` | `true` | Autoukrywanie docka; wyłączone – dock rezerwuje miejsce |
 | `dockPinned` | `["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]` | Przypięte aplikacje – id plików `.desktop` (bez `.desktop`) |
 | `clockWidget` | `{ "enabled": true, "x": 0.72, "y": 0.22 }` | Zegar na pulpicie; `x`/`y` – lewy górny róg jako ułamek ekranu (0–1) |
@@ -556,6 +564,31 @@ Ograniczenia: launcher i karta „Motywy” panelu „Wygląd” zostają u gór
 ze swojej górnej krawędzi, a nie z paska; menu zasilania i ściąga (wyśrodkowane) wyrastają
 z paska, ale wjeżdżają lekko z góry; pasek narzędzi karuzeli tapet jest u góry, a podpowiedzi
 klawiszy u dołu – nad paskiem (karuzela zakrywa cały ekran).
+
+## Aplikacje na pasku
+
+Obok kropek obszarów roboczych pasek pokazuje oryginalne ikony otwartych okien – podobnie
+jak moduły `hyprland/workspaces` + `wlr/taskbar` w Waybarze, w obu stylach paska (wyspa
+i płaski). Domyślnie są to okna **bieżącego obszaru roboczego** danego monitora
+(`barAppsScope`: `"monitor"` – wszystkie obszary monitora, `"all"` – wszystkie okna,
+posortowane według obszaru). Okna jednej aplikacji są zgrupowane pod jedną ikoną
+(`barAppsGroup`), a małe kropki pod nią pokazują liczbę okien.
+
+- Aplikacja z aktywnym oknem ma podświetlone tło i akcentowe podkreślenie, pozostałe są
+  przygaszone; okno, które domaga się uwagi (urgent), ma czerwoną kropkę.
+- **Lewy klik** – przełącz na okno aplikacji (kolejny klik – następne okno),
+  **środkowy** – nowe okno (nowa instancja), **prawy** – menu: „Nowe okno”, „Przypnij do
+  docka” (tylko gdy dock jest włączony), „Zamknij okno” / „Zamknij wszystkie okna”,
+  **kółko** – kolejne okna aplikacji. Po najechaniu widać tytuł okna.
+- Na szerokich ekranach mieści się do 8 ikon, w trybie średnim 6, w kompaktowym 4 (zob.
+  [progi](#monitory-pionowe-i-rozdzielczości)); reszta trafia pod przycisk **„+N”**
+  z listą pozostałych aplikacji. Ikony nigdy nie rozpychają wyspy poza ekran.
+- Ikony i nazwy pochodzą z plików `.desktop` (tak jak w docku i launcherze); nieznana
+  aplikacja dostaje kafelek z inicjałem.
+
+Wyłączysz je w panelu ustawień (Pasek → „Aplikacje na pasku”) albo kluczem `barApps`.
+Pionowy pasek po lewej stronie ekranu nie jest (jeszcze) obsługiwany – pasek jest
+zawsze poziomy, u góry albo u dołu (`barPosition`).
 
 ## Pogoda
 
@@ -653,6 +686,10 @@ qs -c hyprshell ipc call lyrics current      # bieżąca linijka
 ```
 
 ## Dock
+
+**Domyślnie wyłączony** – otwarte aplikacje są na pasku (zob. [Aplikacje na pasku](#aplikacje-na-pasku)).
+Włączysz go w panelu ustawień (`SUPER` + `,` → Pulpit → „Dock”), skrótem `SUPER` + `SHIFT` + `D`
+albo wpisem `"dockEnabled": true` w `settings.json`.
 
 Dock na dole każdego monitora (nad paskiem, gdy pasek jest u dołu): przypięte aplikacje
 (`dockPinned`) i uruchomione, które nie są przypięte. Lewy klik – przełącz na okno

@@ -3,10 +3,12 @@ import Quickshell.Hyprland
 import "../../common"
 import "../../services"
 
-// Left group of the bar:  launcher · settings (sidebar) · workspaces · mini player | window title
+// Left group of the bar:  launcher · settings (sidebar) · workspaces · open apps (BarApps)
+//                         · mini player | window title
 //
 // `budget` is the width this group may use (BarRow / IslandWindow compute it so the centre
-// stays in the middle); the media title and window title are elided to fit it.
+// stays in the middle); the app icons take what they need first (up to their tier limit,
+// the rest go into a "+N" chip), then the media title and window title are elided to fit.
 // The window title is shown only when there is no mini player (and from tier 2 up).
 Row {
     id: root
@@ -17,8 +19,11 @@ Row {
     // Flat bar: the mini player lives here. Floating island: it lives in the centre.
     property bool showMedia: true
 
-    readonly property real titleMax: root.tier >= 3 ? Theme.px(220) : Theme.px(130)
+    // Shorter when the app icons are shown (the focused app is marked there already).
+    readonly property real titleMax: root.tier >= 3 ? (apps.visible ? Theme.px(170) : Theme.px(220)) : Theme.px(130)
     readonly property real free: root.budget - fixed.implicitWidth - root.spacing
+    // What is left for the mini player / title after the app icons.
+    readonly property real freeAfterApps: root.free - (apps.visible ? apps.implicitWidth + root.spacing : 0)
 
     spacing: Theme.px(10)
 
@@ -61,19 +66,28 @@ Row {
         }
     }
 
+    BarApps {
+        id: apps
+        anchors.verticalCenter: parent.verticalCenter
+        monitor: root.monitor
+        tier: root.tier
+        // Keep room for the mini player's cover + play button (flat style).
+        budget: root.free - (media.visible ? media.fixedWidth + root.spacing : 0)
+    }
+
     MediaMini {
         id: media
         anchors.verticalCenter: parent.verticalCenter
         visible: root.showMedia && Media.hasPlayer && media.level > 0
         level: root.tier >= 2 ? 2 : root.tier === 1 ? 1 : 0
-        textMaxWidth: Math.min(root.titleMax, root.free - media.fixedWidth - media.spacing)
+        textMaxWidth: Math.min(root.titleMax, root.freeAfterApps - media.fixedWidth - media.spacing)
     }
 
     WindowTitle {
         anchors.verticalCenter: parent.verticalCenter
         monitor: root.monitor
         allowed: root.tier >= 2 && !(root.showMedia && Media.hasPlayer)
-        maxWidth: Math.min(root.titleMax, root.free)
+        maxWidth: Math.min(root.titleMax, root.freeAfterApps)
         font.family: Theme.fontMono
         font.pixelSize: Theme.fontSizeSmall
     }

@@ -20,13 +20,17 @@ Singleton {
     property alias barPosition: adapter.barPosition      // "top" | "bottom"
     property alias showSeconds: adapter.showSeconds
     property alias workspaceCount: adapter.workspaceCount // persistent workspace slots shown in the bar
+    // App icons next to the workspace dots (island/BarApps.qml, like Waybar's wlr/taskbar).
+    property alias barApps: adapter.barApps
+    property alias barAppsScope: adapter.barAppsScope    // "workspace" | "monitor" | "all"
+    property alias barAppsGroup: adapter.barAppsGroup    // one icon per app (count badge) vs one per window
 
     // ── Weather (Open-Meteo, no API key) ─────────────────────────
     property alias weatherEnabled: adapter.weatherEnabled
     property alias weatherCity: adapter.weatherCity        // empty = detect from IP
     property alias weatherUnits: adapter.weatherUnits      // "metric" | "imperial"
 
-    // ── Dock ─────────────────────────────────────────────────────
+    // ── Dock (off by default – the bar shows the open apps) ─────
     property alias dockEnabled: adapter.dockEnabled
     property alias dockAutoHide: adapter.dockAutoHide
     property alias dockPinned: adapter.dockPinned          // desktop entry ids, e.g. "firefox"
@@ -61,8 +65,9 @@ Singleton {
     // Keep in sync with the JsonAdapter below.
     readonly property var defaults: ({
         barStyle: "island", barPosition: "top", showSeconds: true, workspaceCount: 6,
+        barApps: true, barAppsScope: "workspace", barAppsGroup: true,
         weatherEnabled: true, weatherCity: "", weatherUnits: "metric",
-        dockEnabled: true, dockAutoHide: true,
+        dockEnabled: false, dockAutoHide: true,
         clockWidget: { enabled: true, x: 0.72, y: 0.22 },
         githubWidget: { enabled: false, x: 0.06, y: 0.56 },
         githubUser: "",
@@ -98,12 +103,15 @@ Singleton {
             property string barPosition: "top"
             property bool showSeconds: true
             property int workspaceCount: 6
+            property bool barApps: true
+            property string barAppsScope: "workspace"
+            property bool barAppsGroup: true
 
             property bool weatherEnabled: true
             property string weatherCity: ""
             property string weatherUnits: "metric"
 
-            property bool dockEnabled: true
+            property bool dockEnabled: false
             property bool dockAutoHide: true
             property var dockPinned: ["kitty", "firefox", "org.gnome.Nautilus", "code", "org.telegram.desktop", "obs", "vlc"]
 

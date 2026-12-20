@@ -29,7 +29,7 @@ Scope {
         { id: "appearance", name: "Wygląd", code: 0xF03D8, // palette
           desc: "Motyw, skala, czcionki i rogi okien" },
         { id: "bar", name: "Pasek", code: 0xF035C,         // menu
-          desc: "Wyspa lub płaski pasek, położenie, zegar" },
+          desc: "Wyspa lub płaski pasek, położenie, zegar, aplikacje" },
         { id: "desktop", name: "Pulpit", code: 0xF0379,    // monitor
           desc: "Dock i widżety na pulpicie" },
         { id: "services", name: "Usługi", code: 0xF0590,   // weather-cloudy
@@ -38,7 +38,7 @@ Scope {
     // Keys reset by "Przywróć domyślne" in each section (Settings.defaults).
     readonly property var sectionKeys: ({
         appearance: ["uiScale", "fontScale", "uiFont", "monoFont", "windowRounding", "windowRoundingManaged", "shellRoundingFollow"],
-        bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount"],
+        bar: ["barStyle", "barPosition", "showSeconds", "workspaceCount", "barApps", "barAppsScope", "barAppsGroup"],
         desktop: ["dockEnabled", "dockAutoHide", "clockWidget", "githubWidget", "githubUser"],
         services: ["weatherEnabled", "weatherCity", "weatherUnits", "lyricsEnabled", "visualizerEnabled"]
     })
@@ -633,8 +633,46 @@ Scope {
                                         }
                                     }
 
+                                    SettingsGroup {
+                                        title: "Aplikacje"
+                                        footer: "Klik – przełącza na okno (kolejny klik: następne okno aplikacji), środkowy – nowe okno, prawy – menu, kółko – kolejne okna."
+
+                                        SettingsRow {
+                                            label: "Aplikacje na pasku"
+                                            description: "Ikony otwartych okien obok kropek obszarów roboczych"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.barApps !== false
+                                                onToggled: v => Settings.barApps = v
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.barApps !== false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Które okna"
+                                            description: "Bieżący obszar roboczy, cały monitor albo wszystkie"
+                                            SegmentedControl {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                model: ["Pulpit", "Monitor", "Wszystkie"]
+                                                currentIndex: Settings.barAppsScope === "all" ? 2 : Settings.barAppsScope === "monitor" ? 1 : 0
+                                                onSelected: i => Settings.barAppsScope = ["workspace", "monitor", "all"][i]
+                                            }
+                                        }
+                                        SettingsRow {
+                                            enabled: Settings.barApps !== false
+                                            opacity: enabled ? 1 : 0.5
+                                            label: "Grupuj okna aplikacji"
+                                            description: "Jedna ikona na aplikację z licznikiem okien"
+                                            Toggle {
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                checked: Settings.barAppsGroup !== false
+                                                onToggled: v => Settings.barAppsGroup = v
+                                            }
+                                        }
+                                    }
+
                                     SectionReset {
-                                        note: "Styl, położenie, sekundy i liczba obszarów roboczych."
+                                        note: "Styl, położenie, sekundy, obszary robocze i aplikacje na pasku."
                                         onConfirmed: Settings.reset(root.sectionKeys.bar)
                                     }
                                 }
@@ -649,15 +687,15 @@ Scope {
                                         title: "Dock"
                                         SettingsRow {
                                             label: "Dock"
-                                            description: "Przypięte i uruchomione aplikacje na dole ekranu (SUPER + SHIFT + D)"
+                                            description: "Przypięte i uruchomione aplikacje na dole ekranu; domyślnie wyłączony (SUPER + SHIFT + D)"
                                             Toggle {
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                checked: Settings.dockEnabled !== false
+                                                checked: Settings.dockEnabled === true
                                                 onToggled: v => Settings.dockEnabled = v
                                             }
                                         }
                                         SettingsRow {
-                                            enabled: Settings.dockEnabled !== false
+                                            enabled: Settings.dockEnabled === true
                                             opacity: enabled ? 1 : 0.5
                                             label: "Automatyczne ukrywanie"
                                             description: "Chowa się i wraca po dotknięciu dolnej krawędzi; wyłączony – rezerwuje miejsce"

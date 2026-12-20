@@ -8,7 +8,9 @@ import "../../services"
 
 // Dock: pinned apps (Settings.dockPinned, desktop entry ids) + running apps that are not
 // pinned, centred at the bottom of each monitor (above the bar when the bar is at the
-// bottom). One per screen (shell.qml passes `screen`).
+// bottom). One per screen (shell.qml passes `screen`). Off by default (Settings.dockEnabled;
+// the bar shows the open apps instead, island/BarApps.qml) – turn it on in the settings panel
+// (Pulpit), with SUPER + SHIFT + D or `"dockEnabled": true` in settings.json.
 //
 //   left click    focus the app's window (again: next window of the app) or launch it
 //   middle click  new instance            right click   menu (pin/unpin, actions, close)
