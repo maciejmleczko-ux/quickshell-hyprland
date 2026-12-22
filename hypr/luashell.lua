@@ -9,12 +9,15 @@
 --  Dla starszego Hyprlanda (hyprland.conf / hyprlang) użyj luashell.conf.
 -- ---------------------------------------------------------------------------
 
-local ipc = "qs -c luashell ipc call "
+-- Quickshell, którym startuje luashell. Instalator wpisuje tu pełną ścieżkę zainstalowanego
+-- binarium, żeby inne `qs` w PATH (np. z Nixa) nie zostało użyte.
+local qs = "qs"
+local ipc = qs .. " -c luashell ipc call "
 
 -- Start powłoki. luashell jest demonem powiadomień i sam rysuje tapetę –
 -- nie uruchamiaj równolegle mako / dunst / swaync ani hyprpaper / swww / swaybg.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -c luashell")
+    hl.exec_cmd(qs .. " -c luashell")
 end)
 
 -- Pełna lista skrótów: SUPER + / (albo SUPER + F1) pokazuje ściągę w powłoce.
@@ -114,7 +117,7 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(ipc .. "dock toggle"))
 
 -- ── Powłoka ──
 -- Przeładowanie; gdy powłoka nie działa (ipc zwraca błąd) – uruchamia ją.
-hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || qs -c luashell -n -d"))
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(ipc .. "shell reload || " .. qs .. " -c luashell -n -d"))
 hl.bind("SUPER + slash", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 hl.bind("SUPER + F1", hl.dsp.exec_cmd(ipc .. "shell toggleCheatsheet"))
 -- Panel ustawień (skala, czcionki, motyw, pasek, dock, okna: rogi i przezroczystość, terminal …).

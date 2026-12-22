@@ -116,10 +116,14 @@ detect_system() {
         SYS_HYPR="$(hyprctl version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
         [[ -n "$SYS_HYPR" ]] || SYS_HYPR="?"
     fi
-    if command -v qs >/dev/null 2>&1; then
-        SYS_QS="$(qs --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
-        [[ -n "$SYS_QS" ]] || SYS_QS="?"
-    fi
+    # A usable Quickshell: the one install.sh builds into /usr/local first, else the qs in PATH.
+    # One older than QS_PKG_MIN (e.g. 0.2.x from Nix) doesn't count – it gets a new build beside it.
+    local qb v
+    for qb in "${LUASHELL_PREFIX:-/usr/local}/bin/qs" "$(command -v qs 2>/dev/null)"; do
+        [[ -n "$qb" && -x "$qb" ]] || continue
+        v="$("$qb" --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1)"
+        if [[ -n "$v" ]] && ver_ge "$v" "$QS_PKG_MIN"; then SYS_QS="$v"; break; fi
+    done
     # QS_APT = Quickshell comes from a package (repo / COPR / backports) – not a source build.
     QS_APT=0
     if (( DEMO )) || [[ -n "${LUASHELL_OS_RELEASE:-}" ]] || ! pm_present; then

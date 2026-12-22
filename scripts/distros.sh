@@ -325,6 +325,9 @@ distro_packages() {
                 libcli11-dev libwayland-dev libwayland-bin wayland-protocols
                 libpipewire-0.3-dev libpam0g-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev
                 libglib2.0-dev libdrm-dev libgbm-dev libegl-dev libgles-dev libvulkan-dev
+                # OpenGL headers/libs for Qt6Gui's WrapOpenGL: normally pulled in by qt6-base-dev,
+                # but Qt from third-party PPAs may not depend on them
+                libgl-dev libglx-dev libopengl-dev
                 libjemalloc-dev libxcb1-dev
             )
             BUILD_OPT_PKGS=(qt6-wayland-dev-tools libcpptrace-dev)

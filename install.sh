@@ -316,7 +316,10 @@ pm_install_pkgs() {
     [[ $DISTRO_PM == pacman ]] && q="Zainstalować te pakiety (pacman -Syu: także aktualizacja systemu)?"
     confirm "$q" y || die "Przerwano."
     distro_pm_cmd "$mode"
-    $SUDO "${PM_CMD[@]}" "${missing[@]}"
+    if ! $SUDO "${PM_CMD[@]}" "${missing[@]}"; then
+        err "$PM_LABEL nie zainstalował pakietów: ${missing[*]}"
+        die "Popraw błąd menedżera pakietów powyżej (np. konflikt z PPA, zablokowany apt) i uruchom instalator ponownie."
+    fi
     summary "$PM_LABEL: zainstalowano ${#missing[@]} pakietów"
 }
 apt_install() { pm_install_pkgs "$@"; }
@@ -366,29 +369,37 @@ find_aur_helper() {
     return 0
 }
 
-# Version of the qs in PATH ("Quickshell 0.3.2 (revision …)" / "quickshell 0.2.1, revision …"), "" if unknown.
-installed_qs_ver() {
-    command -v qs >/dev/null || return 0
-    qs --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true
-}
+# qs_ver_of BIN – Quickshell version of a binary ("Quickshell 0.3.2 (revision …)" /
+# "quickshell 0.2.1, revision …"), "" if unknown.
+qs_ver_of() { "$1" --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true; }
+# Version of the qs in PATH, "" if none/unknown.
+installed_qs_ver() { command -v qs >/dev/null || return 0; qs_ver_of qs; }
 
-# True if a usable Quickshell (>= QS_PKG_MIN) is already installed. An older qs (e.g. 0.2.x
-# lacks Region.radius) can't load the config, so it is replaced instead of being kept.
-qs_installed_ok() {
-    command -v qs >/dev/null || return 1
-    local v; v="$(installed_qs_ver)"
-    [[ -n "$v" ]] && ver_ge "$v" "$QS_PKG_MIN"
+# Full path of a usable Quickshell (>= QS_PKG_MIN): the one this installer builds into
+# QS_PREFIX first, else the qs in PATH. Empty if none. An older qs (e.g. 0.2.x lacks
+# Region.radius) can't load the config.
+luashell_qs_bin() {
+    local b="$QS_PREFIX/bin/qs" v=""
+    if [[ -x "$b" ]]; then
+        v="$(qs_ver_of "$b")"
+        if [[ -n "$v" ]] && ver_ge "$v" "$QS_PKG_MIN"; then printf '%s' "$b"; return; fi
+    fi
+    if command -v qs >/dev/null; then
+        v="$(installed_qs_ver)"
+        if [[ -n "$v" ]] && ver_ge "$v" "$QS_PKG_MIN"; then command -v qs; fi
+    fi
 }
+qs_installed_ok() { [[ -n "$(luashell_qs_bin)" ]]; }
 
 decide_quickshell_method() {
     if [[ $DO_BUILD == 0 ]]; then QS_METHOD=none; return; fi
     if qs_installed_ok && [[ $DO_REBUILD == 0 ]]; then
-        ok "Quickshell już zainstalowany: $(command -v qs) ($(installed_qs_ver))"
+        ok "Quickshell już zainstalowany: $(luashell_qs_bin) ($(qs_ver_of "$(luashell_qs_bin)"))"
         info "Użyj --rebuild, aby zbudować ponownie."
         QS_METHOD=none; return
     fi
     if command -v qs >/dev/null && ! qs_installed_ok; then
-        warn "Zainstalowany Quickshell ($(command -v qs), wersja $(installed_qs_ver || true)) jest za stary – $HS_NAME wymaga >= $QS_PKG_MIN. Instaluję nowszy."
+        warn "Zainstalowany Quickshell ($(command -v qs), wersja $(installed_qs_ver || true)) jest za stary – $HS_NAME wymaga >= $QS_PKG_MIN. Instaluję nowszy obok (starego nie ruszam)."
     fi
     if [[ -z "$DISTRO_PM" ]]; then QS_METHOD=source; return; fi
     if [[ $FROM_SOURCE == 1 ]]; then QS_METHOD=source; return; fi
@@ -579,13 +590,32 @@ build_quickshell() {
     fi
 
     local build_dir="$QS_SRC_DIR/build" jobs="${LUASHELL_JOBS:-$(nproc)}"
+    # Build with the distro's toolchain: a cmake from Nix (~/.nix-profile) or Homebrew earlier in
+    # PATH skips /usr when searching, so Qt's OpenGL/Wayland dev files "can't be found".
+    local -a benv=()
+    if [[ -n "$DISTRO_PM" && $DISTRO_PM != nix ]]; then
+        local c; c="$(command -v cmake 2>/dev/null || true)"
+        case "$c" in
+            /usr/bin/*|/bin/*|/usr/local/bin/*|"") ;;
+            *) warn "W PATH jest cmake spoza systemu ($c) – do budowania Quickshell używam systemowego." ;;
+        esac
+        benv=(env -u CMAKE_PREFIX_PATH -u CMAKE_INCLUDE_PATH -u CMAKE_LIBRARY_PATH -u CMAKE_PROGRAM_PATH
+              -u PKG_CONFIG_PATH -u PKG_CONFIG_LIBDIR -u CC -u CXX
+              PATH="/usr/bin:/usr/sbin:/bin:/sbin:/usr/local/bin:/usr/local/sbin")
+        [[ -x /usr/bin/cmake || -x /bin/cmake ]] || die "Brak systemowego cmake – zainstaluj go: ${PM_LABEL:-menedżer pakietów} (pakiet cmake)."
+    fi
     # A build dir from a different ref may carry stale options; reconfigure cleanly.
-    rm -f "$build_dir/CMakeCache.txt"
-    cmake -S "$QS_SRC_DIR" -B "$build_dir" "${flags[@]}"
+    # --rebuild starts from an empty build dir (no cached find_package results).
+    if [[ $DO_REBUILD == 1 ]]; then rm -rf "$build_dir"; else rm -f "$build_dir/CMakeCache.txt"; fi
+    if ! "${benv[@]}" cmake -S "$QS_SRC_DIR" -B "$build_dir" "${flags[@]}"; then
+        err "CMake nie skonfigurował Quickshell – zwykle brakuje pakietu deweloperskiego (komunikat 'Could NOT find …' powyżej)."
+        [[ $DISTRO_FAMILY == debian ]] && err "Na Ubuntu/Debianie sprawdź: sudo apt install ${BUILD_PKGS[*]}"
+        die "Doinstaluj brakujące pakiety i uruchom: ./install.sh --yes --rebuild"
+    fi
     info "Kompilacja ($jobs wątków, może potrwać kilka–kilkanaście minut)…"
-    cmake --build "$build_dir" -j "$jobs"
+    "${benv[@]}" cmake --build "$build_dir" -j "$jobs" || die "Kompilacja Quickshell nie powiodła się – szczegóły w logu powyżej${LOG_FILE:+ i w $LOG_FILE}."
     info "sudo cmake --install"
-    $SUDO cmake --install "$build_dir"
+    $SUDO "${benv[@]}" cmake --install "$build_dir"
     if [[ -f "$build_dir/install_manifest.txt" ]]; then
         cp -f "$build_dir/install_manifest.txt" "$HS_MANIFEST"
         # The 'qs' symlink is created by an install(CODE) step and is not in the manifest.
@@ -593,12 +623,12 @@ build_quickshell() {
         printf '%s\n' "$QS_REF" >"$HS_STATE_DIR/quickshell-ref"
     fi
     hash -r
-    command -v qs >/dev/null || die "Po instalacji nie znaleziono 'qs' w PATH (prefiks: $QS_PREFIX)."
-    if ! qs_installed_ok; then
-        warn "W PATH jest nadal stary Quickshell: $(command -v qs) ($(installed_qs_ver || true)), a nowy leży w $QS_PREFIX/bin."
-        warn "Usuń stary (np. sudo apt remove quickshell albo rm $(command -v qs)) lub ustaw $QS_PREFIX/bin wcześniej w PATH."
+    [[ -x "$QS_PREFIX/bin/qs" ]] || die "Po instalacji nie znaleziono $QS_PREFIX/bin/qs."
+    if [[ "$(command -v qs)" != "$QS_PREFIX/bin/qs" ]]; then
+        warn "W PATH pierwsze jest inne 'qs': $(command -v qs) ($(installed_qs_ver || true)). luashell.conf/.lua uruchamiają $QS_PREFIX/bin/qs pełną ścieżką."
+        warn "Ręcznie uruchamiaj: $QS_PREFIX/bin/qs -c $HS_NAME. Tamtego 'qs' nie musisz usuwać."
     fi
-    ok "Quickshell zainstalowany: $(qs --version 2>&1 | head -n1 || echo "$QS_REF")"
+    ok "Quickshell zainstalowany: $("$QS_PREFIX/bin/qs" --version 2>&1 | head -n1 || echo "$QS_REF")"
     summary "Quickshell $QS_REF zbudowany i zainstalowany w $QS_PREFIX"
 }
 
@@ -646,6 +676,19 @@ install_tree() {
     ok "$label → $dst"
 }
 
+# copy_hypr_file src dst label – installs a hypr file with the qs path filled in.
+copy_hypr_file() {
+    local src="$1" dst="$2" label="$3" bin tmp
+    bin="$(luashell_qs_bin)"
+    if [[ -z "$bin" ]]; then install_tree "$src" "$dst" "$label"; return; fi
+    tmp="$(mktemp)"
+    sed -e "s#^\$qs = qs\$#\$qs = $bin#" -e "s#^local qs = \"qs\"\$#local qs = \"$bin\"#" "$src" >"$tmp"
+    chmod 644 "$tmp"
+    install_tree "$tmp" "$dst" "$label"
+    rm -f -- "$tmp"
+    [[ "$(command -v qs 2>/dev/null)" == "$bin" ]] || info "$label uruchamia Quickshell z $bin (inne 'qs' w PATH: $(command -v qs 2>/dev/null || echo brak))."
+}
+
 # Installed Hyprland version (e.g. 0.53.3), empty when unknown.
 hypr_version() {
     local v=""
@@ -683,9 +726,9 @@ install_config() {
         conf_src="$tmp"
         info "Hyprland $hv < 0.53 – reguły warstw (rozmycie paneli) w starej składni."
     fi
-    install_tree "$conf_src" "$HS_HYPR_DIR/luashell.conf" "luashell.conf"
+    copy_hypr_file "$conf_src" "$HS_HYPR_DIR/luashell.conf" "luashell.conf"
     [[ -n "$tmp" ]] && rm -f -- "$tmp"
-    install_tree "$SCRIPT_DIR/hypr/luashell.lua" "$HS_HYPR_DIR/luashell.lua" "luashell.lua"
+    copy_hypr_file "$SCRIPT_DIR/hypr/luashell.lua" "$HS_HYPR_DIR/luashell.lua" "luashell.lua"
     # Managed by the settings panel (sourced by luashell.conf) – created empty, never overwritten.
     if [[ ! -e "$HS_HYPR_SETTINGS_CONF" ]]; then
         : >"$HS_HYPR_SETTINGS_CONF"
@@ -1110,7 +1153,7 @@ dry_run_main() {
         if [[ $DO_BUILD == 1 ]]; then
             local expect="$DISTRO_QS_EXPECT" cand=""
             if qs_installed_ok && [[ $DO_REBUILD == 0 ]]; then
-                ok "Quickshell już zainstalowany: $(command -v qs) ($(installed_qs_ver))"; expect=none
+                ok "Quickshell już zainstalowany: $(luashell_qs_bin)"; expect=none
             elif [[ $FROM_SOURCE == 1 || -z "$DISTRO_PM" ]]; then
                 expect=source
             elif dry_can_query; then
@@ -1286,7 +1329,7 @@ main() {
     command -v qs >/dev/null || warn "Nie znaleziono 'qs' w PATH – $HS_NAME nie wystartuje bez Quickshell."
     if command -v qs >/dev/null && ! qs_installed_ok && [[ $DRY_RUN != 1 ]]; then
         warn "Quickshell w PATH ($(command -v qs), wersja $(installed_qs_ver || true)) jest za stary – $HS_NAME wymaga >= $QS_PKG_MIN i nie wystartuje."
-        warn "Zaktualizuj go: ./install.sh --yes --rebuild (zbuduje Quickshell $QS_REF_DEFAULT)."
+        warn "Zbuduj nowy: ./install.sh --yes --rebuild (Quickshell $QS_REF_DEFAULT w $QS_PREFIX; starego nie trzeba usuwać)."
     fi
     print_summary
 }
