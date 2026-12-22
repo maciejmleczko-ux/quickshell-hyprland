@@ -14,7 +14,7 @@ Row {
     readonly property bool seconds: (Settings.showSeconds ?? true) && root.allowSeconds
 
     spacing: Theme.gap
-    implicitHeight: Theme.px(24)
+    height: Theme.px(24)
 
     SystemClock {
         id: clock

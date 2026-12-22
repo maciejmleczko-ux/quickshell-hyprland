@@ -45,7 +45,7 @@ Item {
     readonly property Item activeItem: root.activeIndex >= 0 && root.activeIndex < pills.count
         ? pills.itemAt(root.activeIndex) : null
 
-    function focus(id: int): void {
+    function focusWorkspace(id: int): void {
         const ws = root.byId[id];
         if (ws) { ws.activate(); return; }
         // Empty slot: the workspace does not exist yet – ask Hyprland to create/focus it.
@@ -56,7 +56,7 @@ Item {
         const list = root.slotIds;
         if (list.length < 2) return;
         const current = Math.max(0, root.activeIndex);
-        root.focus(list[(current + step + list.length) % list.length]);
+        root.focusWorkspace(list[(current + step + list.length) % list.length]);
     }
 
     readonly property int dotH: root.dots ? Theme.px(7) : Theme.px(9)
@@ -125,7 +125,7 @@ Item {
                     anchors.margins: -Theme.px(4)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.focus(pill.wsId)
+                    onClicked: root.focusWorkspace(pill.wsId)
                 }
             }
         }

@@ -11,7 +11,7 @@ Row {
     property int maxHeight: 14
 
     spacing: 2
-    implicitHeight: root.maxHeight
+    height: root.maxHeight
 
     Repeater {
         model: root.barCount
