@@ -366,12 +366,29 @@ find_aur_helper() {
     return 0
 }
 
+# Version of the qs in PATH ("Quickshell 0.3.2 (revision …)" / "quickshell 0.2.1, revision …"), "" if unknown.
+installed_qs_ver() {
+    command -v qs >/dev/null || return 0
+    qs --version 2>&1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true
+}
+
+# True if a usable Quickshell (>= QS_PKG_MIN) is already installed. An older qs (e.g. 0.2.x
+# lacks Region.radius) can't load the config, so it is replaced instead of being kept.
+qs_installed_ok() {
+    command -v qs >/dev/null || return 1
+    local v; v="$(installed_qs_ver)"
+    [[ -n "$v" ]] && ver_ge "$v" "$QS_PKG_MIN"
+}
+
 decide_quickshell_method() {
     if [[ $DO_BUILD == 0 ]]; then QS_METHOD=none; return; fi
-    if command -v qs >/dev/null && [[ $DO_REBUILD == 0 ]]; then
-        ok "Quickshell już zainstalowany: $(command -v qs) ($(qs --version 2>/dev/null | head -n1 || echo '?'))"
+    if qs_installed_ok && [[ $DO_REBUILD == 0 ]]; then
+        ok "Quickshell już zainstalowany: $(command -v qs) ($(installed_qs_ver))"
         info "Użyj --rebuild, aby zbudować ponownie."
         QS_METHOD=none; return
+    fi
+    if command -v qs >/dev/null && ! qs_installed_ok; then
+        warn "Zainstalowany Quickshell ($(command -v qs), wersja $(installed_qs_ver || true)) jest za stary – $HS_NAME wymaga >= $QS_PKG_MIN. Instaluję nowszy."
     fi
     if [[ -z "$DISTRO_PM" ]]; then QS_METHOD=source; return; fi
     if [[ $FROM_SOURCE == 1 ]]; then QS_METHOD=source; return; fi
@@ -577,7 +594,11 @@ build_quickshell() {
     fi
     hash -r
     command -v qs >/dev/null || die "Po instalacji nie znaleziono 'qs' w PATH (prefiks: $QS_PREFIX)."
-    ok "Quickshell zainstalowany: $(qs --version 2>/dev/null | head -n1 || echo "$QS_REF")"
+    if ! qs_installed_ok; then
+        warn "W PATH jest nadal stary Quickshell: $(command -v qs) ($(installed_qs_ver || true)), a nowy leży w $QS_PREFIX/bin."
+        warn "Usuń stary (np. sudo apt remove quickshell albo rm $(command -v qs)) lub ustaw $QS_PREFIX/bin wcześniej w PATH."
+    fi
+    ok "Quickshell zainstalowany: $(qs --version 2>&1 | head -n1 || echo "$QS_REF")"
     summary "Quickshell $QS_REF zbudowany i zainstalowany w $QS_PREFIX"
 }
 
@@ -1088,8 +1109,8 @@ dry_run_main() {
         sim
         if [[ $DO_BUILD == 1 ]]; then
             local expect="$DISTRO_QS_EXPECT" cand=""
-            if command -v qs >/dev/null && [[ $DO_REBUILD == 0 ]]; then
-                ok "Quickshell już zainstalowany: $(command -v qs)"; expect=none
+            if qs_installed_ok && [[ $DO_REBUILD == 0 ]]; then
+                ok "Quickshell już zainstalowany: $(command -v qs) ($(installed_qs_ver))"; expect=none
             elif [[ $FROM_SOURCE == 1 || -z "$DISTRO_PM" ]]; then
                 expect=source
             elif dry_can_query; then
@@ -1263,6 +1284,10 @@ main() {
     check_wallpaper_autostart
     check_conflicts
     command -v qs >/dev/null || warn "Nie znaleziono 'qs' w PATH – $HS_NAME nie wystartuje bez Quickshell."
+    if command -v qs >/dev/null && ! qs_installed_ok && [[ $DRY_RUN != 1 ]]; then
+        warn "Quickshell w PATH ($(command -v qs), wersja $(installed_qs_ver || true)) jest za stary – $HS_NAME wymaga >= $QS_PKG_MIN i nie wystartuje."
+        warn "Zaktualizuj go: ./install.sh --yes --rebuild (zbuduje Quickshell $QS_REF_DEFAULT)."
+    fi
     print_summary
 }
 
